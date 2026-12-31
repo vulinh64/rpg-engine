@@ -1,0 +1,54 @@
+// Late game: many opponents with a lot of health.
+{
+  "name": "Depths", "solid": "#",
+  "rows": [
+    "############################",
+    "#______________#___________#",
+    "#______________#___________#",
+    "#__________________________#",
+    "#__________________________#",
+    "#______________#___________#",
+    "#______________#___________#",
+    "#####__##############__#####",
+    "#####__##############__#####",
+    "#______________#___________#",
+    "#______________#___________#",
+    "#______________#___________#",
+    "#______________#___________#",
+    "#______________#___________#",
+    "############################"
+  ],
+  "npcs": [
+    {"id": "ascent", "name": "Ascent", "pos": {"x": 1, "y": 1}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "choice", "text": "Climb back up to the tunnels?", "options": [
+          {"text": "Climb up", "then": [{"do": "warp", "map": "tunnels", "pos": {"x": 20, "y": 7}}]},
+          {"text": "Stay"}
+        ]}
+      ]}
+    ]}
+  ],
+  "enemies": [
+    {"id": "pack", "pos": {"x": 11, "y": 4}, "aggroRadius": 3, "level": 10,
+      "units": ["beast", "beast", "beast", "beast", "spider", "spider", "spider"]},
+    {"id": "cabal", "pos": {"x": 17, "y": 6}, "aggroRadius": 3, "level": 13,
+      "units": [
+        "shaman", "shaman", "shaman", "skeleton", "skeleton",
+        "skeleton", "skeleton", "fire-spirit", "fire-spirit"
+      ]},
+    {"id": "brood", "pos": {"x": 4, "y": 11}, "aggroRadius": 3, "level": 16,
+      "units": ["beast", "beast", "beast", "spider", "spider", "spider", "spider", "shaman"]},
+    {"id": "coven", "pos": {"x": 22, "y": 3}, "aggroRadius": 3, "level": 20,
+      "units": [
+        "skeleton", "skeleton", "skeleton", "skeleton", "skeleton", "skeleton",
+        "fire-spirit", "fire-spirit", "fire-spirit", "shaman", "shaman"
+      ]},
+    {"id": "horde", "pos": {"x": 22, "y": 11}, "aggroRadius": 3, "level": 30,
+      "units": ["troll", "beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"]},
+    {"id": "warden", "pos": {"x": 12, "y": 12}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
+      "units": [
+        "colossus", "troll", "skeleton", "skeleton", "skeleton",
+        "fire-spirit", "fire-spirit", "shaman", "shaman"
+      ]}
+  ]
+}

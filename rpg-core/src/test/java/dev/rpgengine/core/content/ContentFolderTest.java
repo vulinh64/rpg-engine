@@ -9,6 +9,7 @@ import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
+import dev.rpgengine.core.world.GameMap;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,5 +92,32 @@ class ContentFolderTest {
         ]
         """,
         ContentWriter.write(List.of(ward, unit)));
+  }
+
+  @Test
+  void mapsHaveFilesOfTheirOwn() throws IOException {
+    Files.writeString(
+        path.resolve("game.json"),
+        "{\"maps\": [\"town\", {\"id\": \"inside\", \"rows\": [\".\"]}]}");
+    assertEquals(
+        "maps/town.json is missing",
+        assertThrows(IOException.class, folder::read).getMessage());
+    Files.createDirectory(path.resolve("maps"));
+    Files.writeString(
+        path.resolve("maps/town.json"), "// note\n{\"name\": \"Town\", \"rows\": [\"..\"]}");
+
+    GameContent content = folder.read();
+
+    assertEquals(
+        List.of("town", "inside"), content.maps().stream().map(GameMap::id).toList());
+    assertEquals("Town", content.map("town").name());
+  }
+
+  @Test
+  void aMapCannotLeaveItsFolder() throws IOException {
+    Files.writeString(path.resolve("game.json"), "{\"maps\": [\"../items\"]}");
+
+    assertTrue(
+        assertThrows(IOException.class, folder::read).getMessage().contains("can't be called"));
   }
 }

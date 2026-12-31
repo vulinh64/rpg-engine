@@ -1,0 +1,33 @@
+{
+  "name": "Shop", "solid": "1234-_[]()SsKkTtLlHhJjVvcdeob", "counters": "cde",
+  "rows": [
+    "1--------2",
+    "[SsKkHh.V]",
+    "[TtLlJj.v]",
+    "[........]",
+    "[cdddddde]",
+    "[o......b]",
+    "[..rrrr..]",
+    "[b.rrrr.o]",
+    "3__(X)___4"
+  ],
+  "exits": [
+    {"pos": {"x": 4, "y": 8}, "map": "town", "to": {"x": 12, "y": 5}, "facing": "DOWN"}
+  ],
+  "npcs": [
+    {"id": "merchant", "name": "Merchant", "pos": {"x": 4, "y": 3}, "pages": [
+      {"commands": [
+        {"do": "say", "speaker": "Merchant", "text": "Not much on the shelves. The beasts by the road keep my deliveries away."},
+        {"do": "shop", "stock": ["healing-vial", "clear-drops", "leather-cap"]}
+      ]},
+      {"when": {"switchOn": "defeated:beasts"}, "commands": [
+        {"do": "say", "speaker": "Merchant", "text": "The road is open again! Have a look at what came in."},
+        {"do": "shop", "stock": ["healing-vial", "healing-potion", "tonic", "clear-drops", "fire-flask", "might-potion",
+          "leather-cap", "padded-coat", "soft-boots", "iron-helm", "chain-coat", "marching-boots",
+          "iron-blade", "steel-longsword", "iron-shield", "ember-rod", "willow-staff", "iron-dagger", "curved-dagger",
+          "hunting-crossbow", "steel-crossbow"]},
+        {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
+      ]}
+    ]}
+  ]
+}

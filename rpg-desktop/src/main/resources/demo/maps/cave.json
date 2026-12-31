@@ -1,0 +1,83 @@
+{
+  "name": "Cave", "solid": "#",
+  "rows": [
+    "####################",
+    "#_____#####________#",
+    "#______###_________#",
+    "#__________________#",
+    "#______###_________#",
+    "#_____#####________#",
+    "######______########",
+    "######______########",
+    "####__________######",
+    "####__________######",
+    "####################"
+  ],
+  "npcs": [
+    {"id": "boat", "name": "Ferryman", "pos": {"x": 1, "y": 3}, "pages": [
+      {"commands": [
+        {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
+          {"text": "Back to the field", "then": [{"do": "warp", "map": "field", "pos": {"x": 17, "y": 5}}]},
+          {"text": "Trade", "then": [{"do": "shop", "stock": ["healing-vial", "healing-potion", "healing-salve", "healing-elixir", "tonic", "dust-pouch", "might-potion", "great-might-potion", "keen-saber",
+            "knight-sword", "rune-sword", "stonecleaver", "knight-shield", "sunlit-shield",
+            "crystal-staff", "star-staff", "stillwater-staff", "night-dagger", "silver-dagger", "vipertooth",
+            "twin-crossbow", "heavy-crossbow", "straightshot",
+            "knight-helm", "sunlit-helm", "plate-coat", "sunlit-mail", "knight-boots", "wind-boots"]}]},
+          {"text": "Nothing"}
+        ]}
+      ]}
+    ]},
+    {"id": "cave-chest", "name": "Chest", "pos": {"x": 1, "y": 1}, "pages": [
+      {"look": "chest", "commands": [
+        {"do": "give", "item": "iron-blade", "count": 1},
+        {"do": "give", "item": "tonic", "count": 2},
+        {"do": "switch", "name": "cave-chest-open", "on": true},
+        {"do": "say", "text": "Found an Iron Blade and 2 Tonics."}
+      ]},
+      {"when": {"switchOn": "cave-chest-open"}, "look": "chest-open", "commands": [
+        {"do": "say", "text": "Empty."}
+      ]}
+    ]},
+    {"id": "deep-chest", "name": "Chest", "pos": {"x": 13, "y": 9}, "pages": [
+      {"look": "chest", "commands": [
+        {"do": "give", "item": "moss-cloak", "count": 1},
+        {"do": "give", "item": "hearty-root", "count": 1},
+        {"do": "switch", "name": "deep-chest-open", "on": true},
+        {"do": "say", "text": "Found a Moss Cloak and a Hearty Root."}
+      ]},
+      {"when": {"switchOn": "deep-chest-open"}, "look": "chest-open", "commands": [
+        {"do": "say", "text": "Empty."}
+      ]}
+    ]},
+    // Stands in for the endgame event that unlocks the ultimate skill.
+    {"id": "ultima-tablet", "name": "Tablet", "pos": {"x": 13, "y": 8}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "say", "text": "The signs on the tablet stay dark while the guardian lives."}
+      ]},
+      {"when": {"switchOn": "defeated:boss"}, "look": "sign", "commands": [
+        {"do": "teach", "skill": "aeternum-ultima"},
+        {"do": "switch", "name": "ultima-learned", "on": true},
+        {"do": "say", "text": "The signs light up. Everyone has learned Aeternum Ultima!"}
+      ]},
+      {"when": {"switchOn": "ultima-learned"}, "look": "sign", "commands": [
+        {"do": "say", "text": "The signs have faded."}
+      ]}
+    ]},
+    {"id": "descent", "name": "Descent", "pos": {"x": 4, "y": 9}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "say", "text": "The way down is blocked while the guardian lives."}
+      ]},
+      {"when": {"switchOn": "defeated:boss"}, "look": "sign", "commands": [
+        {"do": "choice", "text": "Climb down into the tunnels? What lives there is level 5 and above.", "options": [
+          {"text": "Climb down", "then": [{"do": "warp", "map": "tunnels", "pos": {"x": 2, "y": 2}}]},
+          {"text": "Not yet"}
+        ]}
+      ]}
+    ]}
+  ],
+  "enemies": [
+    {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 3, "level": 2, "units": ["spider", "spider", "beast", "beast"]},
+    {"id": "ritual", "pos": {"x": 17, "y": 5}, "aggroRadius": 2, "level": 2, "units": ["shaman", "shaman", "beast", "spider"]},
+    {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"], "inescapable": true, "once": true}
+  ]
+}

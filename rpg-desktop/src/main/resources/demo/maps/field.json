@@ -1,0 +1,51 @@
+{
+  "name": "Field", "solid": "~TWX",
+  "rows": [
+    "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
+    "XXXXXXXXXXXXPpXXXXXXXXXXXXXX",
+    "T...........,,.............T",
+    "T.TT........,,......~~~~~..T",
+    "T.T.........,,.....~~~~~~~.T",
+    "T...........,,,,,,,~~~~~~~.T",
+    "T...........,......~~~~~~~.T",
+    "T...........,.......~~~~~..T",
+    "T...........,..............T",
+    "T.......TTTT,TTTTT.........T",
+    "T.......T........T....TT...T",
+    "T.......T........T.....T...T",
+    "T.......T........T.........T",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "exits": [
+    {"pos": {"x": 12, "y": 1}, "map": "town", "to": {"x": 12, "y": 17}, "facing": "UP"},
+    {"pos": {"x": 13, "y": 1}, "map": "town", "to": {"x": 13, "y": 17}, "facing": "UP"}
+  ],
+  "npcs": [
+    {"id": "ferryman", "name": "Ferryman", "pos": {"x": 18, "y": 4}, "pages": [
+      {"commands": [
+        {"do": "if", "when": {"quest": "road-south", "questIs": "ACTIVE", "switchOff": "ferryman-asked"}, "then": [
+          {"do": "say", "speaker": "Ferryman", "text": "The beasts? They came running past here by night, all to the same cave. And over there somebody was chanting. I row quietly these days."},
+          {"do": "switch", "name": "ferryman-asked", "on": true}
+        ]},
+        {"do": "choice", "text": "Cross over to the cave?", "options": [
+          {"text": "Yes", "then": [{"do": "warp", "map": "cave", "pos": {"x": 2, "y": 2}}]},
+          {"text": "Not yet"}
+        ]}
+      ]}
+    ]},
+    {"id": "village-chest", "name": "Chest", "pos": {"x": 2, "y": 11}, "pages": [
+      {"look": "chest", "commands": [
+        {"do": "give", "item": "soft-boots", "count": 1},
+        {"do": "give", "item": "fire-flask", "count": 1},
+        {"do": "switch", "name": "village-chest-open", "on": true},
+        {"do": "say", "text": "Found Soft Boots and a Fire Flask."}
+      ]},
+      {"when": {"switchOn": "village-chest-open"}, "look": "chest-open", "commands": [
+        {"do": "say", "text": "Empty."}
+      ]}
+    ]}
+  ],
+  "enemies": [
+    {"id": "beasts", "pos": {"x": 13, "y": 11}, "aggroRadius": 3, "level": 1, "units": ["beast", "beast", "beast", "beast"]}
+  ]
+}

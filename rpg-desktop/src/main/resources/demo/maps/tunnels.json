@@ -1,0 +1,43 @@
+// Where the party grows from the cave's level to that of the depths.
+{
+  "name": "Tunnels", "solid": "#",
+  "rows": [
+    "######################",
+    "#______###___________#",
+    "#____________________#",
+    "#______###___________#",
+    "#______########__#####",
+    "####__#########__#####",
+    "####__######_________#",
+    "#_______####_________#",
+    "#____________________#",
+    "#_______####_________#",
+    "######################"
+  ],
+  "npcs": [
+    {"id": "tunnels-ascent", "name": "Ascent", "pos": {"x": 1, "y": 1}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "choice", "text": "Climb back up to the cave?", "options": [
+          {"text": "Climb up", "then": [{"do": "warp", "map": "cave", "pos": {"x": 5, "y": 9}}]},
+          {"text": "Stay"}
+        ]}
+      ]}
+    ]},
+    {"id": "tunnels-descent", "name": "Descent", "pos": {"x": 20, "y": 6}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "choice", "text": "Climb down into the depths? What lives there is level 10 and above.", "options": [
+          {"text": "Climb down", "then": [{"do": "warp", "map": "depths", "pos": {"x": 2, "y": 2}}]},
+          {"text": "Not yet"}
+        ]}
+      ]}
+    ]}
+  ],
+  "enemies": [
+    {"id": "swarm", "pos": {"x": 15, "y": 2}, "aggroRadius": 3, "level": 5,
+      "units": ["spider", "spider", "spider", "spider", "beast", "beast", "beast"]},
+    {"id": "den", "pos": {"x": 3, "y": 8}, "aggroRadius": 3, "level": 7,
+      "units": ["troll", "beast", "beast", "spider", "spider", "spider"]},
+    {"id": "circle", "pos": {"x": 16, "y": 8}, "aggroRadius": 3, "level": 9,
+      "units": ["fire-spirit", "fire-spirit", "shaman", "skeleton", "skeleton", "spider", "spider"]}
+  ]
+}

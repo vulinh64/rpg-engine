@@ -1,0 +1,92 @@
+{
+  "name": "Town", "solid": "#R~T<=>wWX",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "T............TT............T",
+    "T..#####...RRRRR....#####..T",
+    "T..#####...RRRRR....#####..T",
+    "T..#####...RDRRR....#d###..T",
+    "T...,.......,........,.....T",
+    "T...,.......,........,.....T",
+    "T...,,,,,,,,,,,,,,,,,,.....T",
+    "T.........,,,,,,,,.........T",
+    "T.<==>....,,,,,,,,....~~~..T",
+    "T.........,,,w,,,,...~~~~..T",
+    "T.T.......,,,,,,,,....~~...T",
+    "T.........,,,,,,,,.........T",
+    "T..#####....,,......#####..T",
+    "T..#####....,,......#####..T",
+    "T..#####....,,......#d###..T",
+    "T...,.......,,.......,.....T",
+    "T...,,,,,,,,,,,,,,,,,,.....T",
+    "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
+    "XXXXXXXXXXXXPpXXXXXXXXXXXXXX"
+  ],
+  "exits": [
+    {"pos": {"x": 12, "y": 4}, "map": "shop", "to": {"x": 4, "y": 7}, "facing": "UP"},
+    {"pos": {"x": 21, "y": 4}, "map": "inn", "to": {"x": 4, "y": 7}, "facing": "UP"},
+    {"pos": {"x": 21, "y": 15}, "map": "colosseum", "to": {"x": 7, "y": 10}, "facing": "UP"},
+    {"pos": {"x": 12, "y": 19}, "map": "field", "to": {"x": 12, "y": 2}, "facing": "DOWN"},
+    {"pos": {"x": 13, "y": 19}, "map": "field", "to": {"x": 13, "y": 2}, "facing": "DOWN"}
+  ],
+  "npcs": [
+    {"id": "farmer", "name": "Farmer", "pos": {"x": 13, "y": 8}, "pages": [
+      {"commands": [
+        {"do": "say", "speaker": "Farmer", "text": "Every night spiders come over from the cave across the lake and spin my whole field in. I can't harvest a thing."},
+        {"do": "quest-offer", "quest": "quiet-fields", "text": "Will you destroy their nest?",
+          "accept": "We'll see to it", "decline": "Not now",
+          "then": [{"do": "say", "speaker": "Farmer", "text": "You would? The ferryman on the lake can take you across. Mind your backs in there."}],
+          "otherwise": [{"do": "say", "speaker": "Farmer", "text": "I can't blame you. Safe travels."}]}
+      ]},
+      {"when": {"quest": "quiet-fields", "questIs": "ACTIVE"}, "commands": [
+        {"do": "say", "speaker": "Farmer", "text": "The nest is in the cave across the lake. Out through the gate, then east to the ferryman."}
+      ]},
+      {"when": {"quest": "quiet-fields", "questIs": "READY"}, "commands": [
+        {"do": "say", "speaker": "Farmer", "text": "Not one spider last night! I had put these aside for bad times. Take them."},
+        {"do": "quest-finish", "quest": "quiet-fields"}
+      ]},
+      {"when": {"quest": "quiet-fields", "questIs": "DONE"}, "commands": [
+        {"do": "say", "speaker": "Farmer", "text": "I slept through the night, for the first time in weeks."}
+      ]}
+    ]},
+    {"id": "guard", "name": "Guard", "pos": {"x": 14, "y": 17}, "pages": [
+      {"commands": [
+        {"do": "say", "speaker": "Guard", "text": "Nobody has come up the south road for five days. No traders, no letters. Beasts are lying right across it, and they don't behave like beasts."},
+        {"do": "quest-offer", "quest": "road-south", "text": "I can't leave the gate. Will you find out what is going on?",
+          "accept": "We'll go", "decline": "Not now",
+          "then": [{"do": "say", "speaker": "Guard", "text": "Clear the road first. Then talk to the ferryman by the lake. He sees more than he likes."}],
+          "otherwise": [{"do": "say", "speaker": "Guard", "text": "Then stay inside the walls. Outside, I promise nothing."}]}
+      ]},
+      {"when": {"quest": "road-south", "questIs": "ACTIVE"}, "commands": [
+        {"do": "say", "speaker": "Guard", "text": "Any news from the south? Look into your quests if you've lost the trail."}
+      ]},
+      {"when": {"quest": "road-south", "questIs": "READY"}, "commands": [
+        {"do": "say", "speaker": "Guard", "text": "They called the beasts together, to guard a way down? Then something down there is worth guarding. For now the road is free, thanks to you."},
+        {"do": "quest-finish", "quest": "road-south"}
+      ]},
+      {"when": {"quest": "road-south", "questIs": "DONE"}, "commands": [
+        {"do": "say", "speaker": "Guard", "text": "The traders are back. If you climb down below that cave, go well armed."}
+      ]}
+    ]},
+    {"id": "villager", "name": "Villager", "pos": {"x": 14, "y": 11}, "pages": [
+      {"commands": [
+        {"do": "say", "speaker": "Villager", "text": "Looking for the shop? It's the house with the red roof. If you're tired, the inn is east of it."}
+      ]}
+    ]},
+    {"id": "inn-sign", "name": "Inn", "pos": {"x": 23, "y": 5}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "say", "text": "Warm beds for the whole party. Ask inside for the price."}
+      ]}
+    ]},
+    {"id": "colosseum-sign", "name": "Colosseum", "pos": {"x": 23, "y": 16}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "say", "text": "Colosseum. Choose your opponents. 10,000 Coins a ticket."}
+      ]}
+    ]},
+    {"id": "shop-sign", "name": "Shop", "pos": {"x": 14, "y": 5}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "say", "text": "Remedies, tools and arms. Come in!"}
+      ]}
+    ]}
+  ]
+}

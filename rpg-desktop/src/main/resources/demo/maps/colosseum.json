@@ -1,0 +1,29 @@
+{
+  "name": "Colosseum", "solid": "1234-_[]()b",
+  "rows": [
+    "1--------------2",
+    "[b............b]",
+    "[...rrrrrrrr...]",
+    "[...rrrrrrrr...]",
+    "[...rrrrrrrr...]",
+    "[...rrrrrrrr...]",
+    "[...rrrrrrrr...]",
+    "[...rrrrrrrr...]",
+    "[..............]",
+    "[..............]",
+    "[b............b]",
+    "3_____(X)______4"
+  ],
+  "exits": [
+    {"pos": {"x": 7, "y": 11}, "map": "town", "to": {"x": 21, "y": 16}, "facing": "DOWN"}
+  ],
+  "npcs": [
+    {"id": "ring-keeper", "name": "Ring Keeper", "pos": {"x": 9, "y": 9}, "pages": [
+      {"look": "guard", "commands": [
+        {"do": "say", "speaker": "Ring Keeper", "text": "You say who you fight, and how strong they are. The crowd pays half as much again as you'd earn outside. If you lose, only the ticket is gone."},
+        {"do": "colosseum", "ticket": 10000, "extraPercent": 50, "mostUnits": 12, "pos": {"x": 7, "y": 3}},
+        {"do": "say", "speaker": "Ring Keeper", "text": "Come back when you dare."}
+      ]}
+    ]}
+  ]
+}

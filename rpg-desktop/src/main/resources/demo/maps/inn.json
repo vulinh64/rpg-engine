@@ -1,0 +1,51 @@
+{
+  "name": "Inn", "solid": "1234-_[]()MmNnVvcdeob", "counters": "cde",
+  "rows": [
+    "1--------2",
+    "[M.N.M.V.]",
+    "[m.n.m.v.]",
+    "[........]",
+    "[....cdde]",
+    "[........]",
+    "[..rrrr..]",
+    "[o.rrrr.b]",
+    "3__(X)___4"
+  ],
+  "exits": [
+    {"pos": {"x": 4, "y": 8}, "map": "town", "to": {"x": 21, "y": 5}, "facing": "DOWN"}
+  ],
+  "npcs": [
+    {"id": "innkeeper", "name": "Innkeeper", "pos": {"x": 6, "y": 3}, "pages": [
+      {"commands": [
+        {"do": "choice", "text": "Welcome! What can I do for you?", "options": [
+          {"text": "A night, please", "then": [
+                {"do": "inn", "text": "A night for the whole party is {price} Coins. Here is the bill. Will you stay?",
+                  "stay": "Stay the night", "leave": "Not now",
+                  "base": 20, "perLevel": 30, "perHealth": 1, "perResource": 1, "freeUntil": 5, "ailment": 500,
+                  "then": [
+                    {"do": "say", "text": "Everyone sleeps soundly. The whole party is fully rested."},
+                    {"do": "say", "speaker": "Innkeeper", "text": "Good morning! Take care out there."}
+                  ], "otherwise": [
+                    {"do": "say", "speaker": "Innkeeper", "text": "I'm afraid that isn't enough. Come back when you have more Coins."}
+                  ]}
+          ]},
+          {"when": {"quest": "empty-shelves", "questIs": "NEW"}, "text": "Why are your shelves so empty?", "then": [
+            {"do": "quest-offer", "quest": "empty-shelves",
+              "text": "Nobody delivers any more, and tired guests ask for Tonics every evening. Could you get me 3? The night after is on me.",
+              "accept": "We'll get them", "decline": "Not now",
+              "then": [{"do": "say", "speaker": "Innkeeper", "text": "Wonderful! The shop has some, and I hear there are more in the cave."}]}
+          ]},
+          {"when": {"quest": "empty-shelves", "questIs": "ACTIVE"}, "text": "About the Tonics", "then": [
+            {"do": "say", "speaker": "Innkeeper", "text": "3 Tonics is all I need. The shop has some, and I hear there are more in the cave."}
+          ]},
+          {"when": {"quest": "empty-shelves", "questIs": "READY"}, "text": "Here are 3 Tonics", "then": [
+            {"do": "quest-finish", "quest": "empty-shelves"},
+            {"do": "heal"},
+            {"do": "say", "speaker": "Innkeeper", "text": "Now sit down and rest, as promised. Everyone is fully restored."}
+          ]},
+          {"text": "Nothing"}
+        ]}
+      ]}
+    ]}
+  ]
+}

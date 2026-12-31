@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -67,12 +68,8 @@ class EditorTest {
 
   @BeforeEach
   void open() throws Exception {
-    for (String file :
-        List.of(
-            "game.json", "statuses.json", "spells.json", "items.json", "heroes.json",
-            "monsters.json", "quests.json")) {
-      Files.copy(DEMO.resolve(file), folder.resolve(file));
-    }
+    copyJson(DEMO, folder);
+    copyJson(DEMO.resolve("maps"), Files.createDirectory(folder.resolve("maps")));
     workspace = Workspace.open(folder);
     onScreen(
         () -> {
@@ -399,6 +396,15 @@ class EditorTest {
 
   private static boolean isShown(Node node) {
     return node == null || node.isVisible() && isShown(node.getParent());
+  }
+
+  /** Copies the data files that are directly in a folder. */
+  private static void copyJson(Path from, Path to) throws IOException {
+    try (Stream<Path> files = Files.list(from)) {
+      for (Path file : files.filter(name -> name.toString().endsWith(".json")).toList()) {
+        Files.copy(file, to.resolve(file.getFileName()));
+      }
+    }
   }
 
   /** Runs something as the screen does, and waits for what it puts off until later. */

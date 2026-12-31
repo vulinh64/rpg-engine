@@ -114,7 +114,9 @@ to its settings.
 
 | File | What is in it |
 |---|---|
-| `game.json` | Start, rules, maps, characters and scripts. Edited by hand; may have comments. |
+| `game.json` | Start, rules and the list of maps. Edited by hand; may have comments. |
+| `maps/<id>.json` | One map each, with its characters, scripts and monsters. Edited by hand; may have comments. |
+| `quests.json` | The quests. Edited by hand; may have comments. |
 | `spells.json`, `items.json`, `heroes.json`, `monsters.json`, `statuses.json` | Edited with the editor or by hand |
 
 The editor shows mistakes while you type and saves only without any. Ctrl+S
@@ -122,7 +124,7 @@ saves, Ctrl+Z and Ctrl+Y undo and redo. It writes only files whose content chang
 else changed in the meantime, and drops comments from those it writes. What is still in use can't be deleted.
 An id stays the same when the name changes. Run `./package-linux.sh` to get the changes into the packaged game.
 
-Who is in the party at the start and which monsters stand where is still in `game.json`. A hero or monster
+A new map needs a file in `maps` and its id in the `maps` of `game.json`. A hero or monster
 without a picture in `demo/figures/figures.json` looks like the `fallback` there.
 
 "Test fight" lets the computer fight a battle up to 1000 times with the data as it is on the screen, saved or
