@@ -1,7 +1,6 @@
 package dev.rpgengine.desktop;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import dev.rpgengine.core.json.Json;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
@@ -45,10 +44,7 @@ record FigureSet(
   }
 
   static FigureSet load(InputStream json) throws IOException {
-    return JsonMapper.builder()
-        .enable(JsonParser.Feature.ALLOW_COMMENTS)
-        .build()
-        .readValue(json, FigureSet.class);
+    return Json.read(() -> Json.builder().build().readValue(json, FigureSet.class));
   }
 
   Look look(String id) {

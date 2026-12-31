@@ -1,20 +1,20 @@
 package dev.rpgengine.core.save;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import dev.rpgengine.core.json.Json;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /** One saved game on disk, stored as JSON. */
 @RequiredArgsConstructor
 public final class SaveFile {
 
-  private static final ObjectMapper MAPPER =
-      JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
+  private static final JsonMapper MAPPER =
+      Json.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
   private final Path path;
 
@@ -33,7 +33,8 @@ public final class SaveFile {
   }
 
   public SaveGame read() throws IOException {
-    SaveGame save = MAPPER.readValue(Files.readAllBytes(path), SaveGame.class);
+    byte[] json = Files.readAllBytes(path);
+    SaveGame save = Json.read(() -> MAPPER.readValue(json, SaveGame.class));
     if (save == null) {
       throw new SaveException("The save is empty");
     }
