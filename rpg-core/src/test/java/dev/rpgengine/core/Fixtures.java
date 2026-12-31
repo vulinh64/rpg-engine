@@ -63,11 +63,11 @@ public final class Fixtures {
                 .map("m")
                 .pos(GridPos.of(0, 0))
                 .level(1)
-                .party(List.of("feeder", "slayer"))
+                .party(List.of("drainer", "slayer"))
                 .build())
         .units(
             List.of(
-                unit("feeder").resourceSource(ResourceSource.FEEDING).build(),
+                unit("drainer").resourceSource(ResourceSource.DRAINING).build(),
                 unit("slayer").resourceSource(ResourceSource.SLAYING).build(),
                 unit("foe").build()))
         .maps(

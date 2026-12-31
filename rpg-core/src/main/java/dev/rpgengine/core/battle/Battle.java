@@ -20,9 +20,9 @@ import java.util.stream.Collectors;
 import lombok.Getter;
 
 /**
- * Turn-based battle on a map. Teams alternate; in its phase each unit may move once and then act
- * once. Every method that changes something returns the events it caused, in order, and rejects
- * illegal actions with an exception.
+ * Turn-based battle on a map. Teams alternate; in its phase each unit may move around within its
+ * area until it acts, once. Every method that changes something returns the events it caused, in
+ * order, and rejects illegal actions with an exception.
  */
 public final class Battle {
 
@@ -77,10 +77,15 @@ public final class Battle {
     return living(activeTeam).stream().noneMatch(Combatant::canAct);
   }
 
-  /** Tiles the unit can end its move on, including its own. Allies can be walked through. */
+  /**
+   * Tiles the unit can stand on this turn, including its own. They depend on where it began the
+   * turn, so moving around doesn't use them up. Allies can be walked through.
+   */
   public Set<GridPos> reachable(Combatant unit) {
-    int steps = unit.canMove() ? unit.getStats().move() : 0;
-    return Pathfinder.reachable(unit.getPosition(), steps, passableFor(unit)).keySet().stream()
+    if (!unit.canMove()) {
+      return Set.of(unit.getPosition());
+    }
+    return movementArea(unit).stream()
         .filter(pos -> pos.equals(unit.getPosition()) || unitAt(pos).isEmpty())
         .collect(Collectors.toUnmodifiableSet());
   }
@@ -104,20 +109,21 @@ public final class Battle {
         .toList();
   }
 
+  /** Walks to a reachable tile. Can be repeated until the unit acts. */
   public List<BattleEvent> move(Combatant unit, GridPos destination) {
     requireActive(unit);
     if (!unit.canMove() || !reachable(unit).contains(destination)) {
       throw new IllegalArgumentException(unit.getId() + " can't move to " + destination);
     }
     List<GridPos> path =
-        Pathfinder.path(unit.getPosition(), destination::equals, passableFor(unit)).orElseThrow();
+        Pathfinder.path(unit.getPosition(), destination::equals, movementArea(unit)::contains)
+            .orElseThrow();
     if (path.isEmpty()) {
       return List.of();
     }
     GridPos beforeLast = path.size() > 1 ? path.get(path.size() - 2) : unit.getPosition();
     unit.setFacing(Direction.towards(beforeLast, destination));
     unit.setPosition(destination);
-    unit.setMoved(true);
     return List.of(BattleEvent.builder().type(Type.MOVED).actor(unit.getId()).path(path).build());
   }
 
@@ -167,6 +173,38 @@ public final class Battle {
     return Math.max(MINIMUM_DAMAGE, raw - blocked);
   }
 
+  /** Percent chance that a basic attack connects from where the attacker stands now. */
+  public int hitChance(Combatant attacker, Combatant target) {
+    int accuracy = Math.clamp(attacker.accuracy(), 0, 100);
+    int evasion = Math.clamp(target.evasion(), 0, 100);
+    return switch (AttackAngle.of(
+        attacker.getPosition(), target.getPosition(), target.getFacing())) {
+      case BACK -> 100;
+      case SIDE -> accuracy;
+      case FRONT -> accuracy * (100 - evasion) / 100;
+    };
+  }
+
+  /** Damage the skill does to the target. Skills never miss. */
+  public int skillDamage(SkillDefinition skill, Combatant target) {
+    Map<String, Integer> resistances = target.getDefinition().resistances();
+    return skill.damage().entrySet().stream()
+        .mapToInt(
+            entry -> Math.max(0, entry.getValue() - resistances.getOrDefault(entry.getKey(), 0)))
+        .sum();
+  }
+
+  /** Names of the statuses the skill can cause, with the percent chance after resistances. */
+  public Map<String, Integer> statusChances(SkillDefinition skill, Combatant target) {
+    Map<String, Integer> resistances = target.getDefinition().statusResistances();
+    return skill.statuses().entrySet().stream()
+        .collect(
+            Collectors.toMap(
+                entry -> statuses.get(entry.getKey()).name(),
+                entry ->
+                    entry.getValue() * (100 - resistances.getOrDefault(entry.getKey(), 0)) / 100));
+  }
+
   public List<BattleEvent> cast(Combatant caster, SkillDefinition skill, GridPos aim) {
     requireActive(caster);
     GridPos center = skill.target() == SkillTarget.SELF ? caster.getPosition() : aim;
@@ -209,7 +247,7 @@ public final class Battle {
             .amount(round)
             .build());
     for (Combatant unit : living(activeTeam)) {
-      unit.setMoved(false);
+      unit.setTurnStart(unit.getPosition());
       unit.setDone(false);
       tickStatuses(unit, events);
     }
@@ -294,6 +332,12 @@ public final class Battle {
     }
   }
 
+  /** Every tile within walking distance of where the unit began the turn, allies' tiles included. */
+  private Set<GridPos> movementArea(Combatant unit) {
+    return Pathfinder.reachable(unit.getTurnStart(), unit.getStats().move(), passableFor(unit))
+        .keySet();
+  }
+
   private Predicate<GridPos> passableFor(Combatant unit) {
     return pos ->
         terrain.walkable(pos)
@@ -304,14 +348,6 @@ public final class Battle {
     if (outcome() != Outcome.ONGOING || unit.getTeam() != activeTeam || !unit.canAct()) {
       throw new IllegalStateException(unit.getId() + " can't act now");
     }
-  }
-
-  private static int skillDamage(SkillDefinition skill, Combatant target) {
-    Map<String, Integer> resistances = target.getDefinition().resistances();
-    return skill.damage().entrySet().stream()
-        .mapToInt(
-            entry -> Math.max(0, entry.getValue() - resistances.getOrDefault(entry.getKey(), 0)))
-        .sum();
   }
 
   private static void drain(

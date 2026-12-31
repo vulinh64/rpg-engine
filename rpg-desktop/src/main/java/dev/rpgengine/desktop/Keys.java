@@ -9,7 +9,7 @@ import java.util.function.IntPredicate;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** The controls: arrows or WASD, Enter/Space to confirm, Escape/Backspace to cancel, F5/F9. */
+/** The controls: arrows or WASD, Enter/Space to confirm, Escape/Backspace to cancel, F keys. */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Keys {
 
@@ -37,6 +37,10 @@ final class Keys {
     return direction(Gdx.input::isKeyPressed);
   }
 
+  static boolean arena() {
+    return pressed(Input.Keys.F2);
+  }
+
   static boolean save() {
     return pressed(Input.Keys.F5);
   }
@@ -49,6 +53,11 @@ final class Keys {
   static int select(int current, int size) {
     int change = directionPressed().map(Direction::getDy).orElse(0);
     return Math.floorMod(current + change, size);
+  }
+
+  /** 1 for right, -1 for left, otherwise 0. */
+  static int sideways() {
+    return directionPressed().map(Direction::getDx).orElse(0);
   }
 
   private static boolean pressed(int key) {

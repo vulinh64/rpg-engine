@@ -17,9 +17,6 @@ import lombok.Setter;
 @Setter(AccessLevel.PACKAGE)
 public final class GameState {
 
-  /** Variable the engine raises for every character the party kills; scripts can react to it. */
-  public static final String NOTORIETY = "notoriety";
-
   @Getter(AccessLevel.NONE)
   private final Set<String> switches = new HashSet<>();
 

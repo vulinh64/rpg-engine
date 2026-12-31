@@ -5,7 +5,7 @@
   "experience": {"base": 20, "step": 20},
   "start": {
     "map": "village", "pos": {"x": 10, "y": 8}, "level": 1,
-    "party": ["feeder-caster", "feeder-fighter", "slayer-fighter", "slayer-caster"]
+    "party": ["drainer-caster", "drainer-fighter", "slayer-fighter", "slayer-caster"]
   },
   "statuses": [
     {"id": "burning", "name": "Burning", "turns": 3, "healthPercentPerTurn": -6},
@@ -29,44 +29,51 @@
     {"id": "web", "name": "Web", "target": "ENEMY", "cost": 5, "range": 3,
       "damage": {"poison": 4}, "statuses": {"rooted": 60}},
     {"id": "dust", "name": "Dust", "target": "ENEMY", "cost": 6, "range": 3, "radius": 1,
-      "statuses": {"blinded": 60}}
+      "statuses": {"blinded": 60}},
+    {"id": "tremor", "name": "Tremor", "target": "ENEMY", "cost": 8, "range": 2, "radius": 1,
+      "damage": {"earth": 14}, "statuses": {"stunned": 15}}
   ],
   "units": [
-    {"id": "feeder-caster", "name": "Hero A", "resourceSource": "FEEDING",
+    {"id": "drainer-caster", "name": "Hero A", "resourceSource": "DRAINING",
       "growth": {"strength": {"start": 3, "target": 16, "curve": 90}, "spirit": {"start": 6, "target": 30, "curve": 110},
         "vitality": {"start": 4, "target": 18, "curve": 100}, "speed": {"start": 7, "target": 20, "curve": 90}},
-      "weaponPower": 6, "armor": 1, "attackRange": 2, "accuracy": 85, "evasion": 8, "critChance": 5, "critBonus": 50,
+      "weaponPower": 14, "armor": 1, "attackRange": 2, "accuracy": 85, "evasion": 8, "critChance": 5, "critBonus": 50,
       "skills": ["siphon", "firebolt", "cinderstorm"]},
-    {"id": "feeder-fighter", "name": "Hero B", "resourceSource": "FEEDING",
+    {"id": "drainer-fighter", "name": "Hero B", "resourceSource": "DRAINING",
       "growth": {"strength": {"start": 6, "target": 30, "curve": 100}, "spirit": {"start": 3, "target": 16, "curve": 100},
         "vitality": {"start": 6, "target": 28, "curve": 100}, "speed": {"start": 6, "target": 18, "curve": 90}},
-      "weaponPower": 8, "armor": 3, "attackRange": 1, "accuracy": 85, "evasion": 6, "critChance": 8, "critBonus": 50,
+      "weaponPower": 16, "armor": 3, "attackRange": 1, "accuracy": 85, "evasion": 6, "critChance": 8, "critBonus": 50,
       "skills": ["siphon"]},
     {"id": "slayer-fighter", "name": "Hero C", "resourceSource": "SLAYING",
       "growth": {"strength": {"start": 6, "target": 28, "curve": 95}, "spirit": {"start": 3, "target": 14, "curve": 100},
         "vitality": {"start": 7, "target": 32, "curve": 100}, "speed": {"start": 5, "target": 15, "curve": 80}},
-      "weaponPower": 9, "armor": 4, "attackRange": 1, "accuracy": 80, "evasion": 4, "critChance": 5, "critBonus": 60,
+      "weaponPower": 17, "armor": 4, "attackRange": 1, "accuracy": 80, "evasion": 4, "critChance": 5, "critBonus": 60,
       "statusResistances": {"burning": 40}, "skills": ["hammerblow"]},
     {"id": "slayer-caster", "name": "Hero D", "resourceSource": "SLAYING",
       "growth": {"strength": {"start": 4, "target": 18, "curve": 95}, "spirit": {"start": 5, "target": 26, "curve": 105},
         "vitality": {"start": 5, "target": 22, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 90}},
-      "weaponPower": 7, "armor": 2, "attackRange": 3, "accuracy": 85, "evasion": 5, "critChance": 5, "critBonus": 50,
+      "weaponPower": 15, "armor": 2, "attackRange": 3, "accuracy": 85, "evasion": 5, "critChance": 5, "critBonus": 50,
       "skills": ["repair", "steady-hum"]},
     {"id": "beast", "name": "Beast", "drainable": true, "experience": 14, "slayReward": 6,
       "growth": {"strength": {"start": 5, "target": 30, "curve": 100}, "spirit": {"start": 1, "target": 8, "curve": 100},
         "vitality": {"start": 3, "target": 26, "curve": 100}, "speed": {"start": 6, "target": 20, "curve": 100}},
-      "weaponPower": 4, "attackRange": 1, "accuracy": 80, "evasion": 6, "critChance": 5, "critBonus": 50,
+      "weaponPower": 23, "attackRange": 1, "accuracy": 80, "evasion": 6, "critChance": 5, "critBonus": 50,
       "statusResistances": {"stunned": 20}},
     {"id": "spider", "name": "Spider", "drainable": false, "experience": 18, "slayReward": 8,
       "growth": {"strength": {"start": 4, "target": 24, "curve": 100}, "spirit": {"start": 4, "target": 18, "curve": 100},
         "vitality": {"start": 3, "target": 22, "curve": 100}, "speed": {"start": 7, "target": 22, "curve": 100}},
-      "weaponPower": 6, "attackRange": 1, "accuracy": 80, "evasion": 10, "critChance": 5, "critBonus": 50,
+      "weaponPower": 23, "attackRange": 1, "accuracy": 80, "evasion": 10, "critChance": 5, "critBonus": 50,
       "resistances": {"poison": 20}, "skills": ["web"]},
     {"id": "shaman", "name": "Shaman", "drainable": true, "experience": 26, "slayReward": 12,
       "growth": {"strength": {"start": 3, "target": 18, "curve": 100}, "spirit": {"start": 7, "target": 30, "curve": 100},
         "vitality": {"start": 4, "target": 24, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
-      "weaponPower": 6, "attackRange": 2, "accuracy": 80, "evasion": 5, "critChance": 5, "critBonus": 50,
-      "skills": ["repair", "dust"]}
+      "weaponPower": 23, "attackRange": 2, "accuracy": 80, "evasion": 5, "critChance": 5, "critBonus": 50,
+      "skills": ["repair", "dust"]},
+    {"id": "colossus", "name": "Colossus", "drainable": true, "experience": 90, "slayReward": 20,
+      "growth": {"strength": {"start": 10, "target": 44, "curve": 100}, "spirit": {"start": 9, "target": 30, "curve": 100},
+        "vitality": {"start": 16, "target": 70, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
+      "weaponPower": 17, "attackRange": 1, "accuracy": 85, "evasion": 2, "critChance": 5, "critBonus": 50,
+      "statusResistances": {"stunned": 70, "burning": 50}, "skills": ["tremor"]}
   ],
   "maps": [
     {
@@ -90,35 +97,27 @@
         "TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
       ],
       "npcs": [
-        {"id": "farmer", "name": "Farmer", "pos": {"x": 12, "y": 8}, "life": 40, "pages": [
+        {"id": "farmer", "name": "Farmer", "pos": {"x": 12, "y": 8}, "pages": [
           {"commands": [
             {"do": "say", "speaker": "Farmer", "text": "Beasts are nesting behind the southern trees. Follow the road east if you must go there."},
             {"do": "choice", "text": "What will you do?", "options": [
               {"text": "Thank him", "then": [{"do": "say", "speaker": "Farmer", "text": "Safe travels."}]},
-              {"text": "Feed on him", "then": [
-                {"do": "feed"},
-                {"do": "say", "speaker": "Farmer", "text": "I feel... so tired..."},
-                {"do": "switch", "name": "farmer-bitten", "on": true}
+              {"text": "Promise to deal with them", "then": [
+                {"do": "say", "speaker": "Farmer", "text": "You would? Then watch your backs down there."},
+                {"do": "switch", "name": "farmer-promised", "on": true}
               ]}
             ]}
           ]},
-          {"when": {"switchOn": "farmer-bitten"}, "commands": [
-            {"do": "say", "speaker": "Farmer", "text": "Stay away from me!"},
-            {"do": "choice", "text": "He backs off.", "options": [
-              {"text": "Leave him"},
-              {"text": "Feed on him again", "then": [{"do": "feed"}]}
-            ]}
+          {"when": {"switchOn": "farmer-promised"}, "commands": [
+            {"do": "say", "speaker": "Farmer", "text": "East along the road, then south."}
           ]}
         ]},
-        {"id": "guard", "name": "Guard", "pos": {"x": 7, "y": 6}, "life": 60, "pages": [
+        {"id": "guard", "name": "Guard", "pos": {"x": 7, "y": 6}, "pages": [
           {"commands": [
             {"do": "say", "speaker": "Guard", "text": "A quiet village, this. Let's keep it that way."}
-          ]},
-          {"when": {"variable": "notoriety", "atLeast": 1}, "commands": [
-            {"do": "say", "speaker": "Guard", "text": "Somebody was found dead by the road. I'm watching you."}
           ]}
         ]},
-        {"id": "ferryman", "name": "Ferryman", "pos": {"x": 24, "y": 4}, "life": 30, "pages": [
+        {"id": "ferryman", "name": "Ferryman", "pos": {"x": 24, "y": 4}, "pages": [
           {"commands": [
             {"do": "choice", "text": "Cross over to the cave?", "options": [
               {"text": "Yes", "then": [{"do": "warp", "map": "cave", "pos": {"x": 2, "y": 2}}]},
@@ -158,7 +157,8 @@
       ],
       "enemies": [
         {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 4, "level": 2, "units": ["spider", "spider"]},
-        {"id": "ritual", "pos": {"x": 16, "y": 4}, "aggroRadius": 4, "level": 2, "units": ["shaman", "beast"]}
+        {"id": "ritual", "pos": {"x": 16, "y": 4}, "aggroRadius": 4, "level": 2, "units": ["shaman", "beast"]},
+        {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"]}
       ]
     }
   ]

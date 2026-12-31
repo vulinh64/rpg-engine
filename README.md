@@ -29,11 +29,21 @@ Arrows or WASD to move, Enter or Space to confirm, Escape to cancel, Tab to end 
 While walking, F5 saves and F9 loads. There is one save, in `~/.local/share/rpg-engine/save.json`
 (or under `$XDG_DATA_HOME`). After a defeat the game goes back to it.
 
+F2 opens the test arena: pick enemies, levels and a map, and fight without touching the current game.
+Escape leaves an arena battle. Holding Enter speeds up the animations in any battle.
+
 ## Rules
 
-- Teams alternate. Each unit may move once, then act once.
+- Teams alternate. A unit may reposition freely within its movement area until it acts, once. Escape
+  from the menu picks another spot; Escape again takes the move back.
+- Speed widens the movement area and adds to defence.
 - Attacks from behind always hit. From the side they can miss. From the front they can also be evaded.
 - Damage is attack minus defence, at least 1. Skills never miss; elemental resistance is flat.
-- `FEEDING` heroes refill their resource by draining victims, `SLAYING` heroes from kills.
-- Killing a villager raises the `notoriety` variable, which scripts can check.
+- `DRAINING` heroes refill their resource by draining enemies with skills, `SLAYING` heroes from kills.
 - All balance formulas are in `Stats`; everything else is data.
+
+## Balance
+
+An encounter's level is the party level it is made for. `DemoContentTest` lets the computer play every
+encounter 300 times at that level and fails when normal fights are won less than 83% or more than 97%
+of the time, or the boss less than 50% or more than 70%. A new encounter needs a target there too.

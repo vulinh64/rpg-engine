@@ -34,10 +34,13 @@ public final class Combatant {
   private final Map<String, Integer> threat = new HashMap<>();
 
   private GridPos position;
+
+  /** Where the unit stood when its team's phase began; its movement area is measured from here. */
+  private GridPos turnStart;
+
   private Direction facing;
   private int health;
   private int resource;
-  private boolean moved;
   private boolean done;
 
   /** Null health or resource means full. */
@@ -56,6 +59,7 @@ public final class Combatant {
     this.team = team;
     this.stats = stats;
     this.position = position;
+    this.turnStart = position;
     this.facing = facing;
     this.maxHealth = stats.maxHealth();
     this.maxResource = stats.maxResource();
@@ -81,7 +85,7 @@ public final class Combatant {
   }
 
   public boolean canMove() {
-    return canAct() && !moved && !has(StatusDefinition::preventsMove);
+    return canAct() && !has(StatusDefinition::preventsMove);
   }
 
   public boolean canCast() {

@@ -33,11 +33,10 @@ public final class World {
 
   public static World newGame(GameContent content, Dice dice) {
     GameContent.Start start = content.start();
-    List<PartyMember> party =
-        start.party().stream()
-            .map(id -> new PartyMember(content.unit(id), start.level(), content.levelCap()))
-            .toList();
-    return new World(content, new GameState(party, start.map(), start.pos()), dice);
+    return new World(
+        content,
+        new GameState(party(content, start.level()), start.map(), start.pos()),
+        dice);
   }
 
   /** Continues a saved game, or refuses a save that doesn't fit the game data. */
@@ -45,12 +44,15 @@ public final class World {
     return new World(content, Snapshot.restore(content, save), dice);
   }
 
-  static String deadKey(Npc npc) {
-    return "dead:" + npc.id();
+  /** The starting heroes at any level, in full health. */
+  static List<PartyMember> party(GameContent content, int level) {
+    return content.start().party().stream()
+        .map(id -> new PartyMember(content.unit(id), level, content.levelCap()))
+        .toList();
   }
 
-  static String drainedKey(Npc npc) {
-    return "drained:" + npc.id();
+  static String defeatedKey(EnemyGroup group) {
+    return "defeated:" + group.id();
   }
 
   /** The game as it is now. Conversations and battles in progress are not part of it. */
@@ -63,7 +65,7 @@ public final class World {
   }
 
   public List<Npc> npcs() {
-    return map().npcs().stream().filter(npc -> !state.isOn(deadKey(npc))).toList();
+    return map().npcs();
   }
 
   public List<EnemyGroup> enemies() {
@@ -94,10 +96,6 @@ public final class World {
         .map(page -> new ScriptRunner(page.commands(), state));
   }
 
-  public Feeding feedOn(Npc npc) {
-    return new Feeding(npc, state);
-  }
-
   public void warp(String mapId, GridPos pos) {
     state.setMapId(content.map(mapId).id());
     state.setPosition(pos);
@@ -110,9 +108,7 @@ public final class World {
   public List<EnemyGroup> attackers() {
     for (EnemyGroup group : enemies()) {
       if (reaches(group)) {
-        return enemies().stream()
-            .filter(other -> other.pos().distanceTo(group.pos()) <= group.aggroRadius())
-            .toList();
+        return group.joinedBy(enemies());
       }
     }
     return List.of();
@@ -206,9 +202,5 @@ public final class World {
             .orElseThrow(() -> new IllegalStateException("No room for a battle at " + center));
     taken.add(spot);
     return spot;
-  }
-
-  private static String defeatedKey(EnemyGroup group) {
-    return "defeated:" + group.id();
   }
 }

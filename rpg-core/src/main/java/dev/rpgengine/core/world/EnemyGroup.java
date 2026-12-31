@@ -17,4 +17,9 @@ public record EnemyGroup(String id, GridPos pos, int aggroRadius, int level, Lis
   public EnemyGroup {
     units = units == null ? Collections.emptyList() : List.copyOf(units);
   }
+
+  /** The groups that fight alongside this one, itself included. */
+  List<EnemyGroup> joinedBy(List<EnemyGroup> groups) {
+    return groups.stream().filter(other -> other.pos.distanceTo(pos) <= aggroRadius).toList();
+  }
 }

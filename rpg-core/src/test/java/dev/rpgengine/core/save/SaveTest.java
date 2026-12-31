@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
-import dev.rpgengine.core.world.Npc;
 import dev.rpgengine.core.world.PartyMember;
 import dev.rpgengine.core.world.World;
 import java.io.IOException;
@@ -28,20 +27,18 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class SaveTest {
 
-  private static final Npc VICTIM =
-      Npc.builder().id("v").name("V").pos(GridPos.of(1, 0)).life(15).build();
   private static final GameContent CONTENT =
-      content(List.of("...#", "...."), List.of(VICTIM), List.of());
+      content(List.of("...#", "...."), List.of(), List.of());
 
   @TempDir private Path folder;
 
   @Test
   void aGameContinuesWhereItWasSaved() throws IOException {
     World world = World.newGame(CONTENT, UNLUCKY);
-    world.feedOn(VICTIM).drain(15);
     world.step(Direction.DOWN);
     world.step(Direction.RIGHT);
     world.getState().setSwitch("met", true);
+    world.getState().addVariable("coins", 7);
     PartyMember hero = world.getState().getParty().getFirst();
     hero.gainExperience(25, CONTENT.experience());
     hero.recover(30, 12);
@@ -55,7 +52,7 @@ class SaveTest {
     assertEquals(GridPos.of(1, 1), loaded.getState().getPosition());
     assertEquals(Direction.RIGHT, loaded.getState().getFacing());
     assertTrue(loaded.getState().isOn("met"));
-    assertTrue(loaded.npcs().isEmpty());
+    assertEquals(7, loaded.getState().variable("coins"));
     PartyMember same = loaded.getState().getParty().getFirst();
     assertEquals(2, same.getLevel());
     assertEquals(5, same.getExperience());
@@ -140,6 +137,6 @@ class SaveTest {
   }
 
   private static SaveGame.Member.MemberBuilder member() {
-    return SaveGame.Member.builder().unit("feeder").level(1).health(10).resource(10);
+    return SaveGame.Member.builder().unit("drainer").level(1).health(10).resource(10);
   }
 }

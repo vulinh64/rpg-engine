@@ -8,37 +8,82 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.save.SaveFile;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Plays the real client in a hidden window with scripted key presses and saves screenshots. Needs a
  * display, so it is run by hand and not as a unit test. Argument: the output folder.
  *
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
- * wait*n} waits, {@code shot:name} saves a picture.
+ * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
+ * showing, {@code at:x,y} fails unless the party is there.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
+  /** Enough turns for the enemies to defeat heroes who do nothing. */
+  private static final int IDLE_TURNS = 40;
+
   private static final List<String> STEPS =
-      List.of(
+      Stream.of(talkAndSave(), arenaBattle(), storyBattle(), idleTurns(), reload())
+          .flatMap(List::stream)
+          .toList();
+
+  private static List<String> talkAndSave() {
+    return List.of(
           "wait*5", "shot:1-village",
           "Right*2", "wait*15", "Enter", "wait*2", "shot:2-dialogue",
           "Enter", "wait*2", "Down", "wait*2", "shot:3-choice",
-          "Enter", "wait*2", "Enter*60", "shot:4-feeding",
-          "Escape", "wait*2", "Enter", "wait*5",
+          "Enter", "wait*2", "shot:4-answer", "Enter", "wait*5",
           // Loading brings the party back from the step it takes after saving.
-          "F5", "wait*2", "shot:5-saved", "Down*2", "wait*12", "F9", "wait*2", "shot:6-loaded",
+          "at:11,8", "F5", "wait*2", "shot:5-saved",
+          "Down*2", "wait*12", "at:11,9", "F9", "wait*2", "at:11,8", "shot:6-loaded");
+  }
+
+  private static List<String> arenaBattle() {
+    return List.of(
+          "F2", "wait*2", "expect:ArenaScreen", "Right", "wait*1", "Right", "wait*1",
+          "Down", "wait*1", "Right", "wait*1", "shot:7-arena",
+          "Enter", "wait*3", "expect:BattleScreen", "shot:8-arena-battle",
+          // Walk somewhere, change our mind twice, take the move back and leave.
+          "Enter", "wait*2", "Left", "wait*1", "Down", "wait*1", "Enter", "wait*40",
+          "Escape", "wait*2", "shot:8a-choose-again",
+          "Down", "wait*1", "Enter", "wait*40", "shot:8b-repositioned",
+          "Escape", "wait*2", "Escape", "wait*60", "shot:8c-taken-back",
+          "Escape", "wait*2", "expect:BattleScreen",
+          "Escape", "wait*2", "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen",
+          "at:11,8");
+  }
+
+  private static List<String> storyBattle() {
+    return List.of(
           // Around the farmer, along the road and down to the beasts.
-          "Down*2", "wait*12", "Right*105", "wait*12", "Down*40", "wait*12", "shot:7-battle",
-          "Enter", "wait*2", "shot:8-move",
-          "Enter", "wait*2", "shot:9-menu",
-          "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:10-aim",
-          "Enter", "wait*5", "Tab", "wait*200", "shot:11-enemies-moved");
+          "Down*2", "wait*12", "Right*105", "wait*12", "Down*40", "wait*12", "expect:BattleScreen",
+          "Enter", "wait*2", "shot:9-move",
+          "Enter", "wait*2", "shot:10-menu",
+          "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:11-aim",
+          "Enter", "wait*30", "shot:12-hit", "wait*90", "Tab", "wait*30", "shot:13-enemies-move");
+  }
+
+  private static List<String> idleTurns() {
+    return Collections.nCopies(IDLE_TURNS, List.of("Tab", "wait*300")).stream()
+        .flatMap(List::stream)
+        .toList();
+  }
+
+  /** The heroes stand still until they have lost, which has to lead back to the save. */
+  private static List<String> reload() {
+    return List.of(
+          "expect:BattleScreen", "shot:14-defeat", "Enter", "wait*2", "expect:WorldScreen",
+          "at:11,8", "shot:15-after-defeat");
+  }
 
   private final RpgGame game;
   private final String folder;
@@ -123,11 +168,27 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
       picture.dispose();
       return;
     }
+    if (action.startsWith("expect:")) {
+      check(action, "expect:" + game.getScreen().getClass().getSimpleName());
+      return;
+    }
+    if (action.startsWith("at:")) {
+      GridPos pos = game.getWorld().getState().getPosition();
+      check(action, "at:" + pos.x() + "," + pos.y());
+      return;
+    }
     String[] parts = action.split("\\*");
     framesLeft = parts.length > 1 ? Integer.parseInt(parts[1]) : 1;
     if (!parts[0].equals("wait")) {
       key = Input.Keys.valueOf(parts[0]);
       justPressed = true;
+    }
+  }
+
+  private void check(String expected, String actual) {
+    if (!expected.equals(actual)) {
+      throw new IllegalStateException(
+          "Step %d: expected %s but was %s".formatted(step, expected, actual));
     }
   }
 }

@@ -6,6 +6,7 @@ import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.save.SaveFile;
+import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.World;
 import java.io.IOException;
@@ -25,6 +26,7 @@ public final class RpgGame extends Game {
   @Getter private Canvas canvas;
   @Getter private World world;
   private GameContent content;
+  private ArenaScreen arena;
 
   @Override
   public void create() {
@@ -62,7 +64,19 @@ public final class RpgGame extends Game {
   }
 
   void fight(List<EnemyGroup> groups) {
-    setScreen(new BattleScreen(this, groups));
+    setScreen(new BattleScreen(this, world, groups, false));
+  }
+
+  /** A battle that leaves the current game alone. */
+  void fight(Arena battle) {
+    setScreen(new BattleScreen(this, battle.world(), List.of(battle.enemies()), true));
+  }
+
+  void openArena() {
+    if (arena == null) {
+      arena = new ArenaScreen(this, content);
+    }
+    setScreen(arena);
   }
 
   boolean hasSave() {

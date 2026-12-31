@@ -75,19 +75,59 @@ class BattleTest {
     assertEquals(65 - 15, foe.getHealth());
   }
 
+  @ParameterizedTest
+  @CsvSource({"RIGHT,100", "UP,80", "LEFT,72"})
+  void hitChanceDependsOnTheAngle(Direction targetFacing, int expected) {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.UP);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 2, 1, targetFacing);
+
+    assertEquals(expected, battle(UNLUCKY, hero, foe).hitChance(hero, foe));
+  }
+
   @Test
-  void aUnitMovesOnceAndActsOnce() {
+  void skillForecastsIncludeResistances() {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.UP);
+    Combatant foe =
+        fighter(
+            unit("foe").resistances(Map.of("blood", 5)).statusResistances(Map.of("stun", 50)).build(),
+            Team.ENEMIES,
+            2,
+            1,
+            Direction.UP);
+    Battle battle = battle(UNLUCKY, hero, foe);
+    SkillDefinition skill =
+        SkillDefinition.builder().damage(Map.of("blood", 20)).statuses(Map.of("stun", 60)).build();
+
+    assertEquals(15, battle.skillDamage(skill, foe));
+    assertEquals(Map.of("Stun", 30), battle.statusChances(skill, foe));
+  }
+
+  @Test
+  void aUnitRepositionsWithinItsAreaUntilItActs() {
     Combatant hero = fighter(unit("hero").build(), Team.HEROES, 0, 0, Direction.RIGHT);
     Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 4, 0, Direction.RIGHT);
     Battle battle = battle(LUCKY, hero, foe);
+    Set<GridPos> area = battle.reachable(hero);
 
-    battle.move(hero, GridPos.of(3, 0));
+    battle.move(hero, GridPos.of(0, 3));
+    assertEquals(area, battle.reachable(hero));
+    GridPos tooFar = GridPos.of(0, 4);
+    assertThrows(IllegalArgumentException.class, () -> battle.move(hero, tooFar));
+
+    // From one end of the area straight to the other, further than a single move would reach.
+    BattleEvent walk = battle.move(hero, GridPos.of(3, 0)).getFirst();
+    assertTrue(area.containsAll(walk.path()));
     assertEquals(Direction.RIGHT, hero.getFacing());
-    assertEquals(1, battle.reachable(hero).size());
 
     battle.attack(hero, foe);
+    assertEquals(Set.of(GridPos.of(3, 0)), battle.reachable(hero));
     assertTrue(battle.phaseComplete());
     assertThrows(IllegalStateException.class, () -> battle.attack(hero, foe));
+
+    battle.endPhase();
+    battle.endPhase();
+    assertTrue(battle.reachable(hero).contains(GridPos.of(3, 3)));
+    assertFalse(battle.reachable(hero).contains(GridPos.of(0, 1)));
   }
 
   @Test
@@ -108,8 +148,8 @@ class BattleTest {
   }
 
   @Test
-  void aKillFeedsEverySlayer() {
-    Combatant feeder = weakened("feeder", ResourceSource.FEEDING, 1);
+  void aKillRestoresEverySlayer() {
+    Combatant drainer = weakened("drainer", ResourceSource.DRAINING, 1);
     Combatant slayer = weakened("slayer", ResourceSource.SLAYING, 5);
     Combatant foe =
         Combatant.builder()
@@ -121,12 +161,12 @@ class BattleTest {
             .facing(Direction.RIGHT)
             .health(1)
             .build();
-    Battle battle = battle(UNLUCKY, feeder, slayer, foe);
+    Battle battle = battle(UNLUCKY, drainer, slayer, foe);
 
-    battle.attack(feeder, foe);
+    battle.attack(drainer, foe);
 
     assertEquals(Outcome.WON, battle.outcome());
-    assertEquals(40, feeder.getResource());
+    assertEquals(40, drainer.getResource());
     assertEquals(47, slayer.getResource());
   }
 
@@ -166,7 +206,7 @@ class BattleTest {
   }
 
   private static int resourceAfterBiting(boolean drainable) {
-    Combatant hero = weakened("hero", ResourceSource.FEEDING, 1);
+    Combatant hero = weakened("hero", ResourceSource.DRAINING, 1);
     Combatant foe =
         fighter(unit("foe").drainable(drainable).build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
     battle(UNLUCKY, hero, foe).cast(hero, BITE, foe.getPosition());

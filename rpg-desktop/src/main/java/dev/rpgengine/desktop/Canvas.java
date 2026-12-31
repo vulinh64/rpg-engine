@@ -81,6 +81,13 @@ final class Canvas implements Disposable {
     text(text, centerX - layout.width / 2, y, color);
   }
 
+  /** Centred text on a dark background, readable on top of anything. */
+  void tag(String text, float centerX, float y, Color color) {
+    layout.setText(font, text);
+    box(centerX - layout.width / 2 - 3, y - 3, layout.width + 6, LINE, PANEL);
+    centered(text, centerX, y, color);
+  }
+
   /** A full-width text box at the bottom of the screen. */
   void dialogue(String speaker, String text) {
     int height = 100;

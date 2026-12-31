@@ -119,7 +119,7 @@ final class ContentValidator {
           checkScript(where, branch.then());
           checkScript(where, branch.otherwise());
         }
-        case Command.Say _, Command.Feed _, Command.SetSwitch _, Command.AddVariable _ -> {
+        case Command.Say _, Command.SetSwitch _, Command.AddVariable _ -> {
           // Nothing to look up.
         }
       }

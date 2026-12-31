@@ -18,30 +18,47 @@ class WorldTest {
   private static final List<String> OPEN = List.of("........", "........", "........");
 
   @Test
-  void feedingIsSharedAndKillingHasConsequences() {
-    Npc victim = Npc.builder().id("v").name("V").pos(GridPos.of(1, 0)).life(15).build();
-    World world = World.newGame(content(OPEN, List.of(victim), List.of()), UNLUCKY);
-    PartyMember feeder = world.getState().getParty().get(0);
-    PartyMember slayer = world.getState().getParty().get(1);
-    feeder.recover(65, 0);
-    slayer.recover(65, 0);
+  void charactersBlockTheWayAndCanBeFaced() {
+    Npc npc = Npc.builder().id("n").name("N").pos(GridPos.of(1, 0)).build();
+    World world = World.newGame(content(OPEN, List.of(npc), List.of()), UNLUCKY);
+
     assertFalse(world.step(Direction.RIGHT));
 
-    world.feedOn(victim).drain(10);
-    assertEquals(10, feeder.getResource());
-    assertEquals(0, slayer.getResource());
-    assertEquals(0, world.getState().variable(GameState.NOTORIETY));
+    assertEquals(npc, world.facedNpc().orElseThrow());
+  }
 
-    // A later visit continues with the life that is left.
-    Feeding second = world.feedOn(victim);
-    assertEquals(5, second.lifeLeft());
-    second.drain(100);
+  @Test
+  void encountersListJoinedGroupsOnce() {
+    var content =
+        content(OPEN, List.of(), List.of(group("a", 1, 2), group("b", 3, 2), group("c", 7, 2)));
 
-    assertEquals(15, feeder.getResource());
-    assertEquals(15, slayer.getResource());
-    assertEquals(1, world.getState().variable(GameState.NOTORIETY));
-    assertTrue(world.npcs().isEmpty());
-    assertTrue(world.step(Direction.RIGHT));
+    List<Encounter> encounters = Encounter.all(content);
+
+    assertEquals(List.of("a", "c"), encounters.stream().map(Encounter::id).toList());
+    assertEquals(List.of("foe", "foe"), encounters.getFirst().units());
+  }
+
+  @Test
+  void theArenaUsesTheChosenLevelsAndLeavesOutTheMapsOwnEnemies() {
+    var content =
+        content(OPEN, List.of(), List.of(group("a", 6, 1), group("b", 1, 1)));
+    Arena arena =
+        Arena.prepare(
+            content,
+            Arena.Setup.builder()
+                .map("m")
+                .partyLevel(4)
+                .enemyLevel(1)
+                .units(List.of("foe", "foe"))
+                .build(),
+            UNLUCKY);
+    Battle battle = arena.startBattle();
+
+    assertEquals(2, battle.living(Team.ENEMIES).size());
+    assertTrue(arena.world().enemies().isEmpty());
+    assertEquals(4, arena.world().getState().getParty().getFirst().getLevel());
+    assertEquals(
+        5, arena.enemies().pos().distanceTo(arena.world().getState().getPosition()));
   }
 
   @Test
@@ -89,7 +106,7 @@ class WorldTest {
     Rewards rewards = world.finishBattle(battle, attackers);
 
     assertEquals(20, rewards.experience());
-    assertEquals(List.of("feeder", "slayer"), rewards.levelUps());
+    assertEquals(List.of("drainer", "slayer"), rewards.levelUps());
     assertTrue(world.enemies().isEmpty());
   }
 

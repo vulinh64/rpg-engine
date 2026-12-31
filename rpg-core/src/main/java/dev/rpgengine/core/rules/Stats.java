@@ -25,6 +25,6 @@ public record Stats(int strength, int spirit, int vitality, int speed) {
   }
 
   public int move() {
-    return Math.min(MAX_MOVE, 2 + speed / 5);
+    return Math.min(MAX_MOVE, 3 + speed / 8);
   }
 }

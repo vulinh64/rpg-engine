@@ -12,7 +12,7 @@ import dev.rpgengine.core.world.GameMap;
 final class MapView {
 
   static final int TILE = 32;
-  static final Color FEEDER = new Color(0xb04a6eff);
+  static final Color DRAINER = new Color(0xb04a6eff);
   static final Color SLAYER = new Color(0x7f9fb5ff);
   static final Color ENEMY = new Color(0xc4572eff);
   static final Color VILLAGER = new Color(0xc9b458ff);
@@ -39,7 +39,7 @@ final class MapView {
     if (team == Team.ENEMIES) {
       return ENEMY;
     }
-    return source == ResourceSource.FEEDING ? FEEDER : SLAYER;
+    return source == ResourceSource.DRAINING ? DRAINER : SLAYER;
   }
 
   /** Scrolls so that the point, in tiles, is as central as the map edges allow. */
@@ -85,8 +85,12 @@ final class MapView {
     canvas.centered(text, screenX(x) + TILE / 2f, screenY(y) - 10, color);
   }
 
-  void bar(GridPos pos, int value, int max, Color color) {
-    canvas.bar(screenX(pos.x()) + 4, screenY(pos.y()) + TILE - 5f, TILE - 8f, value, max, color);
+  void tag(String text, float x, float y, Color color) {
+    canvas.tag(text, screenX(x) + TILE / 2f, screenY(y) - 10, color);
+  }
+
+  void healthBar(float x, float y, int value, int max) {
+    canvas.bar(screenX(x) + 4, screenY(y) + TILE - 5f, TILE - 8f, value, max, Color.SCARLET);
   }
 
   private float screenX(float x) {

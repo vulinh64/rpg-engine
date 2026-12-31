@@ -13,7 +13,6 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.Say.class, name = "say"),
   @JsonSubTypes.Type(value = Command.Choice.class, name = "choice"),
   @JsonSubTypes.Type(value = Command.Warp.class, name = "warp"),
-  @JsonSubTypes.Type(value = Command.Feed.class, name = "feed"),
   @JsonSubTypes.Type(value = Command.SetSwitch.class, name = "switch"),
   @JsonSubTypes.Type(value = Command.AddVariable.class, name = "add"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
@@ -42,9 +41,6 @@ public sealed interface Command {
 
   @Builder
   record Warp(String map, GridPos pos) implements Prompt {}
-
-  /** Lets the party drain the character the script belongs to. */
-  record Feed() implements Prompt {}
 
   @Builder
   record SetSwitch(String name, boolean on) implements Command {}

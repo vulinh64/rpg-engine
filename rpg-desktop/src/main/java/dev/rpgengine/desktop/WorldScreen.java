@@ -8,18 +8,16 @@ import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.script.ScriptRunner;
 import dev.rpgengine.core.world.EnemyGroup;
-import dev.rpgengine.core.world.Feeding;
 import dev.rpgengine.core.world.GameState;
 import dev.rpgengine.core.world.Npc;
 import dev.rpgengine.core.world.PartyMember;
 import dev.rpgengine.core.world.World;
 import java.util.List;
 
-/** Walking around, talking and feeding. */
+/** Walking around and talking. */
 final class WorldScreen extends ScreenAdapter {
 
   private static final float STEP_SECONDS = 0.14f;
-  private static final float DRAIN_SECONDS = 0.08f;
   private static final int STATUS_WIDTH = 170;
   private static final float NOTICE_SECONDS = 2;
 
@@ -32,12 +30,9 @@ final class WorldScreen extends ScreenAdapter {
   private GridPos from;
   private float walked = STEP_SECONDS;
 
-  private Npc partner;
   private ScriptRunner script;
   private Command.Prompt prompt;
   private int option;
-  private Feeding feeding;
-  private float drainTime;
 
   /** A short message to the player, and how much longer it stays. */
   private String notice;
@@ -67,9 +62,7 @@ final class WorldScreen extends ScreenAdapter {
 
   private void update(float delta) {
     noticeLeft -= delta;
-    if (feeding != null) {
-      updateFeeding(delta);
-    } else if (prompt != null) {
+    if (prompt != null) {
       updatePrompt();
     } else if (walked < STEP_SECONDS) {
       walked += delta;
@@ -82,6 +75,10 @@ final class WorldScreen extends ScreenAdapter {
     List<EnemyGroup> attackers = world.attackers();
     if (!attackers.isEmpty()) {
       game.fight(attackers);
+      return;
+    }
+    if (Keys.arena()) {
+      game.openArena();
       return;
     }
     if (Keys.save()) {
@@ -98,7 +95,6 @@ final class WorldScreen extends ScreenAdapter {
           .facedNpc()
           .ifPresent(
               npc -> {
-                partner = npc;
                 script = world.talkTo(npc).orElse(null);
                 advance();
               });
@@ -127,29 +123,11 @@ final class WorldScreen extends ScreenAdapter {
     }
   }
 
-  private void updateFeeding(float delta) {
-    if (Keys.cancel() || !feeding.victimAlive()) {
-      boolean died = !feeding.victimAlive();
-      feeding = null;
-      if (died) {
-        // The rest of the script belongs to somebody who is gone.
-        script = null;
-      }
-      advance();
-      return;
-    }
-    drainTime += delta;
-    if (Keys.confirmHeld() && drainTime >= DRAIN_SECONDS) {
-      drainTime = 0;
-      feeding.drain(1);
-    }
-  }
-
   /** Runs the script up to its next prompt, or ends the conversation. */
   private void advance() {
     prompt = null;
     option = 0;
-    while (script != null && prompt == null && feeding == null) {
+    while (script != null && prompt == null) {
       switch (script.next().orElse(null)) {
         case null -> script = null;
         case Command.Warp warp -> {
@@ -157,7 +135,6 @@ final class WorldScreen extends ScreenAdapter {
           view = new MapView(canvas, world.map(), 0);
           from = world.getState().getPosition();
         }
-        case Command.Feed _ -> feeding = world.feedOn(partner);
         case Command.Prompt shown -> prompt = shown;
       }
     }
@@ -180,15 +157,13 @@ final class WorldScreen extends ScreenAdapter {
       view.figure(group.pos().x(), group.pos().y(), Direction.DOWN, MapView.ENEMY);
       view.label("x" + group.units().size(), group.pos().x(), group.pos().y(), Color.SALMON);
     }
-    view.figure(x, y, state.getFacing(), MapView.FEEDER);
+    view.figure(x, y, state.getFacing(), MapView.DRAINER);
     drawStatus(state);
     if (noticeLeft > 0 && !notice.isEmpty()) {
       canvas.panel(240, 6, 160, 30);
       canvas.centered(notice, 320, 14, Color.GOLD);
     }
-    if (feeding != null) {
-      drawFeeding();
-    } else if (prompt instanceof Command.Say say) {
+    if (prompt instanceof Command.Say say) {
       canvas.dialogue(say.speaker(), say.text());
     } else if (prompt instanceof Command.Choice choice) {
       canvas.dialogue(null, choice.text());
@@ -202,29 +177,19 @@ final class WorldScreen extends ScreenAdapter {
   }
 
   private void drawStatus(GameState state) {
-    int lines = state.getParty().size() * 2 + 1;
-    canvas.panel(6, 6, STATUS_WIDTH, lines * 14f + 14);
+    canvas.panel(6, 6, STATUS_WIDTH, state.getParty().size() * 28f + 12);
     float y = 14;
     for (PartyMember member : state.getParty()) {
-      boolean feeds = member.getDefinition().resourceSource() == ResourceSource.FEEDING;
+      boolean drains = member.getDefinition().resourceSource() == ResourceSource.DRAINING;
       canvas.text(
           member.getDefinition().name() + "  L" + member.getLevel(),
           14,
           y,
-          feeds ? MapView.FEEDER : MapView.SLAYER);
+          drains ? MapView.DRAINER : MapView.SLAYER);
       y += 17;
       canvas.bar(14, y, 70, member.getHealth(), member.stats().maxHealth(), Color.SCARLET);
       canvas.bar(92, y, 70, member.getResource(), member.stats().maxResource(), Color.SKY);
       y += 11;
     }
-    canvas.text("Notoriety " + state.variable(GameState.NOTORIETY), 14, y, Color.LIGHT_GRAY);
-  }
-
-  private void drawFeeding() {
-    Npc victim = feeding.victim();
-    canvas.dialogue(
-        "Draining " + victim.name(),
-        "Hold Enter to drain, Escape to let go. At zero they die.");
-    canvas.bar(10, Canvas.HEIGHT - 25f, 300, feeding.lifeLeft(), victim.life(), Color.SCARLET);
   }
 }
