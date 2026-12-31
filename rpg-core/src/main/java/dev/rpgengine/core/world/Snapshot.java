@@ -38,13 +38,15 @@ final class Snapshot {
         save.version() == SaveGame.FORMAT,
         "The save has format " + save.version() + ", this game needs " + SaveGame.FORMAT);
     require(save.facing() != null, "The save has no facing");
+    Place saved = Place.builder().map(save.map()).pos(save.pos()).build();
+    Place place = save.map() == null ? saved : content.movedMaps().getOrDefault(save.map(), saved);
     require(
-        save.pos() != null
+        place.pos() != null
             && content.maps().stream()
-                .anyMatch(map -> map.id().equals(save.map()) && map.walkable(save.pos())),
-        "The party can't stand on map " + save.map() + " at " + save.pos());
+                .anyMatch(map -> map.id().equals(place.map()) && map.walkable(place.pos())),
+        "The party can't stand on map " + place.map() + " at " + place.pos());
 
-    GameState state = new GameState(party(content, save.party()), save.map(), save.pos());
+    GameState state = new GameState(party(content, save.party()), place.map(), place.pos());
     Map<String, ItemDefinition> items = content.itemsById();
     for (Map.Entry<String, Integer> entry : save.items().entrySet()) {
       require(items.containsKey(entry.getKey()), "Unknown item " + entry.getKey());

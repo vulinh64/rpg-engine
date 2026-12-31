@@ -10,21 +10,26 @@ import lombok.Builder;
  * A map drawn as text, one character per tile.
  *
  * @param solid the characters that block movement
+ * @param counters the solid characters the party can talk across
  */
-@Builder
+@Builder(toBuilder = true)
 public record GameMap(
     String id,
     String name,
     List<String> rows,
     String solid,
+    String counters,
     List<Npc> npcs,
+    List<Exit> exits,
     List<EnemyGroup> enemies)
     implements Terrain {
 
   public GameMap {
     rows = rows == null ? Collections.emptyList() : List.copyOf(rows);
     solid = solid == null ? "" : solid;
+    counters = counters == null ? "" : counters;
     npcs = npcs == null ? Collections.emptyList() : List.copyOf(npcs);
+    exits = exits == null ? Collections.emptyList() : List.copyOf(exits);
     enemies = enemies == null ? Collections.emptyList() : List.copyOf(enemies);
   }
 
@@ -42,6 +47,10 @@ public record GameMap(
 
   public char tileAt(GridPos pos) {
     return rows.get(pos.y()).charAt(pos.x());
+  }
+
+  public boolean isCounter(GridPos pos) {
+    return contains(pos) && counters.indexOf(tileAt(pos)) >= 0;
   }
 
   @Override

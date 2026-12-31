@@ -45,10 +45,12 @@ record TileSet(
 
   /**
    * @param ground a tile to draw underneath, or null
+   * @param joins other map characters this one runs on into without an edge
    */
   @Builder
-  record Style(Kind kind, Integer ground, List<Integer> tiles) {
+  record Style(Kind kind, Integer ground, String joins, List<Integer> tiles) {
     Style {
+      joins = joins == null ? "" : joins;
       tiles = tiles == null ? Collections.emptyList() : List.copyOf(tiles);
     }
   }

@@ -7,6 +7,7 @@ import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.core.world.Place;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.Builder;
 
-/** All the data of one game. The engine itself contains no story, units or maps. */
+/**
+ * All the data of one game. The engine itself contains no story, units or maps.
+ *
+ * @param movedMaps ids of maps that no longer exist, and where saves made there continue
+ */
 @Builder(toBuilder = true)
 public record GameContent(
     String title,
@@ -26,7 +31,8 @@ public record GameContent(
     List<SkillDefinition> skills,
     List<ItemDefinition> items,
     List<UnitDefinition> units,
-    List<GameMap> maps) {
+    List<GameMap> maps,
+    Map<String, Place> movedMaps) {
 
   /**
    * @param items what the party carries at the start, by id
@@ -54,6 +60,7 @@ public record GameContent(
     items = items == null ? Collections.emptyList() : List.copyOf(items);
     units = units == null ? Collections.emptyList() : List.copyOf(units);
     maps = maps == null ? Collections.emptyList() : List.copyOf(maps);
+    movedMaps = movedMaps == null ? Collections.emptyMap() : Map.copyOf(movedMaps);
   }
 
   public UnitDefinition unit(String id) {

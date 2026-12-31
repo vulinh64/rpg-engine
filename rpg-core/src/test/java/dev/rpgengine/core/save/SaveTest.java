@@ -11,11 +11,13 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.world.PartyMember;
+import dev.rpgengine.core.world.Place;
 import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -101,6 +103,18 @@ class SaveTest {
     PartyMember hero = world.getState().getParty().getFirst();
     assertEquals(65, hero.getHealth());
     assertEquals(55, hero.getResource());
+  }
+
+  @Test
+  void aSaveFromAMapThatMovedContinuesAtItsNewPlace() throws IOException {
+    Place gate = Place.builder().map("m").pos(GridPos.of(2, 1)).build();
+    GameContent changed = CONTENT.toBuilder().movedMaps(Map.of("old", gate)).build();
+    SaveGame old = save().map("old").pos(GridPos.of(90, 90)).build();
+
+    World world = World.restore(changed, old, UNLUCKY);
+
+    assertEquals("m", world.map().id());
+    assertEquals(GridPos.of(2, 1), world.getState().getPosition());
   }
 
   @ParameterizedTest

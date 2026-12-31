@@ -76,6 +76,12 @@ final class WorldScreen extends ScreenAdapter {
   }
 
   private void updateWalking() {
+    if (world.takeExit()) {
+      arrive();
+      notice = world.map().name();
+      noticeLeft = NOTICE_SECONDS;
+      return;
+    }
     Optional<EnemyGroup> attacker = world.attacker();
     if (attacker.isPresent()) {
       game.fight(attacker.get());
@@ -142,8 +148,7 @@ final class WorldScreen extends ScreenAdapter {
         case null -> script = null;
         case Command.Warp warp -> {
           world.warp(warp.map(), warp.pos());
-          view = new MapView(game, world.map(), 0);
-          from = world.getState().getPosition();
+          arrive();
         }
         case Command.Shop shop -> {
           prompt = shop;
@@ -152,6 +157,12 @@ final class WorldScreen extends ScreenAdapter {
         case Command.Prompt shown -> prompt = shown;
       }
     }
+  }
+
+  /** Shows the map the party is on now. */
+  private void arrive() {
+    view = new MapView(game, world.map(), 0);
+    from = world.getState().getPosition();
   }
 
   private void draw() {

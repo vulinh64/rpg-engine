@@ -74,12 +74,24 @@ class TileLayoutTest {
     assertEquals(List.of(1), drawn(Kind.WALL, 0, 1, "x", "x", "."));
   }
 
+  @Test
+  void aRealDoorIsPartOfItsHouse() {
+    // Without joining the door, the walls beside it would look like the ends of the house.
+    String[] house = {"......", ".xxxx.", ".xxxx.", ".xDxx.", "......"};
+
+    assertEquals(List.of(6), drawn(Kind.HOUSE, 1, 3, house));
+    assertEquals(List.of(10), drawn(Kind.HOUSE, 3, 3, house));
+    assertEquals(List.of(4), drawn(Kind.HOUSE, 2, 2, house));
+  }
+
   private static List<Integer> drawn(Kind kind, int x, int y, String... rows) {
     TileSet tileSet =
         TileSet.builder()
             .maps(Map.of("m", "t"))
             .themes(
-                Map.of("t", Map.of("x", Style.builder().kind(kind).tiles(NUMBERED).build())))
+                Map.of(
+                    "t",
+                    Map.of("x", Style.builder().kind(kind).joins("D").tiles(NUMBERED).build())))
             .build();
     GameMap map = GameMap.builder().id("m").rows(List.of(rows)).build();
     return new TileLayout(tileSet, map).at(x, y).stream().map(Piece::tile).toList();

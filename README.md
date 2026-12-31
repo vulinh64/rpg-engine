@@ -77,6 +77,13 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 - The `shop` command opens a shop with the listed `stock`, so what is for sale depends on the character and
   the page. A page can wait for a won battle with `"switchOn": "defeated:<enemy group>"`.
 
+## Maps, doors and gates
+
+- A map's `exits` lead to another map as soon as the party stands on them. `to` is where it arrives, and
+  must not be an exit itself.
+- `counters` are the solid characters the party can talk across, like the one in the shop.
+- When a map is removed or renamed, `movedMaps` says where saves made there continue.
+
 ## Terrain
 
 `demo/tiles/tiles.json` says how each map character is drawn, per theme. The kinds of tile are explained in

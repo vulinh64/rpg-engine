@@ -30,6 +30,44 @@ class WorldTest {
   }
 
   @Test
+  void theMerchantCanBeFacedAcrossTheCounter() {
+    Npc npc = Npc.builder().id("n").name("N").pos(GridPos.of(2, 0)).build();
+    var content = content(List.of(".=.", "..."), List.of(npc), List.of());
+    GameMap plain = content.maps().getFirst();
+
+    World withCounter = worldOn(plain.toBuilder().solid("=").counters("=").build());
+    World withWall = worldOn(plain.toBuilder().solid("=").build());
+    withCounter.step(Direction.RIGHT);
+    withWall.step(Direction.RIGHT);
+
+    assertEquals(npc, withCounter.facedNpc().orElseThrow());
+    assertTrue(withWall.facedNpc().isEmpty());
+  }
+
+  @Test
+  void anExitLeadsToTheOtherMap() {
+    Exit door =
+        Exit.builder()
+            .pos(GridPos.of(1, 0))
+            .map("m")
+            .to(GridPos.of(5, 2))
+            .facing(Direction.UP)
+            .build();
+    GameMap map =
+        content(OPEN, List.of(), List.of()).maps().getFirst().toBuilder()
+            .exits(List.of(door))
+            .build();
+    World world = worldOn(map);
+
+    assertFalse(world.takeExit());
+    world.step(Direction.RIGHT);
+    assertTrue(world.takeExit());
+
+    assertEquals(GridPos.of(5, 2), world.getState().getPosition());
+    assertEquals(Direction.UP, world.getState().getFacing());
+  }
+
+  @Test
   void theArenaUsesTheChosenLevelsAndLeavesOutTheMapsOwnEnemies() {
     var content =
         content(OPEN, List.of(), List.of(group("a", 6, 1), group("b", 1, 1)));
@@ -150,6 +188,11 @@ class WorldTest {
     assertEquals(20, rewards.experience());
     assertEquals(List.of("drainer", "slayer"), rewards.levelUps());
     assertTrue(world.enemies().isEmpty());
+  }
+
+  private static World worldOn(GameMap map) {
+    return World.newGame(
+        content(OPEN, List.of(), List.of()).toBuilder().maps(List.of(map)).build(), UNLUCKY);
   }
 
   private static EnemyGroup group(String id, int x, int radius) {

@@ -11,17 +11,24 @@ import dev.rpgengine.core.battle.Outcome;
 import dev.rpgengine.core.battle.Team;
 import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.grid.Direction;
+import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.grid.Pathfinder;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.Encounter;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.core.world.Npc;
+import dev.rpgengine.core.world.Place;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -65,6 +72,33 @@ class DemoContentTest {
     }
   }
 
+  @Test
+  void everythingOnAMapCanBeReachedFromWhereThePartyArrives() {
+    List<Place> arrivals =
+        Stream.concat(
+                Stream.of(place(content.start().map(), content.start().pos())),
+                content.maps().stream()
+                    .flatMap(map -> map.exits().stream())
+                    .map(exit -> place(exit.map(), exit.to())))
+            .toList();
+    for (Place arrival : arrivals) {
+      GameMap map = content.map(arrival.map());
+      Set<GridPos> reached =
+          Pathfinder.reachable(
+                  arrival.pos(),
+                  map.width() * map.height(),
+                  pos ->
+                      map.walkable(pos)
+                          && map.npcs().stream().noneMatch(npc -> npc.pos().equals(pos)))
+              .keySet();
+
+      map.exits().forEach(exit -> assertTrue(reached.contains(exit.pos()), "exit " + exit));
+      map.enemies()
+          .forEach(group -> assertTrue(reached.contains(group.pos()), "enemies " + group.id()));
+      map.npcs().forEach(npc -> assertTrue(canTalkTo(npc, map, reached), "npc " + npc.id()));
+    }
+  }
+
   @ParameterizedTest
   @CsvSource({"beasts,83,97", "nest,83,97", "ritual,83,97", "boss,50,70"})
   void encountersAreAsHardAsIntended(String id, int leastWon, int mostWon) {
@@ -85,6 +119,19 @@ class DemoContentTest {
         won.stream().mapToDouble(DemoContentTest::healthLeft).average().orElse(0),
         won.stream().mapToInt(DemoContentTest::fallenHeroes).average().orElse(0));
     assertTrue(percent >= leastWon && percent <= mostWon, id + ": " + percent + "% won");
+  }
+
+  private static Place place(String map, GridPos pos) {
+    return Place.builder().map(map).pos(pos).build();
+  }
+
+  private static boolean canTalkTo(Npc npc, GameMap map, Set<GridPos> reached) {
+    return Stream.of(Direction.values())
+        .anyMatch(
+            side -> {
+              GridPos next = npc.pos().step(side);
+              return reached.contains(map.isCounter(next) ? next.step(side) : next);
+            });
   }
 
   private static Battle play(Encounter encounter, int seed) {

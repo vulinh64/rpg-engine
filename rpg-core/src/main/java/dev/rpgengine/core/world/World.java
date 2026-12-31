@@ -90,8 +90,10 @@ public final class World {
     return true;
   }
 
+  /** The character in front of the party, also behind a counter. */
   public Optional<Npc> facedNpc() {
-    GridPos faced = state.getPosition().step(state.getFacing());
+    GridPos next = state.getPosition().step(state.getFacing());
+    GridPos faced = map().isCounter(next) ? next.step(state.getFacing()) : next;
     return npcs().stream().filter(npc -> npc.pos().equals(faced)).findFirst();
   }
 
@@ -117,6 +119,22 @@ public final class World {
     state.setMapId(content.map(mapId).id());
     state.setPosition(pos);
     retreat = null;
+  }
+
+  /** Leaves the map if the party stands on one of its exits. */
+  public boolean takeExit() {
+    Optional<Exit> exit =
+        map().exits().stream()
+            .filter(candidate -> candidate.pos().equals(state.getPosition()))
+            .findFirst();
+    exit.ifPresent(
+        taken -> {
+          warp(taken.map(), taken.to());
+          if (taken.facing() != null) {
+            state.setFacing(taken.facing());
+          }
+        });
+    return exit.isPresent();
   }
 
   /**

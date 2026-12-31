@@ -86,7 +86,12 @@ final class TileLayout {
   /** Whether the neighbour is the same terrain. Terrain goes on beyond the edge of the map. */
   private boolean same(int x, int y, int right, int down) {
     GridPos neighbour = GridPos.of(x + right, y + down);
-    return !map.contains(neighbour) || map.tileAt(neighbour) == map.tileAt(GridPos.of(x, y));
+    if (!map.contains(neighbour)) {
+      return true;
+    }
+    char here = map.tileAt(GridPos.of(x, y));
+    char there = map.tileAt(neighbour);
+    return there == here || tileSet.style(map.id(), here).joins().indexOf(there) >= 0;
   }
 
   private static Piece whole(int tile) {

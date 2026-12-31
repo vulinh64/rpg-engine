@@ -10,6 +10,7 @@ import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.world.EnemyGroup;
+import dev.rpgengine.core.world.Exit;
 import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.core.world.Npc;
 import java.util.ArrayList;
@@ -130,6 +131,7 @@ final class ContentValidator {
       require(
           map.rows().stream().allMatch(row -> row.length() == map.width()),
           where + ": rows differ in length");
+      checkExits(map);
       for (Npc npc : map.npcs()) {
         require(entityIds.add("npc " + npc.id()), "npc id used twice: " + npc.id());
         checkPosition("npc " + npc.id(), map.id(), npc.pos());
@@ -142,6 +144,27 @@ final class ContentValidator {
         require(!group.units().isEmpty(), groupName + ": has no units");
         known(groupName, "unit", units, group.units());
       }
+    }
+    content
+        .movedMaps()
+        .forEach(
+            (id, place) -> {
+              require(!maps.containsKey(id), "moved map " + id + " still exists");
+              checkPosition("moved map " + id, place.map(), place.pos());
+            });
+  }
+
+  private void checkExits(GameMap map) {
+    for (Exit exit : map.exits()) {
+      String where = "map " + map.id() + " exit " + exit.pos();
+      checkPosition(where, map.id(), exit.pos());
+      checkPosition(where, exit.map(), exit.to());
+      // Otherwise the party would be sent on, or straight back, on arrival.
+      GameMap target = exit.map() == null ? null : maps.get(exit.map());
+      require(
+          target == null
+              || target.exits().stream().noneMatch(other -> other.pos().equals(exit.to())),
+          where + ": leads onto another exit");
     }
   }
 

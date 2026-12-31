@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  *
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
- * showing, {@code at:x,y} fails unless the party is there.
+ * showing, {@code at:x,y} and {@code map:id} fail unless the party is there.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -39,14 +39,14 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
 
   private static List<String> talkAndSave() {
     return List.of(
-          "wait*5", "shot:1-village", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",
+          "wait*5", "shot:1-town", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",
           "F1", "wait*2", "expect:WorldScreen",
           "Right*2", "wait*15", "Enter", "wait*2", "shot:2-dialogue",
           "Enter", "wait*2", "Down", "wait*2", "shot:3-choice",
           "Enter", "wait*2", "shot:4-answer", "Enter", "wait*5",
           // Loading brings the party back from the step it takes after saving.
-          "at:11,8", "F5", "wait*2", "shot:5-saved",
-          "Down*2", "wait*12", "at:11,9", "F9", "wait*2", "at:11,8", "shot:6-loaded");
+          "at:12,8", "F5", "wait*2", "shot:5-saved",
+          "Down*2", "wait*12", "at:12,9", "F9", "wait*2", "at:12,8", "shot:6-loaded");
   }
 
   /** Puts the starting cap on the first hero. */
@@ -58,14 +58,18 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Escape", "wait*1", "Escape", "wait*2", "expect:WorldScreen");
   }
 
-  /** Buys two things from the merchant, sells one again, and loads the game from before. */
+  /**
+   * Walks through the shop's door, buys two things across the counter, sells one again, leaves by
+   * the door and loads the game from before.
+   */
   private static List<String> shop() {
     return List.of(
-        "Down*2", "wait*12", "Right*35", "wait*12", "Up*2", "wait*12", "at:15,8",
-        "Up*2", "wait*12", "at:15,7", "Right*2", "wait*3", "Enter", "wait*2", "shot:6d-merchant",
+        "Up*20", "wait*12", "shot:6c-shop-front", "Up*70", "wait*12", "map:shop", "at:4,5",
+        "Enter", "wait*2", "shot:6d-merchant",
         "Enter", "wait*2", "expect:ShopScreen", "Enter", "wait*1", "Down", "wait*1",
         "Enter", "wait*1", "shot:6e-buying", "Right", "wait*1", "Enter", "wait*1", "shot:6f-selling",
-        "Escape", "wait*3", "expect:WorldScreen", "F9", "wait*2", "at:11,8");
+        "Escape", "wait*3", "expect:WorldScreen", "Down*40", "wait*12", "map:town",
+        "shot:6g-outside", "F9", "wait*2", "at:12,8");
   }
 
   private static List<String> arenaBattle() {
@@ -83,13 +87,14 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "shot:8d-items", "Escape", "wait*1", "Escape", "wait*2",
           "Escape", "wait*2", "expect:BattleScreen",
           "Escape", "wait*2", "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen",
-          "at:11,8");
+          "at:12,8");
   }
 
   private static List<String> storyBattle() {
     return List.of(
-          // Around the farmer, along the road and down to the beasts.
-          "Down*2", "wait*12", "Right*105", "wait*12", "Down*40", "wait*12", "expect:BattleScreen",
+          // Down the road, out through the gate and on to the beasts.
+          "Down*80", "wait*12", "shot:8d-gate", "Down*50", "wait*12", "map:field",
+          "shot:8d-field", "Down*150", "wait*12", "expect:BattleScreen",
           // Run away, then walk back into the same fight.
           "Left", "wait*1", "Enter", "wait*2", "shot:8e-ground-menu", "Down", "wait*1",
           "Enter", "wait*2", "expect:WorldScreen", "shot:8f-escaped", "wait*10",
@@ -115,7 +120,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static List<String> reload() {
     return List.of(
           "expect:BattleScreen", "shot:14-defeat", "Enter", "wait*2", "expect:WorldScreen",
-          "at:11,8", "shot:15-after-defeat");
+          "map:town", "at:12,8", "shot:15-after-defeat");
   }
 
   private final RpgGame game;
@@ -208,6 +213,10 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     if (action.startsWith("at:")) {
       GridPos pos = game.getWorld().getState().getPosition();
       check(action, "at:" + pos.x() + "," + pos.y());
+      return;
+    }
+    if (action.startsWith("map:")) {
+      check(action, "map:" + game.getWorld().map().id());
       return;
     }
     String[] parts = action.split("\\*");

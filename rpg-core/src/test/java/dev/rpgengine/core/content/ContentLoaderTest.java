@@ -20,8 +20,10 @@ class ContentLoaderTest {
           "maps": [{
             "id": "m", "rows": ["#."], "solid": "#",
             "npcs": [{"id": "n", "pos": {"x": 1, "y": 0}, "pages": [
-              {"commands": [{"do": "warp", "map": "nowhere", "pos": {"x": 0, "y": 0}}]}]}]
-          }]
+              {"commands": [{"do": "warp", "map": "nowhere", "pos": {"x": 0, "y": 0}}]}]}],
+            "exits": [{"pos": {"x": 1, "y": 0}, "map": "m", "to": {"x": 1, "y": 0}}]
+          }],
+          "movedMaps": {"old": {"map": "gone", "pos": {"x": 0, "y": 0}}}
         }
         """;
     var input = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
@@ -32,5 +34,7 @@ class ContentLoaderTest {
     assertTrue(message.contains("start: blocked"), message);
     assertTrue(message.contains("unknown unit ghost"), message);
     assertTrue(message.contains("unknown map nowhere"), message);
+    assertTrue(message.contains("leads onto another exit"), message);
+    assertTrue(message.contains("moved map old: unknown map gone"), message);
   }
 }

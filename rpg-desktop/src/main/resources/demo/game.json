@@ -4,7 +4,7 @@
   "levelCap": 30,
   "experience": {"base": 20, "step": 20},
   "start": {
-    "map": "village", "pos": {"x": 10, "y": 8}, "level": 1,
+    "map": "town", "pos": {"x": 11, "y": 8}, "level": 1,
     "party": ["drainer-caster", "drainer-fighter", "slayer-fighter", "slayer-caster"],
     "items": {"salve": 3, "leather-cap": 1}, "money": 60
   },
@@ -106,29 +106,38 @@
   ],
   "maps": [
     {
-      "id": "village", "name": "Village", "solid": "#R~T",
+      "id": "town", "name": "Town", "solid": "#R~T<=>wWX",
       "rows": [
         "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-        "T....####.......TT.........T",
-        "T....####........T....~~...T",
-        "T....####........T...~~~~..T",
-        "T......,..............~~...T",
-        "T......,.....RRR...........T",
-        "T......,.....RRR....TT.....T",
-        "T......,......,.....TT.....T",
-        "T......,,,,,,,,,,,,,,,,....T",
-        "T.............,.......,....T",
-        "T...TT........,.......,....T",
-        "T...TT..####..,...TTTT,TTTTT",
-        "T.......####..,...T........T",
-        "T.......####..,...T........T",
-        "T.............,...T........T",
-        "TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        "T............TT............T",
+        "T..#####...RRRRR....#####..T",
+        "T..#####...RRRRR....#####..T",
+        "T..#####...RDRRR....#####..T",
+        "T...,.......,........,.....T",
+        "T...,.......,........,.....T",
+        "T...,,,,,,,,,,,,,,,,,,.....T",
+        "T.........,,,,,,,,.........T",
+        "T.<==>....,,,,,,,,....~~~..T",
+        "T.........,,,w,,,,...~~~~..T",
+        "T.T.......,,,,,,,,....~~...T",
+        "T.........,,,,,,,,.........T",
+        "T..#####....,,......#####..T",
+        "T..#####....,,......#####..T",
+        "T..#####....,,......#####..T",
+        "T...,.......,,.......,.....T",
+        "T...,,,,,,,,,,,,,,,,,,.....T",
+        "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
+        "XXXXXXXXXXXXPpXXXXXXXXXXXXXX"
+      ],
+      "exits": [
+        {"pos": {"x": 12, "y": 4}, "map": "shop", "to": {"x": 4, "y": 7}, "facing": "UP"},
+        {"pos": {"x": 12, "y": 19}, "map": "field", "to": {"x": 12, "y": 2}, "facing": "DOWN"},
+        {"pos": {"x": 13, "y": 19}, "map": "field", "to": {"x": 13, "y": 2}, "facing": "DOWN"}
       ],
       "npcs": [
-        {"id": "farmer", "name": "Farmer", "pos": {"x": 12, "y": 8}, "pages": [
+        {"id": "farmer", "name": "Farmer", "pos": {"x": 13, "y": 8}, "pages": [
           {"commands": [
-            {"do": "say", "speaker": "Farmer", "text": "Beasts are nesting behind the southern trees. Follow the road east if you must go there."},
+            {"do": "say", "speaker": "Farmer", "text": "Beasts are nesting in the field outside the gate. Follow the road south if you must go there."},
             {"do": "choice", "text": "What will you do?", "options": [
               {"text": "Thank him", "then": [{"do": "say", "speaker": "Farmer", "text": "Safe travels."}]},
               {"text": "Promise to deal with them", "then": [
@@ -138,23 +147,44 @@
             ]}
           ]},
           {"when": {"switchOn": "farmer-promised"}, "commands": [
-            {"do": "say", "speaker": "Farmer", "text": "East along the road, then south."}
+            {"do": "say", "speaker": "Farmer", "text": "Out through the gate, then south along the road."}
           ]}
         ]},
-        {"id": "guard", "name": "Guard", "pos": {"x": 7, "y": 6}, "pages": [
+        {"id": "guard", "name": "Guard", "pos": {"x": 14, "y": 17}, "pages": [
           {"commands": [
-            {"do": "say", "speaker": "Guard", "text": "A quiet village, this. Let's keep it that way."}
+            {"do": "say", "speaker": "Guard", "text": "You're safe inside these walls. Outside, I promise nothing."}
           ]}
         ]},
-        {"id": "ferryman", "name": "Ferryman", "pos": {"x": 24, "y": 4}, "pages": [
+        {"id": "villager", "name": "Villager", "pos": {"x": 14, "y": 11}, "pages": [
           {"commands": [
-            {"do": "choice", "text": "Cross over to the cave?", "options": [
-              {"text": "Yes", "then": [{"do": "warp", "map": "cave", "pos": {"x": 2, "y": 2}}]},
-              {"text": "Not yet"}
-            ]}
+            {"do": "say", "speaker": "Villager", "text": "Looking for the shop? It's the house with the red roof. The door is always open."}
           ]}
         ]},
-        {"id": "merchant", "name": "Merchant", "pos": {"x": 16, "y": 7}, "pages": [
+        {"id": "shop-sign", "name": "Shop", "pos": {"x": 14, "y": 5}, "pages": [
+          {"look": "sign", "commands": [
+            {"do": "say", "text": "Remedies, tools and arms. Come in!"}
+          ]}
+        ]}
+      ]
+    },
+    {
+      "id": "shop", "name": "Shop", "solid": "1234-_[]()SsKkTtLlHhJjVvcdeob", "counters": "cde",
+      "rows": [
+        "1--------2",
+        "[SsKkHh.V]",
+        "[TtLlJj.v]",
+        "[........]",
+        "[cdddddde]",
+        "[o......b]",
+        "[..rrrr..]",
+        "[b.rrrr.o]",
+        "3__(X)___4"
+      ],
+      "exits": [
+        {"pos": {"x": 4, "y": 8}, "map": "town", "to": {"x": 12, "y": 5}, "facing": "DOWN"}
+      ],
+      "npcs": [
+        {"id": "merchant", "name": "Merchant", "pos": {"x": 4, "y": 3}, "pages": [
           {"commands": [
             {"do": "say", "speaker": "Merchant", "text": "Not much on the shelves. The beasts by the road keep my deliveries away."},
             {"do": "shop", "stock": ["salve", "clear-drops", "leather-cap"]}
@@ -164,8 +194,41 @@
             {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "iron-blade", "leather-cap", "iron-helm", "soft-boots"]},
             {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
           ]}
+        ]}
+      ]
+    },
+    {
+      "id": "field", "name": "Field", "solid": "~TWX",
+      "rows": [
+        "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
+        "XXXXXXXXXXXXPpXXXXXXXXXXXXXX",
+        "T...........,,.............T",
+        "T.TT........,,......~~~~~..T",
+        "T.T.........,,.....~~~~~~~.T",
+        "T...........,,,,,,,~~~~~~~.T",
+        "T...........,......~~~~~~~.T",
+        "T...........,.......~~~~~..T",
+        "T...........,..............T",
+        "T.......TTTT,TTTTT.........T",
+        "T.......T........T....TT...T",
+        "T.......T........T.....T...T",
+        "T.......T........T.........T",
+        "TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      ],
+      "exits": [
+        {"pos": {"x": 12, "y": 1}, "map": "town", "to": {"x": 12, "y": 17}, "facing": "UP"},
+        {"pos": {"x": 13, "y": 1}, "map": "town", "to": {"x": 13, "y": 17}, "facing": "UP"}
+      ],
+      "npcs": [
+        {"id": "ferryman", "name": "Ferryman", "pos": {"x": 18, "y": 4}, "pages": [
+          {"commands": [
+            {"do": "choice", "text": "Cross over to the cave?", "options": [
+              {"text": "Yes", "then": [{"do": "warp", "map": "cave", "pos": {"x": 2, "y": 2}}]},
+              {"text": "Not yet"}
+            ]}
+          ]}
         ]},
-        {"id": "village-chest", "name": "Chest", "pos": {"x": 26, "y": 2}, "pages": [
+        {"id": "village-chest", "name": "Chest", "pos": {"x": 2, "y": 11}, "pages": [
           {"look": "chest", "commands": [
             {"do": "give", "item": "soft-boots", "count": 1},
             {"do": "give", "item": "fire-flask", "count": 1},
@@ -178,7 +241,7 @@
         ]}
       ],
       "enemies": [
-        {"id": "beasts", "pos": {"x": 23, "y": 13}, "aggroRadius": 3, "level": 1, "units": ["beast", "beast", "beast"]}
+        {"id": "beasts", "pos": {"x": 13, "y": 11}, "aggroRadius": 3, "level": 1, "units": ["beast", "beast", "beast"]}
       ]
     },
     {
@@ -200,7 +263,7 @@
         {"id": "boat", "name": "Ferryman", "pos": {"x": 1, "y": 3}, "pages": [
           {"commands": [
             {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
-              {"text": "Back to the village", "then": [{"do": "warp", "map": "village", "pos": {"x": 22, "y": 5}}]},
+              {"text": "Back to the field", "then": [{"do": "warp", "map": "field", "pos": {"x": 17, "y": 5}}]},
               {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "keen-saber", "ember-rod", "swift-seed"]}]},
               {"text": "Nothing"}
             ]}
@@ -235,5 +298,6 @@
         {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"], "inescapable": true}
       ]
     }
-  ]
+  ],
+  "movedMaps": {"village": {"map": "town", "pos": {"x": 12, "y": 17}}}
 }

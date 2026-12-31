@@ -28,7 +28,7 @@ class BattlePlaybackTest {
     try (var json = BattlePlaybackTest.class.getResourceAsStream("/demo/game.json")) {
       Arena.Setup setup =
           Arena.Setup.builder()
-              .map("village")
+              .map("field")
               .partyLevel(1)
               .enemyLevel(1)
               .units(List.of("beast"))
