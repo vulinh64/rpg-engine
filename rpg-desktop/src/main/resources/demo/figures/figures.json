@@ -15,6 +15,7 @@
     "farmer": {"image": "farmer.png"},
     "guard": {"image": "guard.png"},
     "ferryman": {"image": "ferryman.png"},
+    "merchant": {"image": "merchant.png"},
     "boat": {"image": "ferryman.png"},
     "chest": {"image": "chest.png"},
     "chest-open": {"image": "chest-open.png"}

@@ -56,7 +56,8 @@ public final class Combatant {
       GridPos position,
       Direction facing,
       Integer health,
-      Integer resource) {
+      Integer resource,
+      boolean robbed) {
     this.id = id;
     this.definition = definition;
     this.team = team;
@@ -64,6 +65,7 @@ public final class Combatant {
     this.position = position;
     this.turnStart = position;
     this.facing = facing;
+    this.robbed = robbed;
     this.maxHealth = stats.maxHealth();
     this.maxResource = stats.maxResource();
     this.health = health == null ? maxHealth : Math.clamp(health, 0, maxHealth);

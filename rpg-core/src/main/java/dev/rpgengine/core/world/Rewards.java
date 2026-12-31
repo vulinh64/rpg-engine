@@ -10,7 +10,7 @@ import lombok.Builder;
  * @param items names of the items the enemies left behind
  */
 @Builder
-public record Rewards(int experience, List<String> levelUps, List<String> items) {
+public record Rewards(int experience, int money, List<String> levelUps, List<String> items) {
 
   public Rewards {
     levelUps = levelUps == null ? Collections.emptyList() : List.copyOf(levelUps);

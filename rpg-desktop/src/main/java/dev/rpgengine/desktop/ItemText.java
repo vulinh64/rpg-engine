@@ -4,7 +4,7 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
-import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.item.ItemKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +23,24 @@ final class ItemText {
       case BODY -> "Body";
       case BOOTS -> "Boots";
     };
+  }
+
+  String money(int amount) {
+    return amount + " " + content.currency();
+  }
+
+  /** Who can wear the item; empty for what nobody wears. */
+  String wearers(ItemDefinition item) {
+    if (item.kind() != ItemKind.EQUIPMENT) {
+      return "";
+    }
+    String slot = slot(item.slot());
+    return item.users().isEmpty()
+        ? slot + " for everyone"
+        : slot
+            + " for "
+            + String.join(
+                ", ", item.users().stream().map(id -> content.unit(id).name()).toList());
   }
 
   String describe(ItemDefinition item) {
@@ -73,8 +91,7 @@ final class ItemText {
   }
 
   private String status(String id) {
-    StatusDefinition status = content.statusesById().get(id);
-    return status.name();
+    return content.statusesById().get(id).name();
   }
 
   private static void addAll(List<String> parts, Map<String, Integer> resistances) {

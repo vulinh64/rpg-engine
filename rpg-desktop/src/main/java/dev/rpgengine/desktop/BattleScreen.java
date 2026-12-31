@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.Builder;
 
 /** The player's side of a battle, on the map where it broke out. */
@@ -36,6 +37,8 @@ final class BattleScreen extends ScreenAdapter {
 
   private enum Mode {
     BROWSE,
+    /** The menu of a tile with nobody on it. */
+    GROUND,
     MOVE,
     MENU,
     ITEMS,
@@ -78,6 +81,9 @@ final class BattleScreen extends ScreenAdapter {
   private GridPos cursor;
   private Combatant selected;
   private int menuIndex;
+
+  /** The hero picked last, from which the search for the next one starts. */
+  private Combatant lastPicked;
 
   /** What is being aimed, or was last. */
   private BattleAction aimed;
@@ -174,7 +180,7 @@ final class BattleScreen extends ScreenAdapter {
       endPhase();
       return;
     }
-    if (mode == Mode.MENU || mode == Mode.ITEMS) {
+    if (inMenu()) {
       updateMenu();
       return;
     }
@@ -188,6 +194,7 @@ final class BattleScreen extends ScreenAdapter {
 
   private void cancel() {
     switch (mode) {
+      case GROUND -> mode = Mode.BROWSE;
       case AIM, ITEMS -> {
         cursor = selected.getPosition();
         mode = Mode.MENU;
@@ -232,19 +239,15 @@ final class BattleScreen extends ScreenAdapter {
 
   private void confirm() {
     switch (mode) {
-      case BROWSE ->
-          battle
-              .unitAt(cursor)
-              .filter(unit -> unit.getTeam() == Team.HEROES && unit.canAct())
-              .ifPresent(
-                  unit -> {
-                    selected = unit;
-                    if (unit.canMove()) {
-                      mode = Mode.MOVE;
-                    } else {
-                      openMenu();
-                    }
-                  });
+      case BROWSE -> {
+        Optional<Combatant> unit = battle.unitAt(cursor);
+        if (unit.isEmpty()) {
+          mode = Mode.GROUND;
+          menuIndex = 0;
+        } else if (unit.get().getTeam() == Team.HEROES && unit.get().canAct()) {
+          pick(unit.get());
+        }
+      }
       case MOVE -> {
         if (battle.reachable(selected).contains(cursor)) {
           playback.play(battle.move(selected, cursor));
@@ -252,9 +255,20 @@ final class BattleScreen extends ScreenAdapter {
         }
       }
       case AIM -> act();
-      case MENU, ITEMS, OVER -> {
+      case GROUND, MENU, ITEMS, OVER -> {
         // Handled elsewhere.
       }
+    }
+  }
+
+  private void pick(Combatant hero) {
+    selected = hero;
+    lastPicked = hero;
+    cursor = hero.getPosition();
+    if (hero.canMove()) {
+      mode = Mode.MOVE;
+    } else {
+      openMenu();
     }
   }
 
@@ -304,7 +318,46 @@ final class BattleScreen extends ScreenAdapter {
   }
 
   private List<Entry> menuEntries() {
-    return mode == Mode.ITEMS ? itemEntries() : actionEntries();
+    return switch (mode) {
+      case GROUND -> groundEntries();
+      case ITEMS -> itemEntries();
+      default -> actionEntries();
+    };
+  }
+
+  private List<Entry> groundEntries() {
+    Combatant next = nextHero();
+    boolean possible = arena || world.canEscape(enemies);
+    return List.of(
+        entry("Next hero: " + next.name(), () -> pick(next)),
+        possible
+            ? entry("Escape battle", this::escape)
+            : entry("Escape battle  (can't)", () -> {}));
+  }
+
+  /** The next hero who can still act, in party order after the one picked last. */
+  private Combatant nextHero() {
+    List<Combatant> heroes =
+        battle.getUnits().stream().filter(unit -> unit.getTeam() == Team.HEROES).toList();
+    int last = heroes.indexOf(lastPicked);
+    return IntStream.rangeClosed(1, heroes.size())
+        .mapToObj(step -> heroes.get((last + step) % heroes.size()))
+        .filter(Combatant::canAct)
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private void escape() {
+    if (arena) {
+      game.openArena();
+    } else {
+      world.escape(battle, enemies);
+      game.escaped();
+    }
+  }
+
+  private boolean inMenu() {
+    return mode == Mode.GROUND || mode == Mode.MENU || mode == Mode.ITEMS;
   }
 
   private List<Entry> actionEntries() {
@@ -418,7 +471,7 @@ final class BattleScreen extends ScreenAdapter {
     }
     drawInfo();
     drawLog();
-    if ((mode == Mode.MENU || mode == Mode.ITEMS) && !playback.busy()) {
+    if (inMenu() && !playback.busy()) {
       List<String> labels = menuEntries().stream().map(Entry::label).toList();
       canvas.menu(labels, menuIndex, Canvas.WIDTH - 200, Canvas.HEIGHT - 10);
     } else if (mode == Mode.OVER) {
@@ -556,7 +609,12 @@ final class BattleScreen extends ScreenAdapter {
       return;
     }
     canvas.centered("Victory in round " + battle.getRound(), 320, 185, Color.GOLD);
-    canvas.centered(rewards.experience() + " experience", 320, 207, Color.WHITE);
+    canvas.centered(
+        "%d experience, %d %s"
+            .formatted(rewards.experience(), rewards.money(), world.getContent().currency()),
+        320,
+        207,
+        Color.WHITE);
     if (!rewards.levelUps().isEmpty()) {
       canvas.centered(
           "Level up: " + String.join(", ", rewards.levelUps()), 320, 229, Color.LIME);

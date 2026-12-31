@@ -2,6 +2,7 @@ package dev.rpgengine.desktop;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Screen;
 import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.Dice;
@@ -12,6 +13,7 @@ import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -52,6 +54,11 @@ public final class RpgGame extends Game {
   }
 
   @Override
+  public void render() {
+    frame(Gdx.graphics.getDeltaTime());
+  }
+
+  @Override
   public void resize(int width, int height) {
     canvas.resize(width, height);
     super.resize(width, height);
@@ -71,9 +78,20 @@ public final class RpgGame extends Game {
     }
   }
 
+  /** Shows the next moment of the game. Help is there on every screen. */
+  void frame(float delta) {
+    if (Keys.help()) {
+      setScreen(
+          getScreen() instanceof HelpScreen help
+              ? help.getBack()
+              : new HelpScreen(this, getScreen(), canvas));
+    }
+    getScreen().render(delta);
+  }
+
   void newGame() {
     world = World.newGame(content, Dice.random());
-    explore();
+    setScreen(new WorldScreen(this, "F1 shows the keys"));
   }
 
   void explore() {
@@ -82,6 +100,11 @@ public final class RpgGame extends Game {
 
   void fight(EnemyGroup enemies) {
     setScreen(new BattleScreen(this, world, enemies, false));
+  }
+
+  /** Back to walking after running from a battle. */
+  void escaped() {
+    setScreen(new WorldScreen(this, "You got away"));
   }
 
   /** A battle that leaves the current game alone. */
@@ -103,6 +126,11 @@ public final class RpgGame extends Game {
   /** Items and equipment. */
   void openParty() {
     setScreen(new PartyScreen(this));
+  }
+
+  /** Trading; leaving the shop goes back to the given screen. */
+  void openShop(List<String> stock, Screen back) {
+    setScreen(new ShopScreen(this, stock, back));
   }
 
   /** Saves the game and returns what to tell the player. */

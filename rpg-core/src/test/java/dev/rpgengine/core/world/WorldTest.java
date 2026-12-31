@@ -4,6 +4,7 @@ import static dev.rpgengine.core.Fixtures.UNLUCKY;
 import static dev.rpgengine.core.Fixtures.content;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.battle.Battle;
@@ -85,6 +86,42 @@ class WorldTest {
             UNLUCKY);
 
     assertTrue(world.attacker().isEmpty());
+  }
+
+  @Test
+  void escapingLeadsBackOutOfReach() {
+    World world =
+        World.newGame(content(OPEN, List.of(), List.of(group("a", 5, 3))), UNLUCKY);
+    while (world.attacker().isEmpty()) {
+      assertTrue(world.step(Direction.RIGHT));
+    }
+    GridPos attacked = world.getState().getPosition();
+    EnemyGroup attacker = world.attacker().orElseThrow();
+
+    world.escape(world.startBattle(attacker), attacker);
+
+    assertEquals(attacked.step(Direction.LEFT), world.getState().getPosition());
+    assertTrue(world.attacker().isEmpty());
+    assertEquals(List.of(attacker), world.enemies());
+  }
+
+  @Test
+  void someBattlesHaveToBeFoughtToTheEnd() {
+    EnemyGroup boss =
+        EnemyGroup.builder()
+            .id("boss")
+            .pos(GridPos.of(4, 0))
+            .aggroRadius(5)
+            .level(1)
+            .units(List.of("foe"))
+            .inescapable(true)
+            .build();
+    World world = World.newGame(content(OPEN, List.of(), List.of(boss)), UNLUCKY);
+    world.step(Direction.RIGHT);
+    Battle battle = world.startBattle(boss);
+
+    assertFalse(world.canEscape(boss));
+    assertThrows(IllegalStateException.class, () -> world.escape(battle, boss));
   }
 
   @Test

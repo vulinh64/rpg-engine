@@ -18,6 +18,8 @@ import lombok.Setter;
 @Setter(AccessLevel.PACKAGE)
 public final class GameState {
 
+  private static final int MOST_MONEY = 9_999_999;
+
   @Getter(AccessLevel.NONE)
   private final Set<String> switches = new HashSet<>();
 
@@ -26,6 +28,7 @@ public final class GameState {
 
   private final List<PartyMember> party;
   private final Inventory inventory = new Inventory();
+  private int money;
   private String mapId;
   private GridPos position;
   private Direction facing = Direction.DOWN;
@@ -54,6 +57,11 @@ public final class GameState {
 
   public void addVariable(String name, int amount) {
     variables.merge(name, amount, Integer::sum);
+  }
+
+  /** Money never drops below zero. */
+  public void addMoney(int amount) {
+    money = Math.clamp((long) money + amount, 0, MOST_MONEY);
   }
 
   Set<String> switches() {

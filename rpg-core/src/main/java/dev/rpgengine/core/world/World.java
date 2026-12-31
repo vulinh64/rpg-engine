@@ -33,11 +33,15 @@ public final class World {
   @Getter private final GameState state;
   private final Dice dice;
 
+  /** Where the party was before its last step on this map, or null. No enemy reaches it there. */
+  private GridPos retreat;
+
   public static World newGame(GameContent content, Dice dice) {
     GameContent.Start start = content.start();
     GameState state =
         new GameState(party(content, start.level()), start.map(), start.pos());
     start.items().forEach(state.getInventory()::add);
+    state.addMoney(start.money());
     return new World(content, state, dice);
   }
 
@@ -81,6 +85,7 @@ public final class World {
     if (!free(next)) {
       return false;
     }
+    retreat = state.getPosition();
     state.setPosition(next);
     return true;
   }
@@ -104,9 +109,14 @@ public final class World {
     return new PartyBag(content, state);
   }
 
+  public Shop shop(List<String> stock) {
+    return new Shop(content, state, stock);
+  }
+
   public void warp(String mapId, GridPos pos) {
     state.setMapId(content.map(mapId).id());
     state.setPosition(pos);
+    retreat = null;
   }
 
   /**
@@ -147,15 +157,17 @@ public final class World {
     }
     for (int i = 0; i < group.units().size(); i++) {
       UnitDefinition definition = content.unit(group.units().get(i));
+      String id = group.id() + "#" + (i + 1);
       GridPos pos = place(group.pos(), taken);
       units.add(
           Combatant.builder()
-              .id(group.id() + "#" + (i + 1))
+              .id(id)
               .definition(definition)
               .team(Team.ENEMIES)
               .stats(definition.growth().at(group.level(), content.levelCap()))
               .position(pos)
               .facing(Direction.towards(pos, state.getPosition()))
+              .robbed(state.isOn(robbedKey(id)))
               .build());
     }
     return Battle.builder()
@@ -169,6 +181,25 @@ public final class World {
         .build();
   }
 
+  public boolean canEscape(EnemyGroup group) {
+    return !group.inescapable() && retreat != null;
+  }
+
+  /**
+   * Leaves an undecided battle. The party steps back out of reach and keeps its condition; the
+   * enemies recover, but what was stolen from them stays stolen.
+   */
+  public void escape(Battle battle, EnemyGroup group) {
+    if (battle.outcome() != Outcome.ONGOING || !canEscape(group)) {
+      throw new IllegalStateException("No escape from " + group.id());
+    }
+    state.getParty().forEach(member -> keepCondition(member, battle));
+    battle.getUnits().stream()
+        .filter(Combatant::isRobbed)
+        .forEach(unit -> state.setSwitch(robbedKey(unit.getId()), true));
+    state.setPosition(retreat);
+  }
+
   /**
    * Applies a won battle: heroes keep their condition, everyone gains the full experience, and the
    * enemies may leave items behind.
@@ -178,31 +209,33 @@ public final class World {
       throw new IllegalStateException("Only a won battle brings rewards");
     }
     state.setSwitch(defeatedKey(group), true);
-    int experience =
+    List<UnitDefinition> defeated =
         battle.getUnits().stream()
             .filter(unit -> unit.getTeam() == Team.ENEMIES)
-            .mapToInt(unit -> unit.getDefinition().experience())
-            .sum();
+            .map(Combatant::getDefinition)
+            .toList();
+    int experience = defeated.stream().mapToInt(UnitDefinition::experience).sum();
+    int money = defeated.stream().mapToInt(UnitDefinition::money).sum();
+    state.addMoney(money);
     List<String> levelUps = new ArrayList<>();
     for (PartyMember member : state.getParty()) {
-      Combatant unit = battle.unit(member.getDefinition().id());
-      member.recover(unit.getHealth(), unit.getResource());
+      keepCondition(member, battle);
       if (member.gainExperience(experience, content.experience()) > 0) {
         levelUps.add(member.getDefinition().name());
       }
     }
     return Rewards.builder()
         .experience(experience)
+        .money(money)
         .levelUps(levelUps)
-        .items(collectDrops(battle))
+        .items(collectDrops(defeated))
         .build();
   }
 
-  private List<String> collectDrops(Battle battle) {
+  private List<String> collectDrops(List<UnitDefinition> defeated) {
     List<String> found = new ArrayList<>();
-    battle.getUnits().stream()
-        .filter(unit -> unit.getTeam() == Team.ENEMIES)
-        .flatMap(unit -> unit.getDefinition().drops().stream())
+    defeated.stream()
+        .flatMap(unit -> unit.drops().stream())
         .filter(loot -> dice.chance(loot.chance()))
         .forEach(
             loot -> {
@@ -220,6 +253,15 @@ public final class World {
     return map().walkable(pos)
         && npcs().stream().noneMatch(npc -> npc.pos().equals(pos))
         && enemies().stream().noneMatch(group -> group.pos().equals(pos));
+  }
+
+  private static void keepCondition(PartyMember member, Battle battle) {
+    Combatant unit = battle.unit(member.getDefinition().id());
+    member.recover(unit.getHealth(), unit.getResource());
+  }
+
+  private static String robbedKey(String unitId) {
+    return "robbed:" + unitId;
   }
 
   /** How far the group has to walk to stand next to the party, if it can. */

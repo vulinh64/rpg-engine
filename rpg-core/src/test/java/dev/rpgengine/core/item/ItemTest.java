@@ -264,6 +264,26 @@ class ItemTest {
     assertEquals(33, battle.living(Team.HEROES).getFirst().getHealth());
   }
 
+  @Test
+  void escapingDoesNotRefillTheEnemysPockets() {
+    World world = worldWith(Map.of());
+    world.step(Direction.DOWN);
+    EnemyGroup group = world.enemies().getFirst();
+    Battle battle = world.startBattle(group);
+    Combatant thief = battle.living(Team.HEROES).getFirst();
+    Combatant foe = battle.living(Team.ENEMIES).getFirst();
+    battle.move(thief, GridPos.of(2, 0));
+    battle.endPhase();
+    battle.face(foe, Direction.RIGHT);
+    battle.endPhase();
+    battle.steal(thief, foe);
+
+    world.escape(battle, group);
+
+    assertEquals(1, world.bag().count(POTION));
+    assertTrue(world.startBattle(group).living(Team.ENEMIES).getFirst().isRobbed());
+  }
+
   private static ItemDefinition.ItemDefinitionBuilder item(String id, ItemKind kind) {
     return ItemDefinition.builder().id(id).name(id).kind(kind);
   }

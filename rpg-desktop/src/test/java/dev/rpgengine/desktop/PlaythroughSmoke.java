@@ -32,13 +32,15 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static final int IDLE_TURNS = 40;
 
   private static final List<String> STEPS =
-      Stream.of(talkAndSave(), partyMenu(), arenaBattle(), storyBattle(), idleTurns(), reload())
+      Stream.of(
+              talkAndSave(), partyMenu(), shop(), arenaBattle(), storyBattle(), idleTurns(), reload())
           .flatMap(List::stream)
           .toList();
 
   private static List<String> talkAndSave() {
     return List.of(
-          "wait*5", "shot:1-village",
+          "wait*5", "shot:1-village", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",
+          "F1", "wait*2", "expect:WorldScreen",
           "Right*2", "wait*15", "Enter", "wait*2", "shot:2-dialogue",
           "Enter", "wait*2", "Down", "wait*2", "shot:3-choice",
           "Enter", "wait*2", "shot:4-answer", "Enter", "wait*5",
@@ -54,6 +56,16 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Escape", "wait*1", "Down", "wait*1", "Enter", "wait*1", "Down", "wait*1",
         "Enter", "wait*2", "shot:6b-choose-gear", "Enter", "wait*2", "shot:6c-equipped",
         "Escape", "wait*1", "Escape", "wait*2", "expect:WorldScreen");
+  }
+
+  /** Buys two things from the merchant, sells one again, and loads the game from before. */
+  private static List<String> shop() {
+    return List.of(
+        "Down*2", "wait*12", "Right*35", "wait*12", "Up*2", "wait*12", "at:15,8",
+        "Up*2", "wait*12", "at:15,7", "Right*2", "wait*3", "Enter", "wait*2", "shot:6d-merchant",
+        "Enter", "wait*2", "expect:ShopScreen", "Enter", "wait*1", "Down", "wait*1",
+        "Enter", "wait*1", "shot:6e-buying", "Right", "wait*1", "Enter", "wait*1", "shot:6f-selling",
+        "Escape", "wait*3", "expect:WorldScreen", "F9", "wait*2", "at:11,8");
   }
 
   private static List<String> arenaBattle() {
@@ -78,8 +90,17 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     return List.of(
           // Around the farmer, along the road and down to the beasts.
           "Down*2", "wait*12", "Right*105", "wait*12", "Down*40", "wait*12", "expect:BattleScreen",
+          // Run away, then walk back into the same fight.
+          "Left", "wait*1", "Enter", "wait*2", "shot:8e-ground-menu", "Down", "wait*1",
+          "Enter", "wait*2", "expect:WorldScreen", "shot:8f-escaped", "wait*10",
+          "expect:WorldScreen", "Down*2", "wait*12", "expect:BattleScreen",
+          // The ground menu picks the first hero; Escape lets it go again.
+          "Left", "wait*1", "Enter", "wait*2", "Enter", "wait*2", "shot:8g-next-hero",
+          "Escape", "wait*2",
           "Enter", "wait*2", "shot:9-move",
           "Enter", "wait*2", "shot:10-menu",
+          // Help in the middle of a turn changes nothing.
+          "F1", "wait*2", "expect:HelpScreen", "Escape", "wait*2", "expect:BattleScreen",
           "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:11-aim",
           "Enter", "wait*30", "shot:12-hit", "wait*90", "Tab", "wait*30", "shot:13-enemies-move");
   }
@@ -161,7 +182,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     framesLeft = Math.max(0, framesLeft - 1);
     // A fixed time step keeps the walk the same on every machine.
-    game.getScreen().render(1 / 60f);
+    game.frame(1 / 60f);
   }
 
   @Override

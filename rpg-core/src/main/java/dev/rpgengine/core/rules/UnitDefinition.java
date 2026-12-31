@@ -15,6 +15,7 @@ import lombok.Builder;
  * @param statusResistances status id to chance of blocking it
  * @param drainable whether draining this unit gives anything back
  * @param slayReward resource restored to every {@link ResourceSource#SLAYING} hero on its death
+ * @param money what the party gets for defeating the unit
  * @param canSteal whether the unit can steal in battle
  * @param carries what can be stolen from the unit, or null
  * @param drops what the unit may leave behind when the battle is won
@@ -38,6 +39,7 @@ public record UnitDefinition(
     boolean drainable,
     int experience,
     int slayReward,
+    int money,
     boolean canSteal,
     Loot carries,
     List<Loot> drops) {

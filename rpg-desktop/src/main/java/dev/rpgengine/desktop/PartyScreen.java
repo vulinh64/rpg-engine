@@ -65,50 +65,56 @@ final class PartyScreen extends ScreenAdapter {
   }
 
   private void update() {
-    boolean confirmed = Keys.confirm();
-    boolean cancelled = Keys.cancel();
     switch (focus) {
       case TABS -> {
         tab = Keys.select(tab, party.size() + 1);
-        if (confirmed && tab > 0) {
-          focus = Focus.SLOTS;
-        } else if (confirmed && !bag.items().isEmpty()) {
-          focus = Focus.ITEMS;
+        if (Keys.confirm()) {
+          openTab();
         }
       }
       case ITEMS -> {
         itemIndex = Keys.select(itemIndex, bag.items().size());
-        if (cancelled) {
-          focus = Focus.TABS;
-        } else if (confirmed && usable(chosenItem())) {
-          focus = Focus.HERO;
-        }
+        goOn(usable(chosenItem()), Focus.HERO, Focus.TABS);
       }
       case HERO -> {
         heroIndex = Keys.select(heroIndex, party.size());
-        if (cancelled) {
+        if (Keys.cancel()) {
           focus = Focus.ITEMS;
-        } else if (confirmed) {
+        } else if (Keys.confirm()) {
           useItem();
         }
       }
       case SLOTS -> {
         slotIndex = Keys.select(slotIndex, SLOTS.length);
-        if (cancelled) {
-          focus = Focus.TABS;
-        } else if (confirmed && !choices().isEmpty()) {
-          gearIndex = 0;
-          focus = Focus.GEAR;
-        }
+        gearIndex = 0;
+        goOn(!choices().isEmpty(), Focus.GEAR, Focus.TABS);
       }
       case GEAR -> {
         gearIndex = Keys.select(gearIndex, choices().size());
-        if (cancelled) {
+        if (Keys.cancel()) {
           focus = Focus.SLOTS;
-        } else if (confirmed) {
+        } else if (Keys.confirm()) {
           change();
         }
       }
+    }
+  }
+
+  private void openTab() {
+    if (tab > 0) {
+      focus = Focus.SLOTS;
+    } else if (!bag.items().isEmpty()) {
+      itemIndex = 0;
+      focus = Focus.ITEMS;
+    }
+  }
+
+  /** Confirm leads on where that is possible, cancel leads back. */
+  private void goOn(boolean possible, Focus next, Focus previous) {
+    if (Keys.cancel()) {
+      focus = previous;
+    } else if (Keys.confirm() && possible) {
+      focus = next;
     }
   }
 
@@ -163,6 +169,8 @@ final class PartyScreen extends ScreenAdapter {
     for (int i = 0; i < party.size(); i++) {
       drawHero(i);
     }
+    String money = text.money(game.getWorld().getState().getMoney());
+    canvas.text(money, LEFT, Canvas.HEIGHT - 30f, Color.WHITE);
     if (tab == 0) {
       drawItems();
     } else {

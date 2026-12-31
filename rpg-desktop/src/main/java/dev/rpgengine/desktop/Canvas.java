@@ -92,6 +92,12 @@ final class Canvas implements Disposable {
     text(text, centerX - layout.width / 2, y, color);
   }
 
+  /** Text that ends at {@code right}. */
+  void right(String text, float right, float y, Color color) {
+    layout.setText(font, text);
+    text(text, right - layout.width, y, color);
+  }
+
   /** Centred text on a dark background, readable on top of anything. */
   void tag(String text, float centerX, float y, Color color) {
     layout.setText(font, text);

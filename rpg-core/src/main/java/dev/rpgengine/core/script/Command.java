@@ -16,6 +16,7 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.SetSwitch.class, name = "switch"),
   @JsonSubTypes.Type(value = Command.AddVariable.class, name = "add"),
   @JsonSubTypes.Type(value = Command.Give.class, name = "give"),
+  @JsonSubTypes.Type(value = Command.Shop.class, name = "shop"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
 })
 public sealed interface Command {
@@ -42,6 +43,18 @@ public sealed interface Command {
 
   @Builder
   record Warp(String map, GridPos pos) implements Prompt {}
+
+  /**
+   * Lets the party trade. The script goes on when it is done.
+   *
+   * @param stock ids of the items for sale
+   */
+  @Builder
+  record Shop(List<String> stock) implements Prompt {
+    public Shop {
+      stock = stock == null ? Collections.emptyList() : List.copyOf(stock);
+    }
+  }
 
   @Builder
   record SetSwitch(String name, boolean on) implements Command {}

@@ -9,9 +9,11 @@ import lombok.Builder;
  * Enemies shown on the map as one figure, which the party fights on their own.
  *
  * @param aggroRadius walking distance at which the group attacks
+ * @param inescapable whether the party has to fight to the end
  */
 @Builder
-public record EnemyGroup(String id, GridPos pos, int aggroRadius, int level, List<String> units) {
+public record EnemyGroup(
+    String id, GridPos pos, int aggroRadius, int level, List<String> units, boolean inescapable) {
 
   public EnemyGroup {
     units = units == null ? Collections.emptyList() : List.copyOf(units);

@@ -75,6 +75,24 @@ class SaveTest {
   }
 
   @Test
+  void savesFromBeforeItemsAndMoneyStillLoad() throws IOException {
+    Path path =
+        Files.writeString(
+            folder.resolve("save.json"),
+            """
+            {"version": 1, "map": "m", "pos": {"x": 1, "y": 0}, "facing": "LEFT",
+             "party": [{"unit": "drainer", "level": 2, "experience": 3, "health": 9, "resource": 8}],
+             "switches": ["met"], "variables": {}}
+            """);
+
+    World world = World.restore(CONTENT, new SaveFile(path).read(), UNLUCKY);
+
+    assertEquals(9, world.getState().getParty().getFirst().getHealth());
+    assertTrue(world.bag().items().isEmpty());
+    assertEquals(0, world.getState().getMoney());
+  }
+
+  @Test
   void healthIsLimitedToWhatTheHeroCanHaveNow() throws IOException {
     SaveGame.Member strong = member().health(9999).resource(9999).build();
 
@@ -115,6 +133,7 @@ class SaveTest {
         mistake("can't stand", save -> save.pos(GridPos.of(3, 0))),
         mistake("can't stand", save -> save.pos(null)),
         mistake("no party", save -> save.party(null)),
+        mistake("negative money", save -> save.money(-1)),
         mistake("Unknown hero ghost", save -> save.party(List.of(member().unit("ghost").build()))),
         mistake("twice", save -> save.party(List.of(member().build(), member().build()))),
         mistake("impossible level 11", save -> save.party(List.of(member().level(11).build()))),

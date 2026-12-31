@@ -18,6 +18,7 @@ import lombok.Builder;
 @Builder(toBuilder = true)
 public record GameContent(
     String title,
+    String currency,
     int levelCap,
     ExperienceCurve experience,
     Start start,
@@ -32,14 +33,22 @@ public record GameContent(
    */
   @Builder
   public record Start(
-      String map, GridPos pos, int level, List<String> party, Map<String, Integer> items) {
+      String map,
+      GridPos pos,
+      int level,
+      List<String> party,
+      Map<String, Integer> items,
+      int money) {
     public Start {
       party = party == null ? Collections.emptyList() : List.copyOf(party);
       items = items == null ? Collections.emptyMap() : Map.copyOf(items);
     }
   }
 
+  private static final String DEFAULT_CURRENCY = "Coins";
+
   public GameContent {
+    currency = currency == null ? DEFAULT_CURRENCY : currency;
     statuses = statuses == null ? Collections.emptyList() : List.copyOf(statuses);
     skills = skills == null ? Collections.emptyList() : List.copyOf(skills);
     items = items == null ? Collections.emptyList() : List.copyOf(items);

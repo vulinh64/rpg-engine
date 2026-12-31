@@ -37,6 +37,10 @@ final class Keys {
     return direction(Gdx.input::isKeyPressed);
   }
 
+  static boolean help() {
+    return pressed(Input.Keys.F1);
+  }
+
   static boolean arena() {
     return pressed(Input.Keys.F2);
   }

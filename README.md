@@ -25,13 +25,22 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
 
 ## Controls
 
-Arrows or WASD to move, Enter or Space to confirm, Escape to cancel, Tab to end your battle turn.
-While walking, F5 saves and F9 loads. There is one save, in `~/.local/share/rpg-engine/save.json`
-(or under `$XDG_DATA_HOME`). After a defeat the game goes back to it.
-I opens the party's items and equipment.
+| Key | Where | What it does |
+|---|---|---|
+| Arrows or WASD | Everywhere | Walk, move the cursor, choose in menus |
+| Enter or Space | Everywhere | Talk, open chests, confirm |
+| Escape or Backspace | Menus and battle | Go back; in battle, pick another spot or take the move back |
+| F1 | Everywhere | Show the keys |
+| I | Walking | Items and equipment |
+| F5 / F9 | Walking | Save / load |
+| F2 | Walking | Test arena |
+| Tab | Battle | End your turn |
+| Enter on empty ground | Battle | Go to the next hero who can act, or escape the battle |
+| Hold Enter or Space | Battle | Speed up the animations |
+| Left / Right | Shop, arena | Switch between buying and selling; change a setting |
 
-F2 opens the test arena: pick enemies, levels and a map, and fight without touching the current game.
-Escape leaves an arena battle. Holding Enter speeds up the animations in any battle.
+There is one save, in `~/.local/share/rpg-engine/save.json` (or under `$XDG_DATA_HOME`). After a defeat
+the game goes back to it. Arena battles don't touch the current game; Escape leaves them.
 
 ## Rules
 
@@ -42,6 +51,8 @@ Escape leaves an arena battle. Holding Enter speeds up the animations in any bat
 - Damage is attack minus defence, at least 1. Skills never miss; elemental resistance is flat.
 - `DRAINING` heroes refill their resource by draining enemies with skills, `SLAYING` heroes from kills.
 - All balance formulas are in `Stats`; everything else is data.
+- Escaping always works, except from groups marked `inescapable`. The party steps back and keeps its
+  condition; the enemies recover, but don't get back what was stolen.
 
 ## Items
 
@@ -58,6 +69,13 @@ Escape leaves an arena battle. Holding Enter speeds up the animations in any bat
   from the side and 35 from behind.
 - `drops` are rolled when the battle is won. A script gives items with the `give` command; a chest is a
   character whose second page has another `look`.
+
+## Money and shops
+
+- Enemies are worth `money`. An item's `price` is what shops ask; they pay half of it. Items without a
+  price can't be traded.
+- The `shop` command opens a shop with the listed `stock`, so what is for sale depends on the character and
+  the page. A page can wait for a won battle with `"switchOn": "defeated:<enemy group>"`.
 
 ## Terrain
 

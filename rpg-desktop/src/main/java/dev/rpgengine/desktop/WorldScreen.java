@@ -127,7 +127,8 @@ final class WorldScreen extends ScreenAdapter {
         script.choose(option);
         advance();
       }
-    } else if (Keys.confirm()) {
+    } else if (prompt instanceof Command.Shop || Keys.confirm()) {
+      // Back from the shop, the script goes on by itself.
       advance();
     }
   }
@@ -143,6 +144,10 @@ final class WorldScreen extends ScreenAdapter {
           world.warp(warp.map(), warp.pos());
           view = new MapView(game, world.map(), 0);
           from = world.getState().getPosition();
+        }
+        case Command.Shop shop -> {
+          prompt = shop;
+          game.openShop(shop.stock(), this);
         }
         case Command.Prompt shown -> prompt = shown;
       }

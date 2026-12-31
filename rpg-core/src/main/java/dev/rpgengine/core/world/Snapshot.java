@@ -29,6 +29,7 @@ final class Snapshot {
         .switches(state.switches())
         .variables(state.variables())
         .items(state.getInventory().contents())
+        .money(state.getMoney())
         .build();
   }
 
@@ -50,6 +51,8 @@ final class Snapshot {
       require(entry.getValue() > 0, "Impossible number of " + entry.getKey());
       state.getInventory().add(entry.getKey(), entry.getValue());
     }
+    require(save.money() >= 0, "The save has negative money");
+    state.addMoney(save.money());
     state.setFacing(save.facing());
     save.switches().forEach(name -> state.setSwitch(name, true));
     save.variables().forEach(state::addVariable);

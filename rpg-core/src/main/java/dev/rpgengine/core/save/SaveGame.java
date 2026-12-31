@@ -25,7 +25,8 @@ public record SaveGame(
     List<Member> party,
     Set<String> switches,
     Map<String, Integer> variables,
-    Map<String, Integer> items) {
+    Map<String, Integer> items,
+    int money) {
 
   /**
    * @param boosts what permanent boosts have added up to

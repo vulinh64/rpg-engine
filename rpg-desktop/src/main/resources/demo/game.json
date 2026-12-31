@@ -6,7 +6,7 @@
   "start": {
     "map": "village", "pos": {"x": 10, "y": 8}, "level": 1,
     "party": ["drainer-caster", "drainer-fighter", "slayer-fighter", "slayer-caster"],
-    "items": {"salve": 3, "leather-cap": 1}
+    "items": {"salve": 3, "leather-cap": 1}, "money": 60
   },
   "statuses": [
     {"id": "burning", "name": "Burning", "turns": 3, "healthPercentPerTurn": -6},
@@ -35,22 +35,28 @@
       "damage": {"earth": 14}, "statuses": {"stunned": 15}}
   ],
   "items": [
-    {"id": "salve", "name": "Salve", "kind": "CONSUMABLE", "heal": 35},
-    {"id": "tonic", "name": "Tonic", "kind": "CONSUMABLE", "restore": 30},
-    {"id": "clear-drops", "name": "Clear Drops", "kind": "CONSUMABLE", "heal": 8, "cures": ["burning", "blinded", "rooted"]},
-    {"id": "fire-flask", "name": "Fire Flask", "kind": "BATTLE", "skill": "cinderstorm"},
-    {"id": "dust-pouch", "name": "Dust Pouch", "kind": "BATTLE", "skill": "dust"},
-    {"id": "hearty-root", "name": "Hearty Root", "kind": "BOOST", "bonus": {"health": 9}},
-    {"id": "swift-seed", "name": "Swift Seed", "kind": "BOOST", "bonus": {"speed": 1}},
-    {"id": "iron-blade", "name": "Iron Blade", "kind": "EQUIPMENT", "slot": "WEAPON",
+    {"id": "salve", "name": "Salve", "kind": "CONSUMABLE", "price": 18, "heal": 35},
+    {"id": "tonic", "name": "Tonic", "kind": "CONSUMABLE", "price": 24, "restore": 30},
+    {"id": "clear-drops", "name": "Clear Drops", "kind": "CONSUMABLE", "price": 14, "heal": 8, "cures": ["burning", "blinded", "rooted"]},
+    {"id": "fire-flask", "name": "Fire Flask", "kind": "BATTLE", "price": 38, "skill": "cinderstorm"},
+    {"id": "dust-pouch", "name": "Dust Pouch", "kind": "BATTLE", "price": 30, "skill": "dust"},
+    {"id": "hearty-root", "name": "Hearty Root", "kind": "BOOST", "price": 160, "bonus": {"health": 9}},
+    {"id": "swift-seed", "name": "Swift Seed", "kind": "BOOST", "price": 260, "bonus": {"speed": 1}},
+    {"id": "iron-blade", "name": "Iron Blade", "kind": "EQUIPMENT", "slot": "WEAPON", "price": 110,
       "bonus": {"attack": 5}, "users": ["drainer-fighter", "slayer-fighter"]},
-    {"id": "ember-rod", "name": "Ember Rod", "kind": "EQUIPMENT", "slot": "WEAPON",
+    {"id": "keen-saber", "name": "Keen Saber", "kind": "EQUIPMENT", "slot": "WEAPON", "price": 280,
+      "bonus": {"attack": 8, "critChance": 6}, "users": ["drainer-fighter", "slayer-fighter"]},
+    {"id": "ember-rod", "name": "Ember Rod", "kind": "EQUIPMENT", "slot": "WEAPON", "price": 120,
       "bonus": {"attack": 2, "resource": 14}, "users": ["drainer-caster", "slayer-caster"]},
-    {"id": "leather-cap", "name": "Leather Cap", "kind": "EQUIPMENT", "slot": "HEAD",
+    {"id": "leather-cap", "name": "Leather Cap", "kind": "EQUIPMENT", "slot": "HEAD", "price": 28,
       "bonus": {"armor": 1, "statusResistances": {"stunned": 25}}},
-    {"id": "padded-coat", "name": "Padded Coat", "kind": "EQUIPMENT", "slot": "BODY", "bonus": {"armor": 3, "health": 10}},
-    {"id": "moss-cloak", "name": "Moss Cloak", "kind": "EQUIPMENT", "slot": "BODY", "bonus": {"armor": 1, "regen": 4}},
-    {"id": "soft-boots", "name": "Soft Boots", "kind": "EQUIPMENT", "slot": "BOOTS", "bonus": {"move": 1, "evasion": 3}}
+    {"id": "iron-helm", "name": "Iron Helm", "kind": "EQUIPMENT", "slot": "HEAD", "price": 95, "bonus": {"armor": 3}},
+    {"id": "padded-coat", "name": "Padded Coat", "kind": "EQUIPMENT", "slot": "BODY", "price": 130,
+      "bonus": {"armor": 3, "health": 10}},
+    {"id": "moss-cloak", "name": "Moss Cloak", "kind": "EQUIPMENT", "slot": "BODY", "price": 170,
+      "bonus": {"armor": 1, "regen": 4}},
+    {"id": "soft-boots", "name": "Soft Boots", "kind": "EQUIPMENT", "slot": "BOOTS", "price": 85,
+      "bonus": {"move": 1, "evasion": 3}}
   ],
   "units": [
     {"id": "drainer-caster", "name": "Hero A", "resourceSource": "DRAINING",
@@ -73,25 +79,25 @@
         "vitality": {"start": 5, "target": 22, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 90}},
       "weaponPower": 15, "armor": 2, "attackRange": 3, "accuracy": 85, "evasion": 5, "critChance": 5, "critBonus": 50,
       "skills": ["repair", "steady-hum"]},
-    {"id": "beast", "name": "Beast", "drainable": true, "experience": 14, "slayReward": 6,
+    {"id": "beast", "name": "Beast", "drainable": true, "experience": 14, "slayReward": 6, "money": 13,
       "growth": {"strength": {"start": 5, "target": 30, "curve": 100}, "spirit": {"start": 1, "target": 8, "curve": 100},
         "vitality": {"start": 3, "target": 26, "curve": 100}, "speed": {"start": 6, "target": 20, "curve": 100}},
       "weaponPower": 23, "attackRange": 1, "accuracy": 80, "evasion": 6, "critChance": 5, "critBonus": 50,
       "statusResistances": {"stunned": 20},
       "carries": {"item": "salve", "chance": 45}, "drops": [{"item": "salve", "chance": 20}]},
-    {"id": "spider", "name": "Spider", "drainable": false, "experience": 18, "slayReward": 8,
+    {"id": "spider", "name": "Spider", "drainable": false, "experience": 18, "slayReward": 8, "money": 15,
       "growth": {"strength": {"start": 4, "target": 24, "curve": 100}, "spirit": {"start": 4, "target": 18, "curve": 100},
         "vitality": {"start": 3, "target": 22, "curve": 100}, "speed": {"start": 7, "target": 22, "curve": 100}},
       "weaponPower": 23, "attackRange": 1, "accuracy": 80, "evasion": 10, "critChance": 5, "critBonus": 50,
       "resistances": {"poison": 20}, "skills": ["web"],
       "carries": {"item": "clear-drops", "chance": 45}, "drops": [{"item": "fire-flask", "chance": 15}]},
-    {"id": "shaman", "name": "Shaman", "drainable": true, "experience": 26, "slayReward": 12,
+    {"id": "shaman", "name": "Shaman", "drainable": true, "experience": 26, "slayReward": 12, "money": 24,
       "growth": {"strength": {"start": 3, "target": 18, "curve": 100}, "spirit": {"start": 7, "target": 30, "curve": 100},
         "vitality": {"start": 4, "target": 24, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
       "weaponPower": 23, "attackRange": 2, "accuracy": 80, "evasion": 5, "critChance": 5, "critBonus": 50,
       "skills": ["repair", "dust"],
       "carries": {"item": "ember-rod", "chance": 25}, "drops": [{"item": "tonic", "chance": 30}, {"item": "dust-pouch", "chance": 20}]},
-    {"id": "colossus", "name": "Colossus", "drainable": true, "experience": 90, "slayReward": 20,
+    {"id": "colossus", "name": "Colossus", "drainable": true, "experience": 90, "slayReward": 20, "money": 90,
       "growth": {"strength": {"start": 10, "target": 44, "curve": 100}, "spirit": {"start": 9, "target": 30, "curve": 100},
         "vitality": {"start": 16, "target": 70, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
       "weaponPower": 17, "attackRange": 1, "accuracy": 85, "evasion": 2, "critChance": 5, "critBonus": 50,
@@ -148,6 +154,17 @@
             ]}
           ]}
         ]},
+        {"id": "merchant", "name": "Merchant", "pos": {"x": 16, "y": 7}, "pages": [
+          {"commands": [
+            {"do": "say", "speaker": "Merchant", "text": "Not much on the shelves. The beasts by the road keep my deliveries away."},
+            {"do": "shop", "stock": ["salve", "clear-drops", "leather-cap"]}
+          ]},
+          {"when": {"switchOn": "defeated:beasts"}, "commands": [
+            {"do": "say", "speaker": "Merchant", "text": "The road is open again! Have a look at what came in."},
+            {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "iron-blade", "leather-cap", "iron-helm", "soft-boots"]},
+            {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
+          ]}
+        ]},
         {"id": "village-chest", "name": "Chest", "pos": {"x": 26, "y": 2}, "pages": [
           {"look": "chest", "commands": [
             {"do": "give", "item": "soft-boots", "count": 1},
@@ -182,9 +199,10 @@
       "npcs": [
         {"id": "boat", "name": "Ferryman", "pos": {"x": 1, "y": 3}, "pages": [
           {"commands": [
-            {"do": "choice", "text": "Go back to the village?", "options": [
-              {"text": "Yes", "then": [{"do": "warp", "map": "village", "pos": {"x": 22, "y": 5}}]},
-              {"text": "No"}
+            {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
+              {"text": "Back to the village", "then": [{"do": "warp", "map": "village", "pos": {"x": 22, "y": 5}}]},
+              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "keen-saber", "ember-rod", "swift-seed"]}]},
+              {"text": "Nothing"}
             ]}
           ]}
         ]},
@@ -214,7 +232,7 @@
       "enemies": [
         {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 3, "level": 2, "units": ["spider", "spider", "beast", "beast"]},
         {"id": "ritual", "pos": {"x": 17, "y": 5}, "aggroRadius": 2, "level": 2, "units": ["shaman", "shaman", "beast", "spider"]},
-        {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"]}
+        {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"], "inescapable": true}
       ]
     }
   ]
