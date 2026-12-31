@@ -87,13 +87,15 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 | File | What is in it |
 |---|---|
 | `game.json` | Start, rules, maps, characters and scripts. Edited by hand; may have comments. |
-| `spells.json`, `items.json` | Edited with the editor or by hand |
-| `statuses.json`, `heroes.json`, `monsters.json` | Edited by hand for now |
+| `spells.json`, `items.json`, `heroes.json`, `monsters.json`, `statuses.json` | Edited with the editor or by hand |
 
-The editor changes spells and items. It shows mistakes while you type and saves only without any. Ctrl+S
+The editor shows mistakes while you type and saves only without any. Ctrl+S
 saves, Ctrl+Z and Ctrl+Y undo and redo. It writes only files whose content changed, never one that something
 else changed in the meantime, and drops comments from those it writes. What is still in use can't be deleted.
 An id stays the same when the name changes. Run `./package-linux.sh` to get the changes into the packaged game.
+
+Who is in the party at the start and which monsters stand where is still in `game.json`. A hero or monster
+without a picture in `demo/figures/figures.json` looks like the `fallback` there.
 
 ## Abilities
 
@@ -124,8 +126,11 @@ tile. It doesn't matter whether there are walls in between.
 |---|---|---|
 | `SINGLE` | none | The aimed tile |
 | `BOX` | 1 to 3 | 3 is centred on the aimed tile; 2 has it as the corner nearest to the caster |
-| `CROSS` | 0 to 2 | Everything within that many steps, so 2 is a diamond five tiles wide |
+| `CROSS` | 0 to 4 | Everything within that many steps, so 2 is a diamond five tiles wide |
 | `LINE` | 1 to 5 | From the aimed tile straight on away from the caster |
+| `ROW` | 1 to 5 | Side by side, centred on the aimed tile and across the caster's view |
+
+A spell for enemies with range 0 is centred on the caster.
 
 ### Elements
 

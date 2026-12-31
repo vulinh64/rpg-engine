@@ -46,7 +46,13 @@ final class EditorView extends BorderPane {
             tab("Spells", new EntryPane<>(
                 workspace, new SpellSection(), new SpellForm(workspace::getContent))),
             tab("Items", new EntryPane<>(
-                workspace, new ItemSection(), new ItemForm(workspace::getContent))));
+                workspace, new ItemSection(), new ItemForm(workspace::getContent))),
+            tab("Heroes", new EntryPane<>(
+                workspace, new UnitSection(true), new UnitForm(workspace::getContent, true))),
+            tab("Monsters", new EntryPane<>(
+                workspace, new UnitSection(false), new UnitForm(workspace::getContent, false))),
+            tab("Statuses", new EntryPane<>(
+                workspace, new StatusSection(), new StatusForm(workspace::getContent))));
     tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
     setCenter(tabs);
 

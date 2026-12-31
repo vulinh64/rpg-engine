@@ -4,11 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.rules.UnitDefinition;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,5 +63,26 @@ class ContentFolderTest {
     assertThrows(IOException.class, () -> folder.write(edited));
 
     assertEquals("[ ]", Files.readString(path.resolve("items.json")));
+  }
+
+  @Test
+  void alwaysWritesSetsAndMapsInTheSameOrder() {
+    StatusDefinition ward =
+        StatusDefinition.builder().id("ward").prevents(Set.of("d", "b", "a", "c")).build();
+    UnitDefinition unit =
+        UnitDefinition.builder()
+            .id("u")
+            .weaknesses(Set.of(Element.HOLY, Element.FIRE, Element.ICE))
+            .statusResistances(Map.of("c", 3, "a", 1, "b", 2))
+            .build();
+
+    assertEquals(
+        """
+        [
+          {"id": "ward", "prevents": ["a", "b", "c", "d"]},
+          {"id": "u", "statusResistances": {"a": 1, "b": 2, "c": 3}, "weaknesses": ["FIRE", "ICE", "HOLY"]}
+        ]
+        """,
+        ContentWriter.write(List.of(ward, unit)));
   }
 }

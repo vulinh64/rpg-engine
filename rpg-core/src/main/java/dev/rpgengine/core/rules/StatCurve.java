@@ -8,7 +8,7 @@ import lombok.Builder;
  * @param curve 100 grows evenly, lower grows late, higher grows early. Use 0..200 to keep growth
  *     from overshooting the target
  */
-@Builder
+@Builder(toBuilder = true)
 public record StatCurve(int start, int target, int curve) {
 
   public int valueAt(int level, int levelCap) {

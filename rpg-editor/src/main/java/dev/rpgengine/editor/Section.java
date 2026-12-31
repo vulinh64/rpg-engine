@@ -29,12 +29,17 @@ interface Section<T> {
 
   T copy(T entry, String id, String name);
 
+  /** Ids that a new entry can't have. */
+  default Set<String> usedIds(GameContent content) {
+    return entries(content).stream().map(this::id).collect(Collectors.toSet());
+  }
+
   /** An unused id made from the name. It stays when the name changes, because others refer to it. */
   default String newId(GameContent content, String name) {
     String base =
         name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
     String start = base.isEmpty() ? noun() : base;
-    Set<String> used = entries(content).stream().map(this::id).collect(Collectors.toSet());
+    Set<String> used = usedIds(content);
     return IntStream.iterate(1, i -> i + 1)
         .mapToObj(i -> i == 1 ? start : start + "-" + i)
         .filter(id -> !used.contains(id))

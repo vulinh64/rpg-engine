@@ -7,29 +7,34 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
-/** A small picture of the tiles a spell covers. The caster is on the left. */
+/** A small picture of the tiles a spell covers. The caster is on the left, or in the middle. */
 final class AreaPreview extends Canvas {
 
-  private static final int COLUMNS = 9;
-  private static final int ROWS = 5;
-  private static final int TILE = 8;
-  private static final GridPos CASTER = GridPos.of(0, 2);
-  private static final GridPos AIM = GridPos.of(3, 2);
+  private static final int COLUMNS = 10;
+  private static final int ROWS = 9;
+  private static final int TILE = 7;
+  private static final GridPos LEFT = GridPos.of(0, 4);
+  private static final GridPos AIM = GridPos.of(5, 4);
 
-  AreaPreview(AreaShape shape, int size) {
+  AreaPreview() {
     super(COLUMNS * TILE, (double) ROWS * TILE);
-    Set<GridPos> covered = shape.tiles(CASTER, AIM, size);
+  }
+
+  void draw(AreaShape shape, int size, boolean aroundCaster) {
+    GridPos caster = aroundCaster ? AIM : LEFT;
+    Set<GridPos> covered = shape.tiles(caster, AIM, size);
     GraphicsContext graphics = getGraphicsContext2D();
+    graphics.clearRect(0, 0, getWidth(), getHeight());
     for (int y = 0; y < ROWS; y++) {
       for (int x = 0; x < COLUMNS; x++) {
-        graphics.setFill(color(GridPos.of(x, y), covered));
+        graphics.setFill(color(GridPos.of(x, y), caster, covered));
         graphics.fillRect((double) x * TILE, (double) y * TILE, TILE - 1.0, TILE - 1.0);
       }
     }
   }
 
-  private static Color color(GridPos pos, Set<GridPos> covered) {
-    if (pos.equals(CASTER)) {
+  private static Color color(GridPos pos, GridPos caster, Set<GridPos> covered) {
+    if (pos.equals(caster)) {
       return Color.CORNFLOWERBLUE;
     }
     if (pos.equals(AIM)) {

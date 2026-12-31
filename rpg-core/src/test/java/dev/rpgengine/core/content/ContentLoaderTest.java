@@ -50,7 +50,7 @@ class ContentLoaderTest {
             {"id": "ultima", "target": "ENEMY", "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]},
             {"id": "copy", "target": "ENEMY", "shape": "LINE", "size": 6, "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]}
           ],
-          "monsters": [{"id": "dragon", "skills": [{"skill": "ultima", "level": 1}]}],
+          "monsters": [{"id": "dragon", "name": " ", "accuracy": 300, "skills": [{"skill": "ultima", "level": 1}]}],
           "items": [{"id": "scroll", "kind": "BATTLE", "abilities": [{"type": "CAST", "skill": "ultima"}]}]
         }
         """;
@@ -63,6 +63,9 @@ class ContentLoaderTest {
     assertTrue(message.contains("skill copy: the size of a LINE goes from 1 to 5"), message);
     assertFalse(message.contains("skill ultima: only"), message);
     assertTrue(message.contains("unit dragon: ultima is only for heroes"), message);
+    assertTrue(message.contains("unit dragon: has no name"), message);
+    assertTrue(message.contains("unit dragon: accuracy has to be from 0 to 100"), message);
+    assertTrue(message.contains("unit dragon: attackRange has to be at least 1"), message);
     assertTrue(message.contains("item scroll Cast: ultima is only for heroes"), message);
   }
 }

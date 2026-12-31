@@ -58,6 +58,11 @@ abstract class EntryForm<T> extends ScrollPane {
     return content.get();
   }
 
+  /** The entry with all edits so far. */
+  protected T entry() {
+    return entry;
+  }
+
   protected void edit(String field, UnaryOperator<T> change) {
     entry = change.apply(entry);
     onEdit.accept(field, entry);

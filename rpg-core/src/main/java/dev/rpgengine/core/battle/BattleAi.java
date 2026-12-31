@@ -129,12 +129,12 @@ public final class BattleAi {
     }
     Optional<GridPos> spot =
         battle.reachable(unit).stream()
-            .filter(pos -> pos.distanceTo(target.getPosition()) <= skill.range())
+            .filter(pos -> reaches(skill, pos, target.getPosition()))
             .max(nearestTo(unit));
     spot.ifPresent(
         pos -> {
           moveTo(battle, unit, pos, events);
-          events.addAll(battle.cast(unit, skill, target.getPosition()));
+          events.addAll(battle.cast(unit, skill, aim(skill, pos, target.getPosition())));
         });
     return spot.isPresent();
   }
@@ -146,6 +146,17 @@ public final class BattleAi {
   private static boolean doesAnything(Battle battle, Skill skill, Combatant target) {
     return battle.skillDamage(skill, target) > 0
         || battle.statusChances(skill, target).values().stream().anyMatch(chance -> chance > 0);
+  }
+
+  private static boolean reaches(Skill skill, GridPos from, GridPos target) {
+    return skill.range() == 0
+        ? skill.area(from, from).contains(target)
+        : from.distanceTo(target) <= skill.range();
+  }
+
+  /** A skill without range is centred on its caster. */
+  private static GridPos aim(Skill skill, GridPos from, GridPos target) {
+    return skill.range() == 0 ? from : target;
   }
 
   private static void moveTo(

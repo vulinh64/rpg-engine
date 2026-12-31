@@ -22,6 +22,7 @@ final class Canvas implements Disposable {
   static final int LINE = 18;
 
   private static final int PADDING = 10;
+  private static final int MENU_ROWS = 20;
   private static final float LARGE = 1.5f;
   private static final Color PANEL = new Color(0x14141ee6);
   private static final Color BORDER = new Color(0x8c8ca0ff);
@@ -128,8 +129,14 @@ final class Canvas implements Disposable {
     font.draw(batch, text == null ? "" : text, PADDING, y, WIDTH - 2f * PADDING, Align.left, true);
   }
 
-  /** A list with one highlighted entry; its bottom edge sits at {@code bottom}. */
-  void menu(List<String> entries, int selected, int x, int bottom) {
+  /**
+   * A list with one highlighted entry; its bottom edge sits at {@code bottom}. One too long for the
+   * screen scrolls with the selection.
+   */
+  void menu(List<String> all, int chosen, int x, int bottom) {
+    int first = Math.max(0, chosen - MENU_ROWS + 1);
+    List<String> entries = all.subList(first, Math.min(all.size(), first + MENU_ROWS));
+    int selected = chosen - first;
     float width = 0;
     for (String entry : entries) {
       layout.setText(font, entry);

@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 import javafx.scene.Node;
-import javafx.scene.control.CheckBox;
 import javafx.scene.layout.FlowPane;
 
 final class ItemForm extends EntryForm<ItemDefinition> {
@@ -96,13 +95,15 @@ final class ItemForm extends EntryForm<ItemDefinition> {
   private Node users(ItemDefinition item) {
     FlowPane boxes = new FlowPane(14, 8);
     for (UnitDefinition hero : game().heroes()) {
-      CheckBox box = new CheckBox(hero.name());
-      box.setId("user-" + hero.id());
-      box.setSelected(item.users().contains(hero.id()));
-      box.selectedProperty()
-          .addListener(
-              (_, _, checked) -> edit(box.getId(), i -> withUser(i, hero.id(), checked)));
-      boxes.getChildren().add(box);
+      String id = "user-" + hero.id();
+      boxes
+          .getChildren()
+          .add(
+              Fields.check(
+                  id,
+                  hero.name(),
+                  item.users().contains(hero.id()),
+                  checked -> edit(id, i -> withUser(i, hero.id(), checked))));
     }
     return boxes;
   }

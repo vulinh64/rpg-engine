@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -19,6 +20,9 @@ import javafx.scene.layout.FlowPane;
 final class SpellForm extends EntryForm<SkillDefinition> {
 
   private static final int MOST_LEVELS = 10;
+
+  /** One per level; none if the spell covers a single tile. */
+  private final List<AreaPreview> previews = new ArrayList<>();
 
   SpellForm(Supplier<GameContent> content) {
     super(content);
@@ -35,7 +39,26 @@ final class SpellForm extends EntryForm<SkillDefinition> {
     }
     nodes.add(basics(spell));
     nodes.add(grid(spell));
+    drawPreviews(spell);
     return nodes;
+  }
+
+  /** The range and the target decide whether the caster is in the middle. */
+  @Override
+  protected void edit(String field, UnaryOperator<SkillDefinition> change) {
+    super.edit(field, change);
+    if (previews.size() == entry().levels()) {
+      drawPreviews(entry());
+    }
+  }
+
+  private void drawPreviews(SkillDefinition spell) {
+    for (int i = 0; i < previews.size(); i++) {
+      int level = i + 1;
+      boolean aroundCaster =
+          spell.target() == SkillTarget.SELF || LevelValues.at(spell.range(), level, 0) == 0;
+      previews.get(i).draw(spell.shape(), sizeAt(spell, level), aroundCaster);
+    }
   }
 
   private Node basics(SkillDefinition spell) {
@@ -93,9 +116,15 @@ final class SpellForm extends EntryForm<SkillDefinition> {
         spell.range(),
         0,
         (id, change) -> edit(id, s -> s.toBuilder().range(change.apply(s.range())).build()));
+    previews.clear();
     if (spell.shape() != AreaShape.SINGLE) {
       grid.cells("Size", level -> size(spell, level));
-      grid.cells("Area", level -> new AreaPreview(spell.shape(), sizeAt(spell, level)));
+      grid.cells(
+          "Area",
+          _ -> {
+            previews.add(new AreaPreview());
+            return previews.getLast();
+          });
     }
     grid.abilities(
         "ability",

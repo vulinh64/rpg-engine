@@ -3,7 +3,6 @@ package dev.rpgengine.core.content;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.Loot;
-import dev.rpgengine.core.rules.Growth;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
@@ -18,11 +17,9 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /** Finds broken references and impossible positions, so they fail at startup and not mid-game. */
 final class ContentValidator {
@@ -90,12 +87,18 @@ final class ContentValidator {
     content.statuses().forEach(abilities::status);
     content.items().forEach(abilities::item);
     content.units().forEach(abilities::unit);
+    NumberCheck numbers = new NumberCheck(problems::add);
+    content.statuses().forEach(numbers::status);
+    content.units().forEach(numbers::unit);
+    named("status", content.statuses(), StatusDefinition::id, StatusDefinition::name);
+    named("skill", content.skills(), SkillDefinition::id, SkillDefinition::name);
+    named("item", content.items(), ItemDefinition::id, ItemDefinition::name);
+    named("unit", content.units(), UnitDefinition::id, UnitDefinition::name);
     require(
         content.skillPoints().perLevel() >= 0 && content.skillPoints().strong() >= 0,
         "skillPoints can't be negative");
     for (UnitDefinition unit : content.units()) {
       String where = "unit " + unit.id();
-      require(complete(unit.growth()), where + ": growth needs all four stats");
       known(where, "status", statuses, unit.statusResistances().keySet());
       known(where, "item", items, unit.drops().stream().map(Loot::item).toList());
       if (unit.carries() != null) {
@@ -214,18 +217,20 @@ final class ContentValidator {
     }
   }
 
+  private <T> void named(
+      String kind, List<T> entries, Function<T, String> idOf, Function<T, String> nameOf) {
+    for (T entry : entries) {
+      String name = nameOf.apply(entry);
+      require(name != null && !name.isBlank(), kind + " " + idOf.apply(entry) + ": has no name");
+    }
+  }
+
   private <T> Set<String> ids(String kind, List<T> items, Function<T, String> idOf) {
     Set<String> seen = new HashSet<>();
     for (T item : items) {
       require(seen.add(idOf.apply(item)), kind + " id used twice: " + idOf.apply(item));
     }
     return seen;
-  }
-
-  private static boolean complete(Growth growth) {
-    return growth != null
-        && Stream.of(growth.strength(), growth.intelligence(), growth.vitality(), growth.speed())
-            .noneMatch(Objects::isNull);
   }
 
   /** Rows of different length are reported separately and must not break this check. */

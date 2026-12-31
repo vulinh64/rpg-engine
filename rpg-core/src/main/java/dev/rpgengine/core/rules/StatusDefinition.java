@@ -20,7 +20,7 @@ import lombok.Builder;
  * @param prevents ids of statuses that end and can't be caught meanwhile
  * @param abilities bonuses, which may be negative, and resistances for as long as it lasts
  */
-@Builder
+@Builder(toBuilder = true)
 public record StatusDefinition(
     String id,
     String name,

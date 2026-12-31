@@ -13,8 +13,9 @@ final class SkillScreen extends ScreenAdapter {
 
   private static final int LEFT = 40;
   private static final int RIGHT_EDGE = 600;
-  private static final int FIRST_ROW = 110;
+  private static final int FIRST_ROW = 84;
   private static final int ROW = 22;
+  private static final int VISIBLE = 9;
   private static final int DETAILS = 290;
 
   private final RpgGame game;
@@ -78,8 +79,12 @@ final class SkillScreen extends ScreenAdapter {
       }
     }
     List<SkillDefinition> known = skills.skills(hero());
-    for (int i = 0; i < known.size(); i++) {
-      drawSkill(known.get(i), FIRST_ROW + i * ROW, i == skillIndex);
+    int first = Math.max(0, skillIndex - VISIBLE + 1);
+    for (int i = first; i < Math.min(known.size(), first + VISIBLE); i++) {
+      drawSkill(known.get(i), FIRST_ROW + (i - first) * ROW, i == skillIndex);
+    }
+    if (known.size() > VISIBLE) {
+      canvas.right((skillIndex + 1) + " of " + known.size(), RIGHT_EDGE, 62, Color.GRAY);
     }
     if (known.isEmpty()) {
       canvas.text("Nothing to learn", LEFT, FIRST_ROW, Color.GRAY);

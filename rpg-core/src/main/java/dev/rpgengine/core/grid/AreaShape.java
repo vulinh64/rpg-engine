@@ -19,9 +19,11 @@ public enum AreaShape {
    */
   BOX(1, 3),
   /** Every tile within that many four-way steps of the aimed one. */
-  CROSS(0, 2),
+  CROSS(0, 4),
   /** A straight line of that many tiles, from the aimed one on away from the caster. */
-  LINE(1, 5);
+  LINE(1, 5),
+  /** That many tiles side by side, centred on the aimed one and across the caster's view. */
+  ROW(1, 5);
 
   private final int smallest;
   private final int largest;
@@ -38,6 +40,13 @@ public enum AreaShape {
         Direction direction = Direction.towards(caster, aim);
         yield Stream.iterate(aim, pos -> pos.step(direction))
             .limit(size)
+            .collect(Collectors.toUnmodifiableSet());
+      }
+      case ROW -> {
+        Direction side = Direction.towards(caster, aim).clockwise();
+        yield IntStream.range(0, size)
+            .map(i -> i - (size - 1) / 2)
+            .mapToObj(i -> GridPos.of(aim.x() + i * side.getDx(), aim.y() + i * side.getDy()))
             .collect(Collectors.toUnmodifiableSet());
       }
     };

@@ -12,6 +12,14 @@
     -fx-border-color: -color-border-default transparent transparent transparent;
 }
 
+.stat-preview {
+    -fx-hgap: 18px;
+    -fx-vgap: 4px;
+    -fx-padding: 12px;
+    -fx-background-color: -color-bg-subtle;
+    -fx-background-radius: 6px;
+}
+
 .label.danger {
     -fx-text-fill: -color-danger-fg;
 }

@@ -1,12 +1,20 @@
 package dev.rpgengine.core.content;
 
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import com.fasterxml.jackson.databind.type.TypeFactory;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import lombok.AccessLevel;
@@ -19,7 +27,29 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ContentWriter {
 
-  private static final ObjectMapper MAPPER = JsonMapper.builder().build();
+  /** Sets and maps have no order of their own, and would come out differently every time. */
+  private static final class SortedSetSerializer extends StdSerializer<Set<?>> {
+
+    private SortedSetSerializer() {
+      super(TypeFactory.defaultInstance().constructCollectionType(Set.class, Object.class));
+    }
+
+    @Override
+    public void serialize(Set<?> values, JsonGenerator json, SerializerProvider provider)
+        throws IOException {
+      json.writeStartArray();
+      for (Object value : values.stream().sorted().toList()) {
+        json.writePOJO(value);
+      }
+      json.writeEndArray();
+    }
+  }
+
+  private static final ObjectMapper MAPPER =
+      JsonMapper.builder()
+          .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+          .addModule(new SimpleModule().addSerializer(new SortedSetSerializer()))
+          .build();
   private static final int WIDTH = 110;
 
   static String write(List<?> entries) {

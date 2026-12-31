@@ -18,9 +18,14 @@
     "critBonus": 50,
     "skills": [
       {"skill": "siphon", "level": 1},
-      {"skill": "firebolt", "level": 1},
-      {"skill": "cinderstorm", "level": 1},
-      {"skill": "spark"},
+      {"skill": "fireball", "level": 1},
+      {"skill": "explosion", "level": 1},
+      {"skill": "fire-beam"},
+      {"skill": "fire-circle"},
+      {"skill": "thunder-bolt"},
+      {"skill": "thunder-beam"},
+      {"skill": "thunder-cone"},
+      {"skill": "zap"},
       {"skill": "frost-shard"}
     ]
   },

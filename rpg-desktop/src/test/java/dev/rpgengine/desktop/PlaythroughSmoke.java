@@ -86,6 +86,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static List<String> skills() {
     return List.of(
         "experience:280", "K", "wait*2", "expect:SkillScreen", "points:4", "shot:6k-skills",
+        "Up", "wait*1", "shot:6k-last-skill", "Down", "wait*1",
         "Down", "wait*1", "Enter", "wait*1", "Enter", "wait*1", "points:2", "shot:6l-raised",
         "Left", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "shot:6m-learnable",
         "K", "wait*2", "expect:WorldScreen", "F9", "wait*2", "points:0");
@@ -127,7 +128,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Enter", "wait*3", "expect:BattleScreen", "Enter", "wait*2", "Enter", "wait*2",
         "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down",
         "wait*1", "Enter", "wait*2", "shot:8j-line", "Escape", "wait*2",
-        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8k-box",
+        "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1",
+        "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Enter", "wait*2", "shot:8k-box",
         "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2",
         "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen", "at:12,8");
   }

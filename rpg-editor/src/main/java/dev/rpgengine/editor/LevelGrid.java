@@ -4,7 +4,6 @@ import atlantafx.base.theme.Styles;
 import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.ability.AbilityPlace;
 import dev.rpgengine.core.content.GameContent;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 import javafx.scene.Node;
@@ -32,7 +31,7 @@ final class LevelGrid extends GridPane {
   }
 
   void header() {
-    cells("", level -> muted("Level " + level));
+    cells("", level -> Fields.muted("Level " + level));
   }
 
   void cells(String label, IntFunction<Node> cell) {
@@ -70,12 +69,12 @@ final class LevelGrid extends GridPane {
           abilities.get(i),
           content,
           (id, change) ->
-              edits.apply(id, all -> replaced(all, index, change.apply(all.get(index)))));
+              edits.apply(id, all -> Lists.replaced(all, index, change.apply(all.get(index)))));
       Button remove = new Button("Remove");
       remove.setId(field + "-" + i + "-remove");
       remove.getStyleClass().addAll(Styles.FLAT, Styles.DANGER, Styles.SMALL);
       remove.setOnAction(
-          _ -> restructures.apply(remove.getId(), all -> without(all, index)));
+          _ -> restructures.apply(remove.getId(), all -> Lists.without(all, index)));
       add(remove, BEFORE_LEVELS + levels + 1, row);
       row++;
     }
@@ -87,11 +86,7 @@ final class LevelGrid extends GridPane {
           _ ->
               restructures.apply(
                   add.getId(),
-                  all -> {
-                    List<Ability> more = new ArrayList<>(all);
-                    more.add(Abilities.create(type, content));
-                    return more;
-                  }));
+                  all -> Lists.with(all, Abilities.create(type, content))));
       add.getItems().add(item);
     }
     add(add, LABEL, row++);
@@ -99,20 +94,15 @@ final class LevelGrid extends GridPane {
 
   private void ability(String field, Ability ability, GameContent content, Edits<Ability> edits) {
     add(new Label(Abilities.label(ability.getClass())), LABEL, row);
-    List<Abilities.Choice> choices = Abilities.choices(ability, content);
+    List<Choice> choices = Abilities.choices(ability, content);
     if (!choices.isEmpty()) {
       String id = field + "-choice";
-      Abilities.Choice chosen =
-          choices.stream()
-              .filter(choice -> choice.id().equals(Abilities.choice(ability)))
-              .findFirst()
-              .orElse(null);
       add(
           Fields.choice(
               id,
               choices,
-              chosen,
-              Abilities.Choice::label,
+              Choice.find(choices, Abilities.choice(ability)),
+              Choice::label,
               choice -> edits.apply(id, now -> Abilities.withChoice(now, choice.id()))),
           CHOICE,
           row);
@@ -141,21 +131,4 @@ final class LevelGrid extends GridPane {
             edits.apply(id, now -> LevelValues.with(now, level, value, levels, usual)));
   }
 
-  private static Label muted(String text) {
-    Label label = new Label(text);
-    label.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED);
-    return label;
-  }
-
-  private static List<Ability> replaced(List<Ability> all, int index, Ability ability) {
-    List<Ability> changed = new ArrayList<>(all);
-    changed.set(index, ability);
-    return changed;
-  }
-
-  private static List<Ability> without(List<Ability> all, int index) {
-    List<Ability> fewer = new ArrayList<>(all);
-    fewer.remove(index);
-    return fewer;
-  }
 }

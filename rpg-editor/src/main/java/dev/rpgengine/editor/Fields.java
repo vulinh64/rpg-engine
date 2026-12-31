@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -84,9 +85,21 @@ final class Fields {
   }
 
   static VBox labelled(String text, Node control) {
+    return new VBox(4, muted(text), control);
+  }
+
+  static Label muted(String text) {
     Label label = new Label(text);
     label.getStyleClass().addAll(Styles.TEXT_SMALL, Styles.TEXT_MUTED);
-    return new VBox(4, label, control);
+    return label;
+  }
+
+  static CheckBox check(String id, String text, boolean checked, Consumer<Boolean> changed) {
+    CheckBox box = new CheckBox(text);
+    box.setId(id);
+    box.setSelected(checked);
+    box.selectedProperty().addListener((_, _, now) -> changed.accept(now));
+    return box;
   }
 
   static Label heading(String text) {

@@ -23,7 +23,10 @@ final class SkillText {
         switch (skill.target()) {
           case SELF -> "around the caster";
           case ALLY -> "an ally, range " + skill.range();
-          case ENEMY -> "an enemy, range " + skill.range();
+          case ENEMY ->
+              skill.range() == 0
+                  ? "enemies around the caster"
+                  : "an enemy, range " + skill.range();
         };
     return skill.cost() + " RP, " + reach + area(skill);
   }
@@ -82,8 +85,9 @@ final class SkillText {
     return switch (skill.shape()) {
       case SINGLE -> "";
       case BOX -> ", %dx%d box".formatted(size, size);
-      case CROSS -> size == 1 ? ", small cross" : ", large cross";
+      case CROSS -> ", cross of " + size;
       case LINE -> ", line of " + size;
+      case ROW -> ", row of " + size;
     };
   }
 }

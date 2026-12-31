@@ -30,7 +30,7 @@
     "name": "Fire Flask",
     "kind": "BATTLE",
     "price": 38,
-    "abilities": [{"type": "CAST", "skill": "cinderstorm", "level": 2}]
+    "abilities": [{"type": "CAST", "skill": "explosion", "level": 1}]
   },
   {
     "id": "dust-pouch",

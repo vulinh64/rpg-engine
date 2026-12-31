@@ -13,8 +13,10 @@ import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.ability.Attribute;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.battle.BattleEvent.Type;
+import dev.rpgengine.core.grid.AreaShape;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.grid.Terrain;
 import dev.rpgengine.core.item.Inventory;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
@@ -38,6 +40,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 /** Elements, status effects and buffs. */
 class ElementTest {
 
+  private static final Terrain FIELD =
+      pos -> pos.x() >= 0 && pos.y() >= 0 && pos.x() < 10 && pos.y() < 10;
   private static final StatusDefinition BLAZING =
       StatusDefinition.builder().id("blazing").name("Blazing").turns(3).healthPercentPerTurn(-10).build();
   private static final StatusDefinition FROZEN =
@@ -231,6 +235,31 @@ class ElementTest {
     return battle(UNLUCKY, hero(), target).skillDamage(skill, target);
   }
 
+  @Test
+  void theComputerStepsCloserToHitWithASpellAroundItself() {
+    SkillDefinition circle =
+        FIREBALL.toBuilder().range(List.of(0)).shape(AreaShape.BOX).size(List.of(3)).build();
+    KnownSkill known = KnownSkill.builder().skill("fireball").level(1).build();
+    Combatant caster =
+        fighter(
+            unit("caster").skills(List.of(known)).build(), Team.HEROES, 1, 1, Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 4, 1, Direction.LEFT);
+    Battle battle =
+        Battle.builder()
+            .terrain(FIELD)
+            .units(List.of(caster, foe))
+            .statuses(Map.of("blazing", BLAZING))
+            .skills(Map.of("fireball", circle))
+            .dice(LUCKY)
+            .build();
+
+    new BattleAi(FIELD, LUCKY).takeTurn(battle, caster);
+
+    assertTrue(circle.at(1).area(caster.getPosition(), caster.getPosition()).contains(foe.getPosition()));
+    assertEquals(65 - 15, foe.getHealth());
+    assertEquals(Set.of(BLAZING), foe.statuses().keySet());
+  }
+
   private static Combatant hero() {
     KnownSkill fireball = KnownSkill.builder().skill("fireball").level(1).build();
     return fighter(
@@ -249,7 +278,7 @@ class ElementTest {
     Inventory inventory = new Inventory();
     inventory.add("flask", 1);
     return Battle.builder()
-        .terrain(pos -> pos.x() >= 0 && pos.y() >= 0 && pos.x() < 10 && pos.y() < 10)
+        .terrain(FIELD)
         .units(List.of(units))
         .statuses(
             Stream.of(BLAZING, FROZEN, BLIND, SILENCED, ENFEEBLED, ENLIGHTENED, NULL_FIRE)

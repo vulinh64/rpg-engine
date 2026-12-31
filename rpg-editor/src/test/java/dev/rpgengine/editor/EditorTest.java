@@ -11,12 +11,18 @@ import dev.rpgengine.core.grid.AreaShape;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
+import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.rules.UnitDefinition;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Application;
@@ -24,6 +30,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
@@ -89,9 +96,9 @@ class EditorTest {
     choose("#shape", AreaShape.LINE);
     choose("#size-4", 5);
 
-    SkillDefinition spell = spell("firebolt");
+    SkillDefinition spell = spell("fireball");
     assertEquals("Fire Dart", spell.name());
-    assertEquals(List.of(6, 9, 11, 14), spell.cost());
+    assertEquals(List.of(6, 9, 18, 26), spell.cost());
     assertEquals(List.of(2, 2, 2, 5), spell.size());
     assertTrue(
         spell
@@ -99,16 +106,9 @@ class EditorTest {
             .contains(
                 Ability.Damage.builder()
                     .element(Element.FIRE)
-                    .amount(List.of(10, 19, 31, 43))
+                    .amount(List.of(16, 56, 31, 136))
                     .build()));
-    onScreen(
-        () -> {
-          try {
-            workspace.save();
-          } catch (IOException e) {
-            throw new UncheckedIOException(e);
-          }
-        });
+    save();
 
     assertFalse(workspace.isDirty());
     assertEquals(workspace.getContent(), Workspace.open(folder).getContent());
@@ -118,9 +118,9 @@ class EditorTest {
   @Test
   void changingTheLevelsKeepsTheValues() throws Exception {
     choose("#levels", 5);
-    assertEquals(List.of(6, 8, 11, 14, 14), spell("firebolt").cost());
+    assertEquals(List.of(6, 12, 18, 26, 26), spell("fireball").cost());
     choose("#levels", 2);
-    assertEquals(List.of(6, 8), spell("firebolt").cost());
+    assertEquals(List.of(6, 12), spell("fireball").cost());
     assertEquals(List.of(), workspace.getProblems());
   }
 
@@ -134,9 +134,9 @@ class EditorTest {
     onScreen(() -> this.<Button>find("#undo").fire());
 
     assertFalse(workspace.isDirty());
-    assertEquals("Firebolt", this.<TextField>find("#name").getText());
+    assertEquals("Fireball", this.<TextField>find("#name").getText());
     onScreen(() -> this.<Button>find("#redo").fire());
-    assertEquals("Flame", spell("firebolt").name());
+    assertEquals("Flame", spell("fireball").name());
   }
 
   @Test
@@ -144,7 +144,7 @@ class EditorTest {
     onScreen(() -> this.<Button>find("#ability-1-remove").fire());
     onScreen(() -> this.<Button>find("#ability-0-remove").fire());
 
-    assertEquals(List.of("skill firebolt: has no abilities"), workspace.getProblems());
+    assertEquals(List.of("skill fireball: has no abilities"), workspace.getProblems());
     assertTrue(this.<Button>find("#save").isDisabled());
     assertEquals("1 problem to solve before saving", this.<Label>find("#state").getText());
 
@@ -161,8 +161,8 @@ class EditorTest {
 
     onScreen(
         () -> {
-          spells.create("Firebolt");
-          assertEquals("Firebolt", spell("firebolt-2").name());
+          spells.create("Fireball");
+          assertEquals("Fireball", spell("fireball-2").name());
           assertEquals(List.of(), workspace.getProblems());
           assertEquals(List.of(), spells.delete());
         });
@@ -192,8 +192,105 @@ class EditorTest {
     return workspace.getContent().skillsById().get(id);
   }
 
+  @Test
+  void aHerosPreviewFollowsItsGrowth() throws Exception {
+    openTab(2);
+    choose("#preview-level", 30);
+    type("#vitality-target", "50");
+    type("#armor", "7");
+
+    UnitDefinition hero = workspace.getContent().unit("drainer-caster");
+    Stats stats = hero.growth().at(30, 30);
+    assertEquals(50, stats.vitality());
+    assertEquals(String.valueOf(stats.maxHealth()), this.<Label>find("#preview-1-0").getText());
+    assertEquals(String.valueOf(stats.defence() + 7), this.<Label>find("#preview-1-3").getText());
+
+    choose("#spell-3-level", 2);
+    onScreen(() -> this.<Button>find("#spell-3-up").fire());
+    onScreen(() -> this.<Button>find("#spell-0-remove").fire());
+    hero = workspace.getContent().unit("drainer-caster");
+    assertEquals(
+        List.of("fireball", "fire-beam", "explosion"),
+        hero.skills().stream().map(KnownSkill::skill).limit(3).toList());
+    assertEquals(2, hero.skills().get(1).level());
+    // The chosen level survives the new controls.
+    assertEquals(30, this.<ComboBox<Integer>>find("#preview-level").getValue());
+    assertEquals(List.of(), workspace.getProblems());
+  }
+
+  @Test
+  void aMonsterCanBeInventedWithLootAndSaved() throws Exception {
+    openTab(3);
+    onScreen(() -> pane(3).create("Hero A"));
+    onScreen(() -> pane(3).create("Ice Bat"));
+    onScreen(() -> this.<CheckBox>find("#weak-FIRE").setSelected(true));
+    type("#resist-ICE", "8");
+    type("#block-frozen", "100");
+    onScreen(() -> this.<MenuButton>find("#drop-add").getItems().getFirst().fire());
+    onScreen(
+        () -> {
+          ComboBox<Choice> carries = find("#carries");
+          carries.setValue(carries.getItems().get(1));
+        });
+    type("#carries-chance", "35");
+    onScreen(() -> this.<MenuButton>find("#spell-add").getItems().getFirst().fire());
+
+    UnitDefinition bat = workspace.getContent().unit("ice-bat");
+    assertEquals(Set.of(Element.FIRE), bat.weaknesses());
+    assertEquals(Map.of(Element.ICE, 8), bat.resistances());
+    assertEquals(35, bat.carries().chance());
+    assertEquals(1, bat.drops().size());
+    assertEquals(List.of(), workspace.getProblems());
+
+    type("#accuracy", "300");
+    assertEquals(
+        List.of("unit ice-bat: accuracy has to be from 0 to 100"), workspace.getProblems());
+    type("#accuracy", "80");
+    save();
+    assertEquals(workspace.getContent(), Workspace.open(folder).getContent());
+  }
+
+  @Test
+  void aStatusCanWardOffOthers() throws Exception {
+    openTab(4);
+    onScreen(() -> pane(4).create("Stone Skin"));
+    onScreen(
+        () -> {
+          ComboBox<Choice> nullifies = find("#nullifies");
+          nullifies.setValue(Choice.find(nullifies.getItems(), "PHYSICAL"));
+        });
+    onScreen(() -> this.<CheckBox>find("#prevents-stunned").setSelected(true));
+    onScreen(() -> this.<CheckBox>find("#buff").setSelected(true));
+    onScreen(() -> this.<MenuButton>find("#ability-add").getItems().getFirst().fire());
+    type("#ability-0-1", "-4");
+
+    StatusDefinition skin = workspace.getContent().statusesById().get("stone-skin");
+    assertEquals(Element.PHYSICAL, skin.nullifies());
+    assertEquals(Set.of("stunned"), skin.prevents());
+    assertEquals(-4, skin.bonus().strength());
+    assertTrue(skin.buff());
+    assertEquals(List.of(), workspace.getProblems());
+    save();
+    assertEquals(workspace.getContent(), Workspace.open(folder).getContent());
+  }
+
   private EntryPane<?> pane(int tab) {
     return (EntryPane<?>) this.<TabPane>find(".tab-pane").getTabs().get(tab).getContent();
+  }
+
+  private void openTab(int tab) throws Exception {
+    onScreen(() -> this.<TabPane>find(".tab-pane").getSelectionModel().select(tab));
+  }
+
+  private void save() throws Exception {
+    onScreen(
+        () -> {
+          try {
+            workspace.save();
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+        });
   }
 
   private void type(String field, String text) throws Exception {

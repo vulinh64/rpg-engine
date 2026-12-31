@@ -2,7 +2,7 @@ package dev.rpgengine.core.rules;
 
 import lombok.Builder;
 
-@Builder
+@Builder(toBuilder = true)
 public record Growth(
     StatCurve strength, StatCurve intelligence, StatCurve vitality, StatCurve speed) {
 

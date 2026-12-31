@@ -53,6 +53,7 @@ class FigureSetTest {
               .flatMap(all -> all)
               .toList();
       for (String id : ids) {
+        assertTrue(figureSet.looks().containsKey(id), id);
         String path = "/" + figureSet.folder() + figureSet.look(id).image();
         var url = type.getResource(path);
         assertNotNull(url, path);
@@ -60,6 +61,7 @@ class FigureSetTest {
         assertEquals(4 * FigureSheets.SIZE, image.getWidth(), path);
         assertTrue(image.getHeight() >= FigureSheets.WALK_FRAMES * FigureSheets.SIZE, path);
       }
+      assertEquals(figureSet.look("villager"), figureSet.look("just-invented"));
     }
   }
 }

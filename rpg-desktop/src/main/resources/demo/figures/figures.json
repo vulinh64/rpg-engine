@@ -3,6 +3,7 @@
   "folder": "demo/figures/",
   "shadow": "shadow.png",
   "impacts": {"HIT": "hit.png", "CRITICAL": "critical.png", "MAGIC": "magic.png"},
+  "fallback": "villager",
   "looks": {
     "drainer-caster": {"image": "sorcerer.png"},
     "drainer-fighter": {"image": "brawler.png"},

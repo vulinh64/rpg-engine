@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.NoArgsConstructor;
 
 /**
@@ -17,9 +16,6 @@ import lombok.NoArgsConstructor;
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Abilities {
-
-  @Builder
-  record Choice(String id, String label) {}
 
   static String label(Class<? extends Ability> type) {
     return switch (type.getSimpleName()) {
@@ -63,19 +59,13 @@ final class Abilities {
   /** What can be chosen; empty if the ability has nothing to choose. */
   static List<Choice> choices(Ability ability, GameContent content) {
     return switch (ability) {
-      case Ability.Damage _ -> choices(Stream.of(Element.values()));
+      case Ability.Damage _ -> Choice.of(Stream.of(Element.values()));
       case Ability.Resist _ ->
-          choices(Stream.of(Element.values()).filter(element -> element != Element.LIFE));
-      case Ability.Improve _ -> choices(Stream.of(Attribute.values()));
+          Choice.of(Stream.of(Element.values()).filter(element -> element != Element.LIFE));
+      case Ability.Improve _ -> Choice.of(Stream.of(Attribute.values()));
       case Ability.Inflict _, Ability.Cure _, Ability.ResistStatus _ ->
-          content.statuses().stream()
-              .map(status -> Choice.builder().id(status.id()).label(status.name()).build())
-              .toList();
-      case Ability.Cast _ ->
-          content.skills().stream()
-              .filter(spell -> !spell.id().equals(content.ultimateSkill()))
-              .map(spell -> Choice.builder().id(spell.id()).label(spell.name()).build())
-              .toList();
+          Choice.statuses(content);
+      case Ability.Cast _ -> Choice.spells(content);
       case Ability.Heal _, Ability.Restore _, Ability.Drain _ -> Collections.emptyList();
     };
   }
@@ -152,12 +142,6 @@ final class Abilities {
           Ability.Cast.builder().skill(cast.skill()).level(values.getFirst()).build();
       case Ability.Cure _ -> ability;
     };
-  }
-
-  private static List<Choice> choices(Stream<? extends Enum<?>> values) {
-    return values
-        .map(value -> Choice.builder().id(value.name()).label(Labels.of(value)).build())
-        .toList();
   }
 
   private static String name(Enum<?> value) {

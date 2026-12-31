@@ -15,10 +15,15 @@ import lombok.Builder;
  * @param shadow the image drawn under every figure
  * @param impacts the image shown when an attack lands: four pictures of 32x32 in a row
  * @param looks unit or character id to look
+ * @param fallback whose look those without one of their own get, such as a monster just invented
  */
 @Builder
 record FigureSet(
-    String folder, String shadow, Map<Impact, String> impacts, Map<String, Look> looks) {
+    String folder,
+    String shadow,
+    Map<Impact, String> impacts,
+    Map<String, Look> looks,
+    String fallback) {
 
   /**
    * @param image a sheet of 16x16 pictures. Its columns look down, up, left and right. Its first four
@@ -47,7 +52,7 @@ record FigureSet(
   }
 
   Look look(String id) {
-    Look look = looks.get(id);
+    Look look = looks.getOrDefault(id, looks.get(fallback));
     if (look == null) {
       throw new IllegalArgumentException("No look for " + id);
     }
