@@ -58,6 +58,8 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 - All balance formulas are in `Stats`; everything else is data.
 - Escaping always works, except from groups marked `inescapable`. The party steps back and keeps its
   condition; the enemies recover, but don't get back what was stolen.
+- Beaten groups are back when the party returns from another map, except those marked `once`.
+- `experience` and `money` are for level 1; each further level of the group adds 10%.
 
 ## Items
 

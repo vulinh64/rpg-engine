@@ -4,7 +4,8 @@
   "columns": 12,
   "tileSize": 16,
   "maps": {
-    "town": "town", "field": "town", "shop": "indoors", "inn": "indoors", "cave": "cave", "depths": "cave"
+    "town": "town", "field": "town", "shop": "indoors", "inn": "indoors",
+    "cave": "cave", "tunnels": "cave", "depths": "cave"
   },
   "themes": {
     "town": {

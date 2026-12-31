@@ -9,6 +9,7 @@ import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveException;
 import dev.rpgengine.core.save.SaveGame;
@@ -60,8 +61,10 @@ public final class World {
         .toList();
   }
 
-  static String defeatedKey(EnemyGroup group) {
-    return "defeated:" + group.id();
+  /** Takes a beaten group off the map. Scripts can always tell that it was beaten once. */
+  static void remove(EnemyGroup group, GameState state) {
+    state.setSwitch(defeatedKey(group), true);
+    state.setSwitch(goneKey(group), true);
   }
 
   /** The game as it is now. Conversations and battles in progress are not part of it. */
@@ -78,7 +81,9 @@ public final class World {
   }
 
   public List<EnemyGroup> enemies() {
-    return map().enemies().stream().filter(group -> !state.isOn(defeatedKey(group))).toList();
+    return map().enemies().stream()
+        .filter(group -> !state.isOn(group.once() ? defeatedKey(group) : goneKey(group)))
+        .toList();
   }
 
   /** Turns the party and walks one tile if it is free. */
@@ -122,10 +127,17 @@ public final class World {
     return new Shop(content, state, stock);
   }
 
+  /** Moves the party. Beaten groups are back if it comes from another map. */
   public void warp(String mapId, GridPos pos) {
+    boolean entered = !mapId.equals(state.getMapId());
     state.setMapId(content.map(mapId).id());
     state.setPosition(pos);
     retreat = null;
+    if (entered) {
+      map().enemies().stream()
+          .filter(group -> !group.once() && state.isOn(goneKey(group)))
+          .forEach(group -> bringBack(group, state));
+    }
   }
 
   /** Leaves the map if the party stands on one of its exits. */
@@ -182,7 +194,7 @@ public final class World {
     }
     for (int i = 0; i < group.units().size(); i++) {
       UnitDefinition definition = content.unit(group.units().get(i));
-      String id = group.id() + "#" + (i + 1);
+      String id = unitId(group, i);
       GridPos pos = place(group.pos(), taken);
       units.add(
           Combatant.builder()
@@ -233,14 +245,15 @@ public final class World {
     if (battle.outcome() != Outcome.WON) {
       throw new IllegalStateException("Only a won battle brings rewards");
     }
-    state.setSwitch(defeatedKey(group), true);
+    remove(group, state);
     List<UnitDefinition> defeated =
         battle.getUnits().stream()
             .filter(unit -> unit.getTeam() == Team.ENEMIES)
             .map(Combatant::getDefinition)
             .toList();
-    int experience = defeated.stream().mapToInt(UnitDefinition::experience).sum();
-    int money = defeated.stream().mapToInt(UnitDefinition::money).sum();
+    int experience =
+        defeated.stream().mapToInt(unit -> Stats.reward(unit.experience(), group.level())).sum();
+    int money = defeated.stream().mapToInt(unit -> Stats.reward(unit.money(), group.level())).sum();
     state.addMoney(money);
     List<LevelUp> levelUps = new ArrayList<>();
     for (PartyMember member : state.getParty()) {
@@ -289,6 +302,26 @@ public final class World {
   private static void keepCondition(PartyMember member, Battle battle) {
     Combatant unit = battle.unit(member.getDefinition().id());
     member.recover(unit.getHealth(), unit.getResource());
+  }
+
+  /** The group is there again, with everything it can be robbed of. */
+  private static void bringBack(EnemyGroup group, GameState state) {
+    state.setSwitch(goneKey(group), false);
+    for (int i = 0; i < group.units().size(); i++) {
+      state.setSwitch(robbedKey(unitId(group, i)), false);
+    }
+  }
+
+  private static String unitId(EnemyGroup group, int index) {
+    return group.id() + "#" + (index + 1);
+  }
+
+  private static String defeatedKey(EnemyGroup group) {
+    return "defeated:" + group.id();
+  }
+
+  private static String goneKey(EnemyGroup group) {
+    return "gone:" + group.id();
   }
 
   private static String robbedKey(String unitId) {

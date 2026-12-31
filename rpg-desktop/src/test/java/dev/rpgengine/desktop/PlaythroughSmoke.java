@@ -127,8 +127,10 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Left", "wait*1", "shot:8h-all-skills", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1",
         // The last encounter, the biggest map, and back to the boss for the rest.
         "Up", "wait*1", "Right", "wait*1", "Right", "wait*1", "Right", "wait*1", "Right", "wait*1",
+        "Right", "wait*1", "Right", "wait*1", "Right", "wait*1",
         "Enter", "wait*3", "expect:BattleScreen", "shot:8h-late-game", "Escape", "wait*2",
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
+        "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Enter", "wait*3", "expect:BattleScreen", "Enter", "wait*2", "Enter", "wait*2",
         "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down",
         "wait*1", "Enter", "wait*2", "shot:8j-line", "Escape", "wait*2",

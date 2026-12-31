@@ -23,6 +23,11 @@ public record Stats(
 
   private static final int MAX_MOVE = 8;
 
+  /** What a unit of this level is worth, in experience or money: 10% more with each level. */
+  public static int reward(int base, int level) {
+    return base * (9 + level) / 10;
+  }
+
   public int maxHealth() {
     return 10 + vitality * 8 + strength * 3 + healthBonus;
   }

@@ -7,6 +7,7 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
+import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.Encounter;
 import dev.rpgengine.core.world.EnemyGroup;
@@ -15,9 +16,11 @@ import dev.rpgengine.core.world.Npc;
 import dev.rpgengine.core.world.Place;
 import dev.rpgengine.core.world.Training;
 import dev.rpgengine.core.world.Trial;
+import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -41,7 +44,9 @@ class DemoContentTest {
   @Test
   void everyEncounterHasATarget() {
     assertEquals(
-        List.of("beasts", "nest", "ritual", "boss", "pack", "coven", "horde", "warden"),
+        List.of(
+            "beasts", "nest", "ritual", "boss", "swarm", "den", "circle", "pack", "coven", "horde",
+            "warden"),
         Encounter.all(content).stream().map(Encounter::id).toList());
   }
 
@@ -61,14 +66,7 @@ class DemoContentTest {
 
   @Test
   void everythingOnAMapCanBeReachedFromWhereThePartyArrives() {
-    List<Place> arrivals =
-        Stream.concat(
-                Stream.of(place(content.start().map(), content.start().pos())),
-                content.maps().stream()
-                    .flatMap(map -> map.exits().stream())
-                    .map(exit -> place(exit.map(), exit.to())))
-            .toList();
-    for (Place arrival : arrivals) {
+    for (Place arrival : arrivals()) {
       GameMap map = content.map(arrival.map());
       Set<GridPos> reached =
           Pathfinder.reachable(
@@ -86,12 +84,25 @@ class DemoContentTest {
     }
   }
 
+  /** Groups come back, so one may be waiting at every arrival. Bosses are beaten by then. */
+  @Test
+  void nobodyAttacksWhereThePartyArrives() {
+    World world = World.newGame(content, percent -> false);
+    for (Place arrival : arrivals()) {
+      world.warp(arrival.map(), arrival.pos());
+      assertTrue(world.attacker().filter(group -> !group.once()).isEmpty(), "at " + arrival);
+    }
+  }
+
   @ParameterizedTest
   @CsvSource({
     "beasts,BEGINNER,83,97",
     "nest,BEGINNER,83,97",
     "ritual,BEGINNER,83,97",
     "boss,BEGINNER,50,70",
+    "swarm,POINTS_SPENT,83,97",
+    "den,POINTS_SPENT,83,97",
+    "circle,POINTS_SPENT,83,97",
     "pack,POINTS_SPENT,83,97",
     "coven,POINTS_SPENT,83,97",
     "horde,POINTS_SPENT,83,97",
@@ -120,6 +131,37 @@ class DemoContentTest {
         id,
         percent, trial.rounds(), trial.healthLeft(), trial.fallen());
     assertTrue(percent >= leastWon && percent <= mostWon, id + ": " + percent + "% won");
+  }
+
+  /** Everywhere the start, an exit or a character's script can put the party. */
+  private static List<Place> arrivals() {
+    Stream<Place> exits =
+        content.maps().stream()
+            .flatMap(map -> map.exits().stream())
+            .map(exit -> place(exit.map(), exit.to()));
+    Stream<Place> warps =
+        content.maps().stream()
+            .flatMap(map -> map.npcs().stream())
+            .flatMap(npc -> npc.pages().stream())
+            .flatMap(page -> warps(page.commands()));
+    return Stream.of(
+            Stream.of(place(content.start().map(), content.start().pos())), exits, warps)
+        .flatMap(Function.identity())
+        .toList();
+  }
+
+  private static Stream<Place> warps(List<Command> commands) {
+    return commands.stream()
+        .flatMap(
+            command ->
+                switch (command) {
+                  case Command.Warp warp -> Stream.of(place(warp.map(), warp.pos()));
+                  case Command.Choice choice ->
+                      choice.options().stream().flatMap(option -> warps(option.then()));
+                  case Command.Branch branch ->
+                      Stream.concat(warps(branch.then()), warps(branch.otherwise()));
+                  default -> Stream.empty();
+                });
   }
 
   private static Place place(String map, GridPos pos) {

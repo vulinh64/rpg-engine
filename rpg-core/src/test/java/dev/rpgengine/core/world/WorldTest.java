@@ -12,6 +12,8 @@ import dev.rpgengine.core.battle.Combatant;
 import dev.rpgengine.core.battle.Team;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.save.SaveException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -192,9 +194,63 @@ class WorldTest {
     assertTrue(world.enemies().isEmpty());
   }
 
+  @Test
+  void beatenGroupsReturnWithThePartyButBossesDont() throws SaveException {
+    EnemyGroup pack = group("pack", 3, 1);
+    EnemyGroup boss =
+        EnemyGroup.builder()
+            .id("boss")
+            .pos(GridPos.of(5, 0))
+            .units(List.of("foe"))
+            .once(true)
+            .build();
+    GameMap map = content(OPEN, List.of(), List.of(pack, boss)).maps().getFirst();
+    GameMap other = map.toBuilder().id("other").enemies(List.of()).build();
+    World world = worldOn(List.of(map, other));
+    GameState state = world.getState();
+    state.setSwitch("robbed:pack#1", true);
+    World.remove(pack, state);
+    World.remove(boss, state);
+
+    world.warp("m", GridPos.of(0, 1));
+    assertEquals(List.of(), world.enemies());
+    World loaded = World.restore(world.getContent(), world.save(), UNLUCKY);
+    assertEquals(List.of(), loaded.enemies());
+    world.warp("other", GridPos.of(0, 0));
+    world.warp("m", GridPos.of(0, 0));
+
+    assertEquals(List.of(pack), world.enemies());
+    assertTrue(state.isOn("defeated:pack"));
+    assertFalse(state.isOn("robbed:pack#1"));
+  }
+
+  @Test
+  void aGroupThatWasOnlyRobbedStaysRobbed() {
+    EnemyGroup pack = group("pack", 3, 1);
+    GameMap map = content(OPEN, List.of(), List.of(pack)).maps().getFirst();
+    World world = worldOn(List.of(map, map.toBuilder().id("other").build()));
+    world.getState().setSwitch("robbed:pack#1", true);
+
+    world.warp("other", GridPos.of(0, 0));
+    world.warp("m", GridPos.of(0, 0));
+
+    assertTrue(world.getState().isOn("robbed:pack#1"));
+  }
+
+  @Test
+  void higherLevelsAreWorthMore() {
+    assertEquals(20, Stats.reward(20, 1));
+    assertEquals(38, Stats.reward(20, 10));
+    assertEquals(78, Stats.reward(20, 30));
+  }
+
   private static World worldOn(GameMap map) {
+    return worldOn(List.of(map));
+  }
+
+  private static World worldOn(List<GameMap> maps) {
     return World.newGame(
-        content(OPEN, List.of(), List.of()).toBuilder().maps(List.of(map)).build(), UNLUCKY);
+        content(OPEN, List.of(), List.of()).toBuilder().maps(maps).build(), UNLUCKY);
   }
 
   private static EnemyGroup group(String id, int x, int radius) {

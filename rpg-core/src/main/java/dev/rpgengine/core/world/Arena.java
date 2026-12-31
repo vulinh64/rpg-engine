@@ -43,7 +43,7 @@ public record Arena(World world, EnemyGroup enemies) {
             World.party(content, setup.partyLevel()), map.id(), partyPosition(map, center));
     state.getParty().forEach(member -> train(member, setup.training(), content));
     // The map's own enemies would only stand in the way.
-    map.enemies().forEach(group -> state.setSwitch(World.defeatedKey(group), true));
+    map.enemies().forEach(group -> World.remove(group, state));
     content.items().stream()
         .filter(item -> item.kind() == ItemKind.CONSUMABLE || item.kind() == ItemKind.BATTLE)
         .forEach(item -> state.getInventory().add(item.id(), ITEMS_OF_EACH));
