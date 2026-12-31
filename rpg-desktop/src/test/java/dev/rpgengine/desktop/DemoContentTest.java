@@ -45,8 +45,8 @@ class DemoContentTest {
   void everyEncounterHasATarget() {
     assertEquals(
         List.of(
-            "beasts", "nest", "ritual", "boss", "swarm", "den", "circle", "pack", "coven", "horde",
-            "warden"),
+            "beasts", "nest", "ritual", "boss", "swarm", "den", "circle", "pack", "cabal", "brood",
+            "coven", "horde", "warden"),
         Encounter.all(content).stream().map(Encounter::id).toList());
   }
 
@@ -87,7 +87,7 @@ class DemoContentTest {
   /** Groups come back, so one may be waiting at every arrival. Bosses are beaten by then. */
   @Test
   void nobodyAttacksWhereThePartyArrives() {
-    World world = World.newGame(content, percent -> false);
+    World world = World.newGame(content, _ -> false);
     for (Place arrival : arrivals()) {
       world.warp(arrival.map(), arrival.pos());
       assertTrue(world.attacker().filter(group -> !group.once()).isEmpty(), "at " + arrival);
@@ -104,6 +104,8 @@ class DemoContentTest {
     "den,POINTS_SPENT,83,97",
     "circle,POINTS_SPENT,83,97",
     "pack,POINTS_SPENT,83,97",
+    "cabal,POINTS_SPENT,83,97",
+    "brood,POINTS_SPENT,83,97",
     "coven,POINTS_SPENT,83,97",
     "horde,POINTS_SPENT,83,97",
     "warden,POINTS_SPENT,50,70"

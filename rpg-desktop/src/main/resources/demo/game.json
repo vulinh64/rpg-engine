@@ -348,11 +348,15 @@
       "enemies": [
         {"id": "pack", "pos": {"x": 11, "y": 4}, "aggroRadius": 3, "level": 10,
           "units": ["beast", "beast", "beast", "beast", "spider", "spider"]},
+        {"id": "cabal", "pos": {"x": 17, "y": 6}, "aggroRadius": 3, "level": 13,
+          "units": ["shaman", "shaman", "shaman", "beast", "beast", "beast", "spider"]},
+        {"id": "brood", "pos": {"x": 4, "y": 11}, "aggroRadius": 3, "level": 16,
+          "units": ["beast", "beast", "spider", "spider", "spider", "spider", "shaman"]},
         {"id": "coven", "pos": {"x": 22, "y": 3}, "aggroRadius": 3, "level": 20,
           "units": ["beast", "beast", "beast", "spider", "spider", "spider", "shaman", "shaman"]},
         {"id": "horde", "pos": {"x": 22, "y": 11}, "aggroRadius": 3, "level": 30,
           "units": ["beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"]},
-        {"id": "warden", "pos": {"x": 6, "y": 11}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
+        {"id": "warden", "pos": {"x": 12, "y": 12}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
           "units": ["colossus", "beast", "beast", "spider", "spider", "shaman", "shaman"]}
       ]
     }
