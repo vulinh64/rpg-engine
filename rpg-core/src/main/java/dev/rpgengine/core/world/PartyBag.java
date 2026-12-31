@@ -36,6 +36,7 @@ public final class PartyBag {
           case CONSUMABLE ->
               (item.heal() > 0 && member.getHealth() < stats.maxHealth())
                   || (item.restore() > 0 && member.getResource() < stats.maxResource())
+                  || member.ailments().stream().anyMatch(ailment -> cures(item, ailment))
                   || !effects(item).stream().allMatch(member::isUnder);
           case BOOST -> true;
           case BATTLE, EQUIPMENT -> false;
@@ -52,6 +53,7 @@ public final class PartyBag {
         member.recover(
             member.getHealth() + dice.between(item.heal(), item.heal() + item.healExtra()),
             member.getResource() + item.restore());
+        member.cure(ailment -> cures(item, ailment));
         effects(item).forEach(member::take);
       }
       case BOOST -> member.boost(item.bonus());
@@ -94,5 +96,9 @@ public final class PartyBag {
 
   private Inventory inventory() {
     return state.getInventory();
+  }
+
+  private static boolean cures(ItemDefinition item, StatusDefinition ailment) {
+    return item.cleanses() || item.cures().contains(ailment.id());
   }
 }

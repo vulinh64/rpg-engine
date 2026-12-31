@@ -233,12 +233,17 @@ final class WorldScreen extends ScreenAdapter {
     float y = 14;
     for (PartyMember member : state.getParty()) {
       boolean drains = member.getDefinition().resourceSource() == ResourceSource.DRAINING;
-      Color usual = drains ? MapView.DRAINER : MapView.SLAYER;
+      Color color = drains ? MapView.DRAINER : MapView.SLAYER;
+      if (member.isAiling()) {
+        color = Color.VIOLET;
+      } else if (member.getEffect() != null) {
+        color = Color.LIME;
+      }
       canvas.text(
           member.getDefinition().name() + "  L" + member.getLevel(),
           14,
           y,
-          member.getEffect() == null ? usual : Color.LIME);
+          color);
       y += 17;
       canvas.bar(14, y, 70, member.getHealth(), member.stats().maxHealth(), Color.SCARLET);
       canvas.bar(92, y, 70, member.getResource(), member.stats().maxResource(), Color.SKY);

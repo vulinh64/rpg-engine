@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.world.PartyBag;
 import dev.rpgengine.core.world.PartyMember;
@@ -281,6 +282,13 @@ final class PartyScreen extends ScreenAdapter {
           RIGHT,
           TOP + 84f,
           Color.LIME);
+    }
+    if (member.isAiling()) {
+      String names =
+          String.join(", ", member.ailments().stream().map(StatusDefinition::name).toList());
+      canvas.text(
+          names + " until cured", RIGHT + (member.getEffect() == null ? 0f : 220f), TOP + 84f,
+          Color.VIOLET);
     }
   }
 

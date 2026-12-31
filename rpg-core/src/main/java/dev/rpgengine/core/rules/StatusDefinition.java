@@ -19,8 +19,9 @@ import lombok.Builder;
  * @param healthPercentPerTurn change of max health per turn; negative hurts, positive heals
  * @param endsOnHitPercent chance that taking a hit ends the effect
  * @param buff whether the effect is a good one
- * @param outlastsBattle whether it goes on after the battle, ten tiles of walking for each turn,
- *     and then heals with every tile
+ * @param outlastsBattle whether it goes on after the battle. A buff then lasts ten tiles of walking
+ *     for each turn, and heals with every tile. Anything else stays until it is cured, and costs a
+ *     point of health with every tile if it costs health in battle.
  * @param missesUnlessBehind makes basic attacks from the front and the side miss
  * @param nullifies an element that does no damage meanwhile, or null
  * @param prevents ids of statuses that end and can't be caught meanwhile

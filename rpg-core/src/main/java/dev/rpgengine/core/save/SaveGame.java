@@ -34,6 +34,7 @@ public record SaveGame(
    * @param skillPoints points not spent yet, or null in saves from before there were any
    * @param effect id of the status an item has given the hero for a while, or null
    * @param effectSteps how many tiles it still lasts
+   * @param ailments ids of the statuses the hero has until they are cured
    */
   @Builder
   public record Member(
@@ -47,11 +48,13 @@ public record SaveGame(
       Map<String, Integer> skills,
       Integer skillPoints,
       String effect,
-      int effectSteps) {
+      int effectSteps,
+      Set<String> ailments) {
     public Member {
       equipment = equipment == null ? Collections.emptyMap() : Map.copyOf(equipment);
       boosts = boosts == null ? Bonus.NONE : boosts;
       skills = skills == null ? Collections.emptyMap() : Map.copyOf(skills);
+      ailments = ailments == null ? Collections.emptySet() : Set.copyOf(ailments);
     }
   }
 

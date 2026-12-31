@@ -27,7 +27,7 @@ import java.util.stream.Stream;
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
  * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
  * unless it has that much, {@code experience:n} gives everyone experience, {@code coins:n} gives
- * the party money.
+ * the party money, {@code poison} poisons everyone in the save.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -55,7 +55,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
               List.of(
                   "wait*2", "Enter", "wait*2", "Right*2", "wait*15", "at:12,8", "F5", "wait*2"),
               colosseum(),
-              debugMode())
+              debugMode(),
+              poisoned())
           .flatMap(List::stream)
           .toList();
 
@@ -240,6 +241,16 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "shot:17g-other-map", "F9", "wait*2", "map:town", "money:60");
   }
 
+  /** Walks a poisoned party to the inn, which asks for more than it has. */
+  private static List<String> poisoned() {
+    return List.of(
+        "poison", "F9", "wait*2", "at:12,8", "Up*2", "wait*12", "Right*85", "wait*12", "at:21,7",
+        "shot:18-poisoned", "I", "wait*2", "Down", "wait*1", "shot:18a-hero", "Escape", "wait*2",
+        "Up*25", "wait*12", "map:inn", "Up*12", "wait*12", "Right*12", "wait*12", "Up*2",
+        "wait*3", "at:6,5", "Enter", "wait*2", "shot:18b-price", "Enter", "wait*2", "money:60",
+        "shot:18c-too-poor");
+  }
+
   private final RpgGame game;
   private final String folder;
   private final List<String> steps;
@@ -366,6 +377,17 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("coins:")) {
       game.getWorld().getState().addMoney(Integer.parseInt(action.substring(6)));
+      return;
+    }
+    if (action.equals("poison")) {
+      FileHandle save = Gdx.files.absolute(new File(folder, "save.json").getPath());
+      String healthy = save.readString();
+      String ailing =
+          healthy.replaceAll("\"ailments\" : \\[ *]", "\"ailments\" : [ \"poisoned\" ]");
+      if (healthy.equals(ailing)) {
+        throw new IllegalStateException("Nobody to poison in " + healthy);
+      }
+      save.writeString(ailing, false);
       return;
     }
     String[] parts = action.split("\\*");

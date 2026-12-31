@@ -3,6 +3,7 @@ package dev.rpgengine.core.world;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveException;
 import dev.rpgengine.core.save.SaveGame;
@@ -76,6 +77,8 @@ final class Snapshot {
         .skillPoints(member.getSkillPoints())
         .effect(member.getEffect() == null ? null : member.getEffect().id())
         .effectSteps(member.getEffectSteps())
+        .ailments(
+            member.ailments().stream().map(StatusDefinition::id).collect(Collectors.toSet()))
         .build();
   }
 
@@ -115,6 +118,9 @@ final class Snapshot {
                                 Map.Entry::getKey,
                                 worn -> content.itemsById().get(worn.getValue()))),
                     member.effect() == null ? null : content.statusesById().get(member.effect()),
+                    content.statuses().stream()
+                        .filter(status -> member.ailments().contains(status.id()))
+                        .toList(),
                     content.skillsById(),
                     content.levelCap(),
                     content.skillPoints()))

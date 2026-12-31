@@ -85,8 +85,10 @@ to its settings.
 - Bonuses from all equipment and boosts add up.
 - Shops hide equipment with a `level` until a hero who can use it has reached that level.
 - `HEAL_RANDOM` heals up to `most` more HP than the item's `HEAL`. A consumable can also have `CURE_ALL`, and cause a
-  `STATUS`. If that status has `outlastsBattle`, it goes on while walking: ten tiles for each turn, and it heals with
-  every tile. `REGEN_RANDOM` makes a regeneration random in the same way.
+  `STATUS`. `REGEN_RANDOM` makes a regeneration random in the same way.
+- A status with `outlastsBattle` goes on after the battle. A buff lasts ten tiles of walking for each turn and heals
+  with every tile. An ailment such as poison stays until an item or the inn cures it; if it costs health in battle, it
+  costs 1 HP with every tile, but never the last one.
 - A `twoHanded` weapon does 150% damage while the other hand is empty.
 - A second weapon marked `eitherHand` can go into the other hand. The first then strikes for 75%, the second for
   50%. Each has its own chance to hit, critical hits and `onHit`. All these shares count after the target's defence.

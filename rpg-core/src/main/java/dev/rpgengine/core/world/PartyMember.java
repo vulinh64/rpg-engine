@@ -18,9 +18,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -74,6 +77,10 @@ public final class PartyMember {
   /** How many tiles the effect lasts. */
   private int effectSteps;
 
+  /** What the hero has caught in a battle and not been cured of. */
+  @Getter(AccessLevel.NONE)
+  private final Set<StatusDefinition> ailments = new LinkedHashSet<>();
+
   public PartyMember(
       UnitDefinition definition,
       int level,
@@ -100,6 +107,7 @@ public final class PartyMember {
       SaveGame.Member saved,
       Map<EquipmentSlot, ItemDefinition> worn,
       StatusDefinition effect,
+      List<StatusDefinition> ailments,
       Map<String, SkillDefinition> skills,
       int levelCap,
       SkillPoints pointRules) {
@@ -123,6 +131,7 @@ public final class PartyMember {
     equipment.putAll(worn);
     this.effect = effect;
     this.effectSteps = effect == null ? 0 : saved.effectSteps();
+    this.ailments.addAll(ailments);
     recover(saved.health(), saved.resource());
   }
 
@@ -169,18 +178,19 @@ public final class PartyMember {
     this.resource = Math.clamp(resource, 0, stats().maxResource());
   }
 
-  /** Restores all health and resource. */
+  /** Restores all health and resource, and cures everything. */
   public void rest() {
-    if (isAiling()) {
-      keepEffect(0);
-    }
+    ailments.clear();
     health = stats().maxHealth();
     resource = stats().maxResource();
   }
 
-  /** Whether the hero has brought a status out of a battle that isn't a buff. */
   public boolean isAiling() {
-    return effect != null && !effect.buff();
+    return !ailments.isEmpty();
+  }
+
+  public Set<StatusDefinition> ailments() {
+    return Collections.unmodifiableSet(ailments);
   }
 
   /** What regeneration does for the hero after a while of walking. */
@@ -259,8 +269,19 @@ public final class PartyMember {
     effectSteps = status.turns() * STEPS_PER_TURN;
   }
 
-  /** One tile: the effect heals each time, up to full health, until it wears off. */
+  void cure(Predicate<StatusDefinition> cured) {
+    ailments.removeIf(cured);
+  }
+
+  /**
+   * One tile. Ailments that hurt cost a point of health, but never the last one. The effect of an
+   * item heals up to full health, until it wears off.
+   */
   void walk(Dice dice) {
+    int lost = (int) ailments.stream().filter(this::isHurtBy).count();
+    if (lost > 0) {
+      recover(health - lost, resource);
+    }
     if (effect == null) {
       return;
     }
@@ -270,23 +291,35 @@ public final class PartyMember {
     keepEffect(effectSteps - 1);
   }
 
-  /** The effect as the hero takes it into a battle, with the turns left. */
+  /** What the hero takes into a battle, with the turns left. Ailments start all over. */
   Map<StatusDefinition, Integer> statusesInBattle() {
-    return effect == null
-        ? Collections.emptyMap()
-        : Map.of(effect, Math.ceilDiv(effectSteps, STEPS_PER_TURN));
+    Map<StatusDefinition, Integer> statuses = new LinkedHashMap<>();
+    ailments.forEach(
+        ailment -> statuses.put(ailment, Math.max(ailment.turns(), ailment.mostTurns())));
+    if (effect != null) {
+      statuses.put(effect, Math.ceilDiv(effectSteps, STEPS_PER_TURN));
+    }
+    return statuses;
   }
 
-  /** Only effects of items outlast a battle; the hero may have taken one in it. */
+  /** Keeps what outlasts a battle. What has ended or been cured in it is over. */
   void leaveBattle(Map<StatusDefinition, Integer> statuses) {
     effect = null;
+    ailments.clear();
     statuses.forEach(
         (status, turns) -> {
-          if (status.outlastsBattle()) {
+          if (status.outlastsBattle() && status.buff()) {
             effect = status;
             keepEffect(turns * STEPS_PER_TURN);
+          } else if (status.outlastsBattle()) {
+            ailments.add(status);
           }
         });
+  }
+
+  private boolean isHurtBy(StatusDefinition ailment) {
+    return ailment.healthPercentPerTurn() < 0
+        && stats().statusRelief().getOrDefault(ailment.id(), 0) <= 0;
   }
 
   private void keepEffect(int steps) {

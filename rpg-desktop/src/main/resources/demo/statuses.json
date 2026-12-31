@@ -1,6 +1,7 @@
 [
   {"id": "blazing", "name": "Blazing", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "healthPercentPerTurn": -6},
-  {"id": "poisoned", "name": "Poisoned", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "healthPercentPerTurn": -4},
+  {"id": "poisoned", "name": "Poisoned", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "healthPercentPerTurn": -4,
+   "outlastsBattle": true},
   {"id": "frozen", "name": "Frozen", "turns": 1, "mostTurns": 2, "healthPercentPerTurn": -3, "preventsAction": true},
   {"id": "blind", "name": "Blind", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "missesUnlessBehind": true},
   {

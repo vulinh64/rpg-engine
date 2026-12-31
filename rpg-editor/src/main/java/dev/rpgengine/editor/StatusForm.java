@@ -97,7 +97,7 @@ final class StatusForm extends EntryForm<StatusDefinition> {
             "After the battle",
             Fields.check(
                 "outlasts",
-                "Goes on, and heals with every step",
+                "Goes on: a buff for a while, others until cured",
                 status.outlastsBattle(),
                 on -> edit("outlasts", s -> s.toBuilder().outlastsBattle(on).build()))),
         Fields.labelled(
