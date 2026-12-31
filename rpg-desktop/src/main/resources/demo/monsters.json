@@ -1,0 +1,96 @@
+[
+  {
+    "id": "beast",
+    "name": "Beast",
+    "growth": {
+      "strength": {"start": 5, "target": 30, "curve": 100},
+      "intelligence": {"start": 1, "target": 8, "curve": 100},
+      "vitality": {"start": 3, "target": 26, "curve": 100},
+      "speed": {"start": 6, "target": 20, "curve": 100}
+    },
+    "weaponPower": 23,
+    "attackRange": 1,
+    "accuracy": 80,
+    "evasion": 6,
+    "critChance": 5,
+    "critBonus": 50,
+    "statusResistances": {"stunned": 20},
+    "weaknesses": ["ICE"],
+    "experience": 14,
+    "slayReward": 6,
+    "money": 13,
+    "carries": {"item": "salve", "chance": 45},
+    "drops": [{"item": "salve", "chance": 20}]
+  },
+  {
+    "id": "spider",
+    "name": "Spider",
+    "growth": {
+      "strength": {"start": 4, "target": 24, "curve": 100},
+      "intelligence": {"start": 4, "target": 18, "curve": 100},
+      "vitality": {"start": 3, "target": 22, "curve": 100},
+      "speed": {"start": 7, "target": 22, "curve": 100}
+    },
+    "weaponPower": 23,
+    "attackRange": 1,
+    "accuracy": 80,
+    "evasion": 10,
+    "critChance": 5,
+    "critBonus": 50,
+    "skills": [{"skill": "web", "level": 1}],
+    "weaknesses": ["FIRE"],
+    "blank": true,
+    "experience": 18,
+    "slayReward": 8,
+    "money": 15,
+    "carries": {"item": "clear-drops", "chance": 45},
+    "drops": [{"item": "fire-flask", "chance": 15}]
+  },
+  {
+    "id": "shaman",
+    "name": "Shaman",
+    "growth": {
+      "strength": {"start": 3, "target": 18, "curve": 100},
+      "intelligence": {"start": 7, "target": 30, "curve": 100},
+      "vitality": {"start": 4, "target": 24, "curve": 100},
+      "speed": {"start": 5, "target": 16, "curve": 100}
+    },
+    "weaponPower": 23,
+    "attackRange": 2,
+    "accuracy": 80,
+    "evasion": 5,
+    "critChance": 5,
+    "critBonus": 50,
+    "skills": [{"skill": "repair", "level": 1}, {"skill": "dust", "level": 1}],
+    "weaknesses": ["HOLY"],
+    "experience": 26,
+    "slayReward": 12,
+    "money": 24,
+    "carries": {"item": "ember-rod", "chance": 25},
+    "drops": [{"item": "tonic", "chance": 30}, {"item": "dust-pouch", "chance": 20}]
+  },
+  {
+    "id": "colossus",
+    "name": "Colossus",
+    "growth": {
+      "strength": {"start": 10, "target": 44, "curve": 100},
+      "intelligence": {"start": 9, "target": 30, "curve": 100},
+      "vitality": {"start": 16, "target": 70, "curve": 100},
+      "speed": {"start": 5, "target": 16, "curve": 100}
+    },
+    "weaponPower": 17,
+    "attackRange": 1,
+    "accuracy": 85,
+    "evasion": 2,
+    "critChance": 5,
+    "critBonus": 50,
+    "statusResistances": {"frozen": 70, "stunned": 70, "blazing": 50},
+    "skills": [{"skill": "tremor", "level": 1}],
+    "weaknesses": ["THUNDER"],
+    "experience": 90,
+    "slayReward": 20,
+    "money": 90,
+    "carries": {"item": "swift-seed", "chance": 15},
+    "drops": [{"item": "padded-coat", "chance": 100}]
+  }
+]

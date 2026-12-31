@@ -1,0 +1,95 @@
+[
+  {
+    "id": "drainer-caster",
+    "name": "Hero A",
+    "growth": {
+      "strength": {"start": 3, "target": 16, "curve": 90},
+      "intelligence": {"start": 6, "target": 30, "curve": 110},
+      "vitality": {"start": 4, "target": 18, "curve": 100},
+      "speed": {"start": 7, "target": 20, "curve": 90}
+    },
+    "resourceSource": "DRAINING",
+    "weaponPower": 14,
+    "armor": 1,
+    "attackRange": 2,
+    "accuracy": 85,
+    "evasion": 8,
+    "critChance": 5,
+    "critBonus": 50,
+    "skills": [
+      {"skill": "siphon", "level": 1},
+      {"skill": "firebolt", "level": 1},
+      {"skill": "cinderstorm", "level": 1},
+      {"skill": "spark"},
+      {"skill": "frost-shard"}
+    ]
+  },
+  {
+    "id": "drainer-fighter",
+    "name": "Hero B",
+    "growth": {
+      "strength": {"start": 6, "target": 30, "curve": 100},
+      "intelligence": {"start": 3, "target": 16, "curve": 100},
+      "vitality": {"start": 6, "target": 28, "curve": 100},
+      "speed": {"start": 6, "target": 18, "curve": 90}
+    },
+    "resourceSource": "DRAINING",
+    "weaponPower": 16,
+    "armor": 3,
+    "attackRange": 1,
+    "accuracy": 85,
+    "evasion": 6,
+    "critChance": 8,
+    "critBonus": 50,
+    "skills": [{"skill": "siphon", "level": 1}, {"skill": "dust"}, {"skill": "wither"}],
+    "canSteal": true
+  },
+  {
+    "id": "slayer-fighter",
+    "name": "Hero C",
+    "growth": {
+      "strength": {"start": 6, "target": 28, "curve": 95},
+      "intelligence": {"start": 3, "target": 14, "curve": 100},
+      "vitality": {"start": 7, "target": 32, "curve": 100},
+      "speed": {"start": 5, "target": 15, "curve": 80}
+    },
+    "resourceSource": "SLAYING",
+    "weaponPower": 17,
+    "armor": 4,
+    "attackRange": 1,
+    "accuracy": 80,
+    "evasion": 4,
+    "critChance": 5,
+    "critBonus": 60,
+    "statusResistances": {"blazing": 40},
+    "skills": [{"skill": "hammerblow", "level": 1}, {"skill": "rally"}]
+  },
+  {
+    "id": "slayer-caster",
+    "name": "Hero D",
+    "growth": {
+      "strength": {"start": 4, "target": 18, "curve": 95},
+      "intelligence": {"start": 5, "target": 26, "curve": 105},
+      "vitality": {"start": 5, "target": 22, "curve": 100},
+      "speed": {"start": 5, "target": 16, "curve": 90}
+    },
+    "resourceSource": "SLAYING",
+    "weaponPower": 15,
+    "armor": 2,
+    "attackRange": 3,
+    "accuracy": 85,
+    "evasion": 5,
+    "critChance": 5,
+    "critBonus": 50,
+    "skills": [
+      {"skill": "repair", "level": 1},
+      {"skill": "steady-hum", "level": 1},
+      {"skill": "radiance"},
+      {"skill": "hush"},
+      {"skill": "clear-mind"},
+      {"skill": "fire-ward"},
+      {"skill": "thunder-ward"},
+      {"skill": "ice-ward"}
+    ]
+  }
+]

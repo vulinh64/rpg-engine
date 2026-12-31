@@ -1,6 +1,7 @@
 package dev.rpgengine.core.content;
 
 import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.AbilityPlace;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.grid.AreaShape;
 import dev.rpgengine.core.item.ItemDefinition;
@@ -18,21 +19,6 @@ import java.util.stream.Collectors;
 /** Checks that abilities are complete, and used where they can work. */
 final class AbilityCheck {
 
-  private static final Set<Class<? extends Ability>> SPELL =
-      Set.of(
-          Ability.Damage.class,
-          Ability.Heal.class,
-          Ability.Restore.class,
-          Ability.Inflict.class,
-          Ability.Cure.class,
-          Ability.Drain.class);
-  private static final Set<Class<? extends Ability>> CONSUMABLE =
-      Set.of(Ability.Heal.class, Ability.Restore.class, Ability.Cure.class);
-  private static final Set<Class<? extends Ability>> BATTLE_ITEM = Set.of(Ability.Cast.class);
-  private static final Set<Class<? extends Ability>> LASTING =
-      Set.of(Ability.Improve.class, Ability.Resist.class, Ability.ResistStatus.class);
-  private static final Set<Class<? extends Ability>> ON_HIT =
-      Set.of(Ability.Damage.class, Ability.Inflict.class);
   private static final String NO_VALUE = ": has no value";
 
   private final Map<String, SkillDefinition> skills;
@@ -63,7 +49,7 @@ final class AbilityCheck {
             .allMatch(size -> size >= shape.getSmallest() && size <= shape.getLargest()),
         "%s: the size of a %s goes from %d to %d"
             .formatted(where, shape, shape.getSmallest(), shape.getLargest()));
-    all(where, skill.abilities(), SPELL, skill.levels());
+    all(where, skill.abilities(), AbilityPlace.SPELL, skill.levels());
     if (!skill.id().equals(ultimateSkill)) {
       noOmni(where, skill.abilities());
     }
@@ -71,7 +57,7 @@ final class AbilityCheck {
 
   void status(StatusDefinition status) {
     String where = "status " + status.id();
-    all(where, status.abilities(), LASTING, 1);
+    all(where, status.abilities(), AbilityPlace.LASTING, 1);
     status.prevents().forEach(id -> knownStatus(where, id));
     require(status.turns() > 0, where + ": has to last at least one turn");
   }
@@ -83,14 +69,8 @@ final class AbilityCheck {
       return;
     }
     require(!item.abilities().isEmpty() || !item.onHit().isEmpty(), where + ": does nothing");
-    Set<Class<? extends Ability>> allowed =
-        switch (item.kind()) {
-          case CONSUMABLE -> CONSUMABLE;
-          case BATTLE -> BATTLE_ITEM;
-          case BOOST, EQUIPMENT -> LASTING;
-        };
-    all(where, item.abilities(), allowed, 1);
-    all(where, item.onHit(), ON_HIT, 1);
+    all(where, item.abilities(), AbilityPlace.of(item.kind()), 1);
+    all(where, item.onHit(), AbilityPlace.ON_HIT, 1);
     noOmni(where, item.onHit());
     switch (item.kind()) {
       case BATTLE ->
@@ -109,7 +89,7 @@ final class AbilityCheck {
     require(
         unit.skills().stream().map(KnownSkill::skill).distinct().count() == unit.skills().size(),
         where + ": has a skill twice");
-    all(where, unit.onHit(), ON_HIT, 1);
+    all(where, unit.onHit(), AbilityPlace.ON_HIT, 1);
     noOmni(where, unit.onHit());
     require(
         Element.WEAKNESSES.containsAll(unit.weaknesses()),
@@ -128,11 +108,10 @@ final class AbilityCheck {
         where + ": only the ultimateSkill can do OMNI damage");
   }
 
-  private void all(
-      String where, List<Ability> abilities, Set<Class<? extends Ability>> allowed, int levels) {
+  private void all(String where, List<Ability> abilities, AbilityPlace place, int levels) {
     for (Ability ability : abilities) {
       String name = ability.getClass().getSimpleName();
-      require(allowed.contains(ability.getClass()), where + ": " + name + " doesn't work here");
+      require(place.allows(ability), where + ": " + name + " doesn't work here");
       one(where + " " + name, ability, levels);
     }
   }

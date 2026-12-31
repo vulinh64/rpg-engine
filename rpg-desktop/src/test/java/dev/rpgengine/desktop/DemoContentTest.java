@@ -9,7 +9,6 @@ import dev.rpgengine.core.battle.BattleAi;
 import dev.rpgengine.core.battle.Combatant;
 import dev.rpgengine.core.battle.Outcome;
 import dev.rpgengine.core.battle.Team;
-import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
@@ -22,7 +21,6 @@ import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.core.world.Npc;
 import dev.rpgengine.core.world.Place;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -46,9 +44,7 @@ class DemoContentTest {
 
   @BeforeAll
   static void load() throws IOException {
-    try (InputStream json = DemoContentTest.class.getResourceAsStream("/demo/game.json")) {
-      content = ContentLoader.load(json);
-    }
+    content = DemoContent.load();
   }
 
   @Test

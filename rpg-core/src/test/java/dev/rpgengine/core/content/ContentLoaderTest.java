@@ -50,7 +50,7 @@ class ContentLoaderTest {
             {"id": "ultima", "target": "ENEMY", "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]},
             {"id": "copy", "target": "ENEMY", "shape": "LINE", "size": 6, "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]}
           ],
-          "units": [{"id": "dragon", "skills": [{"skill": "ultima", "level": 1}]}],
+          "monsters": [{"id": "dragon", "skills": [{"skill": "ultima", "level": 1}]}],
           "items": [{"id": "scroll", "kind": "BATTLE", "abilities": [{"type": "CAST", "skill": "ultima"}]}]
         }
         """;

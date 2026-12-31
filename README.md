@@ -6,7 +6,8 @@ platform for now.
 | Module | What it does |
 |---|---|
 | `rpg-core` | Rules, battles, AI, maps, scripts and content loading. No graphics. |
-| `rpg-desktop` | The libGDX client, and the demo content in `src/main/resources/demo/game.json`. |
+| `rpg-desktop` | The libGDX client, and the demo content in `src/main/resources/demo`. |
+| `rpg-editor` | The JavaFX editor for the content. Uses the core, but not the client. |
 
 ## Build and run
 
@@ -14,6 +15,7 @@ platform for now.
 ./mvnw package                                # build and test
 java -jar rpg-desktop/target/app/rpg-desktop.jar
 ./package-linux.sh                            # self-contained app in dist/, needs no Java
+./editor.sh                                   # editor for the demo content; takes another folder too
 ```
 
 Scripted playthrough in a hidden window, which saves screenshots (needs a display):
@@ -79,6 +81,19 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
   price can't be traded.
 - The `shop` command opens a shop with the listed `stock`, so what is for sale depends on the character and
   the page. A page can wait for a won battle with `"switchOn": "defeated:<enemy group>"`.
+
+## Game data and the editor
+
+| File | What is in it |
+|---|---|
+| `game.json` | Start, rules, maps, characters and scripts. Edited by hand; may have comments. |
+| `spells.json`, `items.json` | Edited with the editor or by hand |
+| `statuses.json`, `heroes.json`, `monsters.json` | Edited by hand for now |
+
+The editor changes spells and items. It shows mistakes while you type and saves only without any. Ctrl+S
+saves, Ctrl+Z and Ctrl+Y undo and redo. It writes only files whose content changed, never one that something
+else changed in the meantime, and drops comments from those it writes. What is still in use can't be deleted.
+An id stays the same when the name changes. Run `./package-linux.sh` to get the changes into the packaged game.
 
 ## Abilities
 

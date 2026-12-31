@@ -12,6 +12,7 @@
     <modules>
         <module>rpg-core</module>
         <module>rpg-desktop</module>
+        <module>rpg-editor</module>
     </modules>
 
     <properties>
@@ -21,6 +22,9 @@
         <!-- Newer than what libGDX asks for: 3.3.3 warns about possible crashes on Java 25. -->
         <lwjgl.version>3.3.6</lwjgl.version>
         <jackson.version>2.23.1</jackson.version>
+        <!-- 27 and not the long-term 25: only from 26 on can the editor be tested without a display. -->
+        <javafx.version>27.0.1.1</javafx.version>
+        <atlantafx.version>3.0.0</atlantafx.version>
         <lombok.version>1.18.48</lombok.version>
         <junit.jupiter.version>5.14.1</junit.jupiter.version>
     </properties>

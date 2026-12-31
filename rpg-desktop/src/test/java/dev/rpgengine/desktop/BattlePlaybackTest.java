@@ -9,7 +9,6 @@ import dev.rpgengine.core.battle.BattleEvent;
 import dev.rpgengine.core.battle.BattleEvent.Type;
 import dev.rpgengine.core.battle.Combatant;
 import dev.rpgengine.core.battle.Team;
-import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.world.Arena;
 import java.io.IOException;
@@ -25,20 +24,17 @@ class BattlePlaybackTest {
 
   @BeforeEach
   void startBattle() throws IOException {
-    try (var json = BattlePlaybackTest.class.getResourceAsStream("/demo/game.json")) {
-      Arena.Setup setup =
-          Arena.Setup.builder()
-              .map("field")
-              .partyLevel(1)
-              .enemyLevel(1)
-              .units(List.of("beast"))
-              .build();
-      Battle battle =
-          Arena.prepare(ContentLoader.load(json), setup, Dice.random()).startBattle();
-      hero = battle.living(Team.HEROES).getFirst();
-      enemy = battle.living(Team.ENEMIES).getFirst();
-      playback = new BattlePlayback(battle, _ -> {});
-    }
+    Arena.Setup setup =
+        Arena.Setup.builder()
+            .map("field")
+            .partyLevel(1)
+            .enemyLevel(1)
+            .units(List.of("beast"))
+            .build();
+    Battle battle = Arena.prepare(DemoContent.load(), setup, Dice.random()).startBattle();
+    hero = battle.living(Team.HEROES).getFirst();
+    enemy = battle.living(Team.ENEMIES).getFirst();
+    playback = new BattlePlayback(battle, _ -> {});
   }
 
   @Test

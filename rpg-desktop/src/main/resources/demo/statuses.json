@@ -1,0 +1,53 @@
+[
+  {"id": "blazing", "name": "Blazing", "turns": 3, "healthPercentPerTurn": -6},
+  {"id": "frozen", "name": "Frozen", "turns": 1, "healthPercentPerTurn": -3, "preventsAction": true},
+  {"id": "blind", "name": "Blind", "turns": 2, "missesUnlessBehind": true},
+  {
+    "id": "enfeebled",
+    "name": "Enfeeble",
+    "turns": 3,
+    "abilities": [
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": -3},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": -3}
+    ]
+  },
+  {"id": "silenced", "name": "Silenced", "turns": 3, "preventsCasting": true},
+  {
+    "id": "mighty",
+    "name": "Mighty",
+    "turns": 3,
+    "buff": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": 3},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": 3},
+      {"type": "BONUS", "attribute": "SPEED", "amount": 3}
+    ]
+  },
+  {
+    "id": "enlightened",
+    "name": "Enlightened",
+    "turns": 3,
+    "buff": true,
+    "abilities": [{"type": "BONUS", "attribute": "INTELLIGENCE", "amount": 6}]
+  },
+  {
+    "id": "null-fire",
+    "name": "Null-fire",
+    "turns": 3,
+    "buff": true,
+    "nullifies": "FIRE",
+    "prevents": ["blazing"]
+  },
+  {
+    "id": "null-thunder",
+    "name": "Null-thunder",
+    "turns": 3,
+    "buff": true,
+    "nullifies": "THUNDER",
+    "prevents": ["blind"]
+  },
+  {"id": "null-ice", "name": "Null-ice", "turns": 3, "buff": true, "nullifies": "ICE", "prevents": ["frozen"]},
+  {"id": "stunned", "name": "Stunned", "turns": 1, "endsOnHitPercent": 50, "preventsAction": true},
+  {"id": "rooted", "name": "Rooted", "turns": 2, "preventsMove": true},
+  {"id": "mending", "name": "Mending", "turns": 4, "healthPercentPerTurn": 8, "buff": true}
+]

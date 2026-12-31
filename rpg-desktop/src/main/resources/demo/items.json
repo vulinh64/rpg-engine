@@ -1,0 +1,142 @@
+[
+  {
+    "id": "salve",
+    "name": "Salve",
+    "kind": "CONSUMABLE",
+    "price": 18,
+    "abilities": [{"type": "HEAL", "amount": 35}]
+  },
+  {
+    "id": "tonic",
+    "name": "Tonic",
+    "kind": "CONSUMABLE",
+    "price": 24,
+    "abilities": [{"type": "RESTORE", "amount": 30}]
+  },
+  {
+    "id": "clear-drops",
+    "name": "Clear Drops",
+    "kind": "CONSUMABLE",
+    "price": 14,
+    "abilities": [
+      {"type": "HEAL", "amount": 8},
+      {"type": "CURE", "status": "blazing"},
+      {"type": "CURE", "status": "blind"},
+      {"type": "CURE", "status": "rooted"}
+    ]
+  },
+  {
+    "id": "fire-flask",
+    "name": "Fire Flask",
+    "kind": "BATTLE",
+    "price": 38,
+    "abilities": [{"type": "CAST", "skill": "cinderstorm", "level": 2}]
+  },
+  {
+    "id": "dust-pouch",
+    "name": "Dust Pouch",
+    "kind": "BATTLE",
+    "price": 30,
+    "abilities": [{"type": "CAST", "skill": "dust", "level": 1}]
+  },
+  {
+    "id": "hearty-root",
+    "name": "Hearty Root",
+    "kind": "BOOST",
+    "price": 160,
+    "abilities": [{"type": "BONUS", "attribute": "HEALTH", "amount": 9}]
+  },
+  {
+    "id": "swift-seed",
+    "name": "Swift Seed",
+    "kind": "BOOST",
+    "price": 260,
+    "abilities": [{"type": "BONUS", "attribute": "SPEED", "amount": 1}]
+  },
+  {
+    "id": "iron-blade",
+    "name": "Iron Blade",
+    "kind": "EQUIPMENT",
+    "price": 110,
+    "slot": "WEAPON",
+    "users": ["drainer-fighter", "slayer-fighter"],
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 5}]
+  },
+  {
+    "id": "keen-saber",
+    "name": "Keen Saber",
+    "kind": "EQUIPMENT",
+    "price": 280,
+    "slot": "WEAPON",
+    "users": ["drainer-fighter", "slayer-fighter"],
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 8},
+      {"type": "BONUS", "attribute": "CRIT_CHANCE", "amount": 6}
+    ]
+  },
+  {
+    "id": "ember-rod",
+    "name": "Ember Rod",
+    "kind": "EQUIPMENT",
+    "price": 120,
+    "slot": "WEAPON",
+    "users": ["drainer-caster", "slayer-caster"],
+    "abilities": [{"type": "BONUS", "attribute": "RESOURCE", "amount": 14}],
+    "onHit": [
+      {"type": "DAMAGE", "element": "FIRE", "amount": 3},
+      {"type": "STATUS", "status": "blazing", "chance": 15}
+    ]
+  },
+  {
+    "id": "leather-cap",
+    "name": "Leather Cap",
+    "kind": "EQUIPMENT",
+    "price": 28,
+    "slot": "HEAD",
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 1},
+      {"type": "STATUS_RESISTANCE", "status": "stunned", "chance": 25}
+    ]
+  },
+  {
+    "id": "iron-helm",
+    "name": "Iron Helm",
+    "kind": "EQUIPMENT",
+    "price": 95,
+    "slot": "HEAD",
+    "abilities": [{"type": "BONUS", "attribute": "ARMOR", "amount": 3}]
+  },
+  {
+    "id": "padded-coat",
+    "name": "Padded Coat",
+    "kind": "EQUIPMENT",
+    "price": 130,
+    "slot": "BODY",
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 3},
+      {"type": "BONUS", "attribute": "HEALTH", "amount": 10}
+    ]
+  },
+  {
+    "id": "moss-cloak",
+    "name": "Moss Cloak",
+    "kind": "EQUIPMENT",
+    "price": 170,
+    "slot": "BODY",
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 1},
+      {"type": "BONUS", "attribute": "REGEN", "amount": 4}
+    ]
+  },
+  {
+    "id": "soft-boots",
+    "name": "Soft Boots",
+    "kind": "EQUIPMENT",
+    "price": 85,
+    "slot": "BOOTS",
+    "abilities": [
+      {"type": "BONUS", "attribute": "MOVE", "amount": 1},
+      {"type": "BONUS", "attribute": "EVASION", "amount": 3}
+    ]
+  }
+]

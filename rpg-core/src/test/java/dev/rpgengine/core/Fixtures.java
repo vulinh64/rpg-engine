@@ -65,7 +65,7 @@ public final class Fixtures {
                 .level(1)
                 .party(List.of("drainer", "slayer"))
                 .build())
-        .units(
+        .heroes(
             List.of(
                 unit("drainer").resourceSource(ResourceSource.DRAINING).build(),
                 unit("slayer").resourceSource(ResourceSource.SLAYING).build(),

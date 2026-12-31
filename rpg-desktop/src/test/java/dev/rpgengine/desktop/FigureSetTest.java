@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.world.Npc;
@@ -35,10 +34,9 @@ class FigureSetTest {
   @Test
   void everyUnitAndCharacterInTheDemoHasPictures() throws IOException {
     var type = FigureSetTest.class;
-    try (var figures = type.getResourceAsStream("/demo/figures/figures.json");
-        var game = type.getResourceAsStream("/demo/game.json")) {
+    try (var figures = type.getResourceAsStream("/demo/figures/figures.json")) {
       FigureSet figureSet = FigureSet.load(figures);
-      GameContent content = ContentLoader.load(game);
+      GameContent content = DemoContent.load();
 
       var npcs = content.maps().stream().flatMap(map -> map.npcs().stream()).toList();
       var usualLooks =

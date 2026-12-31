@@ -1,0 +1,25 @@
+.entries {
+    -fx-padding: 14px;
+}
+
+.level-grid {
+    -fx-hgap: 10px;
+    -fx-vgap: 10px;
+}
+
+.problems {
+    -fx-padding: 8px 14px 10px 14px;
+    -fx-border-color: -color-border-default transparent transparent transparent;
+}
+
+.label.danger {
+    -fx-text-fill: -color-danger-fg;
+}
+
+.label.success {
+    -fx-text-fill: -color-success-fg;
+}
+
+.label.warning {
+    -fx-text-fill: -color-warning-fg;
+}

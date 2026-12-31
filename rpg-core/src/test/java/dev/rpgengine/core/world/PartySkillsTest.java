@@ -64,7 +64,7 @@ class PartySkillsTest {
           .toBuilder()
           .levelCap(30)
           .skills(List.of(FIREBALL, NOVA, ULTIMA))
-          .units(
+          .heroes(
               List.of(
                   unit("drainer").skills(List.of(known("fireball", 1), known("nova", 0))).build(),
                   unit("slayer").build(),

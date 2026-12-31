@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class RpgGame extends Game {
 
-  private static final String CONTENT_PATH = "demo/game.json";
+  private static final String CONTENT_PATH = "demo/";
   private static final String TILES_PATH = "demo/tiles/tiles.json";
   private static final String FIGURES_PATH = "demo/figures/figures.json";
 
@@ -37,10 +37,9 @@ public final class RpgGame extends Game {
   public void create() {
     TileSet tileSet;
     FigureSet figureSet;
-    try (InputStream json = Gdx.files.internal(CONTENT_PATH).read();
-        InputStream tilesJson = Gdx.files.internal(TILES_PATH).read();
+    try (InputStream tilesJson = Gdx.files.internal(TILES_PATH).read();
         InputStream figuresJson = Gdx.files.internal(FIGURES_PATH).read()) {
-      content = ContentLoader.load(json);
+      content = ContentLoader.load(name -> Gdx.files.internal(CONTENT_PATH + name).read());
       tileSet = TileSet.load(tilesJson);
       figureSet = FigureSet.load(figuresJson);
     } catch (IOException e) {

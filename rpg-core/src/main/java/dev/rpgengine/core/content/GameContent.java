@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
@@ -36,7 +37,8 @@ public record GameContent(
     List<SkillDefinition> skills,
     String ultimateSkill,
     List<ItemDefinition> items,
-    List<UnitDefinition> units,
+    List<UnitDefinition> heroes,
+    List<UnitDefinition> monsters,
     List<GameMap> maps,
     Map<String, Place> movedMaps) {
 
@@ -65,13 +67,19 @@ public record GameContent(
     statuses = statuses == null ? Collections.emptyList() : List.copyOf(statuses);
     skills = skills == null ? Collections.emptyList() : List.copyOf(skills);
     items = items == null ? Collections.emptyList() : List.copyOf(items);
-    units = units == null ? Collections.emptyList() : List.copyOf(units);
+    heroes = heroes == null ? Collections.emptyList() : List.copyOf(heroes);
+    monsters = monsters == null ? Collections.emptyList() : List.copyOf(monsters);
     maps = maps == null ? Collections.emptyList() : List.copyOf(maps);
     movedMaps = movedMaps == null ? Collections.emptyMap() : Map.copyOf(movedMaps);
   }
 
+  /** Heroes and monsters. */
+  public List<UnitDefinition> units() {
+    return Stream.concat(heroes.stream(), monsters.stream()).toList();
+  }
+
   public UnitDefinition unit(String id) {
-    return find(units, UnitDefinition::id, id);
+    return find(units(), UnitDefinition::id, id);
   }
 
   public GameMap map(String id) {

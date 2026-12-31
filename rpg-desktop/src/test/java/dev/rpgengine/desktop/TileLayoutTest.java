@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.desktop.TileLayout.Piece;
 import dev.rpgengine.desktop.TileSet.Kind;
@@ -24,8 +23,7 @@ class TileLayoutTest {
   @Test
   void everyPlaceOnTheDemoMapsHasAPicture() throws IOException {
     var type = TileLayoutTest.class;
-    try (var tiles = type.getResourceAsStream("/demo/tiles/tiles.json");
-        var game = type.getResourceAsStream("/demo/game.json")) {
+    try (var tiles = type.getResourceAsStream("/demo/tiles/tiles.json")) {
       TileSet tileSet = TileSet.load(tiles);
       var url = type.getResource("/" + tileSet.image());
       assertNotNull(url);
@@ -34,7 +32,7 @@ class TileLayoutTest {
       int count = image.getWidth() / size * (image.getHeight() / size);
       assertEquals(tileSet.columns(), image.getWidth() / size);
 
-      for (GameMap map : ContentLoader.load(game).maps()) {
+      for (GameMap map : DemoContent.load().maps()) {
         TileLayout layout = new TileLayout(tileSet, map);
         for (int y = 0; y < map.height(); y++) {
           for (int x = 0; x < map.width(); x++) {

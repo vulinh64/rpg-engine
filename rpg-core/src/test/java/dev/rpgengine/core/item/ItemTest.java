@@ -105,7 +105,7 @@ class ItemTest {
                                   .chance(List.of(100))
                                   .build()))
                       .build()))
-          .units(
+          .heroes(
               List.of(
                   unit("drainer").canSteal(true).build(),
                   unit("slayer").build(),
