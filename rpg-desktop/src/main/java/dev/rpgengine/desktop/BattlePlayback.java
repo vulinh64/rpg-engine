@@ -31,6 +31,48 @@ final class BattlePlayback {
     private Direction facing;
     private int health;
     private boolean visible;
+    private int pose;
+
+    /** What just hit the unit, or null. */
+    private Impact impact;
+
+    private float impactAge;
+    private Direction pushed;
+
+    boolean isFlashing() {
+      return impact != null && impactAge < FLASH_SECONDS;
+    }
+
+    /** How far the unit is out of its place because of the hit, in tiles. */
+    float recoilX() {
+      return impact == null ? 0 : pushed.getDx() * impact.getRecoil() * fading();
+    }
+
+    float recoilY() {
+      return impact == null ? 0 : pushed.getDy() * impact.getRecoil() * fading();
+    }
+
+    int impactFrame() {
+      return (int) (impactAge / IMPACT_SECONDS * FigureSheets.IMPACT_FRAMES);
+    }
+
+    /** From 1 when the hit lands down to 0. */
+    private float fading() {
+      return 1 - impactAge / IMPACT_SECONDS;
+    }
+
+    private void hit(Impact by, Direction direction) {
+      impact = by;
+      impactAge = 0;
+      pushed = direction;
+    }
+
+    private void age(float delta) {
+      impactAge += delta;
+      if (impactAge >= IMPACT_SECONDS) {
+        impact = null;
+      }
+    }
 
     private void show(Combatant unit) {
       place(unit.getPosition());
@@ -42,6 +84,7 @@ final class BattlePlayback {
     private void place(GridPos pos) {
       x = pos.x();
       y = pos.y();
+      pose = FigureSheets.STANDING;
     }
   }
 
@@ -52,11 +95,16 @@ final class BattlePlayback {
     private final float x;
     private final float y;
     private final Color color;
+    private final boolean large;
     private float age;
   }
 
   private static final float STEP_SECONDS = 0.09f;
   private static final float POPUP_SECONDS = 0.8f;
+  private static final float IMPACT_SECONDS = 0.32f;
+  private static final float FLASH_SECONDS = 0.1f;
+  private static final float SHAKE_PIXELS = 6;
+  private static final float SHAKE_SPEED = 70;
 
   private final Battle battle;
   private final Consumer<BattleEvent> onEvent;
@@ -69,6 +117,12 @@ final class BattlePlayback {
 
   private float elapsed;
   private GridPos walkStart;
+
+  /** The unit whose attack is being shown, or null. */
+  private Figure striker;
+
+  /** How the attack being shown lands, or null. */
+  private Impact impact;
 
   /**
    * @param onEvent told about each event when it starts to show
@@ -101,6 +155,7 @@ final class BattlePlayback {
   }
 
   void update(float delta) {
+    figures.values().forEach(figure -> figure.age(delta));
     popups.forEach(popup -> popup.age += delta);
     popups.removeIf(popup -> popup.age >= POPUP_SECONDS);
     if (!busy()) {
@@ -117,8 +172,25 @@ final class BattlePlayback {
 
   void drawPopups(MapView view) {
     for (Popup popup : popups) {
-      view.tag(popup.text, popup.x, popup.y - popup.age * 0.7f, popup.color);
+      float y = popup.y - popup.age * 0.7f;
+      if (popup.large) {
+        view.largeTag(popup.text, popup.x, y, popup.color);
+      } else {
+        view.tag(popup.text, popup.x, y, popup.color);
+      }
     }
+  }
+
+  /** How far the screen is out of place because of a critical hit, in pixels. */
+  float shake() {
+    for (Figure figure : figures.values()) {
+      if (figure.impact == Impact.CRITICAL) {
+        return SHAKE_PIXELS
+            * figure.fading()
+            * (float) Math.cos(figure.impactAge * SHAKE_SPEED);
+      }
+    }
+    return 0;
   }
 
   /** Shows the next event that takes time, and everything before it at once. */
@@ -138,6 +210,7 @@ final class BattlePlayback {
   }
 
   private void catchUp() {
+    rest();
     battle.getUnits().forEach(unit -> figure(unit).show(unit));
   }
 
@@ -146,25 +219,22 @@ final class BattlePlayback {
     Figure actor = figures.get(event.actor());
     Figure target = figures.get(event.target());
     switch (event.type()) {
-      case MOVED -> walkStart = GridPos.of((int) actor.x, (int) actor.y);
-      // An action ends the unit's turn, so the way it looks now is the way it looked then.
-      case SKILL_USED, HIT -> actor.facing = battle.unit(event.actor()).getFacing();
+      case MOVED -> {
+        rest();
+        walkStart = GridPos.of((int) actor.x, (int) actor.y);
+      }
+      case SKILL_USED -> strike(event, Impact.MAGIC);
+      case HIT -> strike(event, Impact.HIT);
+      case CRITICAL_HIT -> strike(event, Impact.CRITICAL);
       case MISSED -> {
-        actor.facing = battle.unit(event.actor()).getFacing();
+        strike(event, null);
         popup("Miss", target, Color.LIGHT_GRAY);
       }
       case EVADED -> {
-        actor.facing = battle.unit(event.actor()).getFacing();
+        strike(event, null);
         popup("Evade", target, Color.LIGHT_GRAY);
       }
-      case CRITICAL_HIT -> {
-        actor.facing = battle.unit(event.actor()).getFacing();
-        popup("Critical!", target, Color.GOLD);
-      }
-      case DAMAGED -> {
-        actor.health -= event.amount();
-        popup("-" + event.amount(), actor, Color.SCARLET);
-      }
+      case DAMAGED -> damage(actor, event);
       case HEALED -> {
         target.health += event.amount();
         popup("+" + event.amount(), target, Color.LIME);
@@ -173,14 +243,47 @@ final class BattlePlayback {
       case STATUS_APPLIED -> popup(event.detail(), target, Color.ORANGE);
       case STATUS_RESISTED -> popup("Resist", target, Color.LIGHT_GRAY);
       case DEFEATED -> actor.visible = false;
-      case PHASE_STARTED, STATUS_ENDED -> {
-        // The log says enough.
+      // The log says enough.
+      case PHASE_STARTED -> rest();
+      case STATUS_ENDED -> {
+        // Can happen halfway through an attack on several targets, which then goes on.
       }
     }
   }
 
+  private void strike(BattleEvent event, Impact lands) {
+    rest();
+    impact = lands;
+    striker = figures.get(event.actor());
+    striker.pose = FigureSheets.ATTACKING;
+    // An action ends the unit's turn, so the way it looks now is the way it looked then.
+    striker.facing = battle.unit(event.actor()).getFacing();
+  }
+
+  private void rest() {
+    impact = null;
+    if (striker != null) {
+      striker.pose = FigureSheets.STANDING;
+      striker = null;
+    }
+  }
+
+  private void damage(Figure figure, BattleEvent event) {
+    figure.health -= event.amount();
+    // Damage with a detail comes from a status, not from the attack.
+    boolean struck = striker != null && impact != null && event.detail() == null;
+    if (struck) {
+      figure.hit(impact, away(striker, figure));
+    }
+    if (struck && impact == Impact.CRITICAL) {
+      popups.add(new Popup("Critical! -" + event.amount(), figure.x, figure.y, Color.GOLD, true));
+    } else {
+      popup("-" + event.amount(), figure, Color.SCARLET);
+    }
+  }
+
   private void popup(String text, Figure figure, Color color) {
-    popups.add(new Popup(text, figure.x, figure.y, color));
+    popups.add(new Popup(text, figure.x, figure.y, color, false));
   }
 
   private void walk() {
@@ -196,15 +299,22 @@ final class BattlePlayback {
     GridPos to = path.get(step);
     float part = walked - step;
     figure.facing = Direction.towards(from, to);
+    figure.pose = step % FigureSheets.WALK_FRAMES;
     figure.x = from.x() + (to.x() - from.x()) * part;
     figure.y = from.y() + (to.y() - from.y()) * part;
+  }
+
+  /** The direction in which one unit pushes another. */
+  private static Direction away(Figure from, Figure to) {
+    return Direction.towards(
+        GridPos.of((int) from.x, (int) from.y), GridPos.of((int) to.x, (int) to.y));
   }
 
   private static float seconds(BattleEvent event) {
     return switch (event.type()) {
       case MOVED -> event.path().size() * STEP_SECONDS;
-      case HIT, STATUS_ENDED -> 0;
-      case CRITICAL_HIT, DEFEATED, PHASE_STARTED -> 0.25f;
+      case HIT, CRITICAL_HIT, STATUS_ENDED -> 0;
+      case DEFEATED, PHASE_STARTED -> 0.25f;
       case SKILL_USED, DRAINED, STATUS_APPLIED, STATUS_RESISTED -> 0.35f;
       case MISSED, EVADED, DAMAGED, HEALED -> 0.45f;
     };

@@ -42,6 +42,17 @@ Escape leaves an arena battle. Holding Enter speeds up the animations in any bat
 - `DRAINING` heroes refill their resource by draining enemies with skills, `SLAYING` heroes from kills.
 - All balance formulas are in `Stats`; everything else is data.
 
+## Terrain
+
+`demo/tiles/tiles.json` says how each map character is drawn, per theme. The kinds of tile are explained in
+`TileSet`. A map needs a theme there, with a style for every character it uses. Where the pictures come
+from, and their licences, is in [ASSETS.md](ASSETS.md).
+
+## Figures
+
+`demo/figures/figures.json` gives every unit and character on a map its picture, by id. The layout of a
+sheet is explained in `FigureSet`.
+
 ## Balance
 
 An encounter's level is the party level it is made for. `DemoContentTest` lets the computer play every

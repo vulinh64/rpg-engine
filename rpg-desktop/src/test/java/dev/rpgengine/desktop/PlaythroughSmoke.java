@@ -50,7 +50,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static List<String> arenaBattle() {
     return List.of(
           "F2", "wait*2", "expect:ArenaScreen", "Right", "wait*1", "Right", "wait*1",
-          "Down", "wait*1", "Right", "wait*1", "shot:7-arena",
+          "Right", "wait*1", "Down", "wait*1", "Right", "wait*1", "shot:7-arena",
           "Enter", "wait*3", "expect:BattleScreen", "shot:8-arena-battle",
           // Walk somewhere, change our mind twice, take the move back and leave.
           "Enter", "wait*2", "Left", "wait*1", "Down", "wait*1", "Enter", "wait*40",

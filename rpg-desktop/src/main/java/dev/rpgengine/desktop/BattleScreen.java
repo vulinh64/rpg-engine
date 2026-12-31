@@ -22,6 +22,7 @@ import dev.rpgengine.core.world.Rewards;
 import dev.rpgengine.core.world.World;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,11 @@ final class BattleScreen extends ScreenAdapter {
   private static final Color MOVE_TILE = new Color(0x1e8cffb0);
   private static final Color RANGE_TILE = new Color(0xd4704f80);
   private static final Color AREA_TILE = new Color(0xf0d060a0);
+  private static final Color HERO = new Color(0x3fd46aff);
+  private static final Color DONE = new Color(0x80808cff);
+
+  /** How far an attacker leans towards its target, in tiles. */
+  private static final float LUNGE = 0.25f;
 
   private final RpgGame game;
   private final World world;
@@ -55,7 +61,7 @@ final class BattleScreen extends ScreenAdapter {
   private final Canvas canvas;
   private final GameMap map;
   private final MapView view;
-  private final List<EnemyGroup> groups;
+  private final EnemyGroup enemies;
   private final Battle battle;
   private final BattlePlayback playback;
   private final BattleAi ai;
@@ -75,15 +81,15 @@ final class BattleScreen extends ScreenAdapter {
   /**
    * @param arena whether this is a test battle, which changes nothing in the game being played
    */
-  BattleScreen(RpgGame game, World world, List<EnemyGroup> groups, boolean arena) {
+  BattleScreen(RpgGame game, World world, EnemyGroup enemies, boolean arena) {
     this.game = game;
     this.world = world;
     this.arena = arena;
     this.canvas = game.getCanvas();
     this.map = world.map();
-    this.view = new MapView(canvas, map, PANEL_HEIGHT);
-    this.groups = groups;
-    this.battle = world.startBattle(groups);
+    this.view = new MapView(game, map, PANEL_HEIGHT);
+    this.enemies = enemies;
+    this.battle = world.startBattle(enemies);
     this.playback = new BattlePlayback(battle, this::report);
     this.skills = world.getContent().skillsById();
     this.ai = new BattleAi(skills, map, Dice.random());
@@ -133,7 +139,7 @@ final class BattleScreen extends ScreenAdapter {
   private void finish() {
     mode = Mode.OVER;
     if (battle.outcome() == Outcome.WON) {
-      rewards = world.finishBattle(battle, groups);
+      rewards = world.finishBattle(battle, enemies);
     }
   }
 
@@ -371,9 +377,20 @@ final class BattleScreen extends ScreenAdapter {
       drawHighlights();
     }
     for (Npc npc : world.npcs()) {
-      view.figure(npc.pos().x(), npc.pos().y(), Direction.DOWN, MapView.VILLAGER);
+      view.figure(
+          npc.id(),
+          npc.pos().x(),
+          npc.pos().y(),
+          Direction.DOWN,
+          FigureSheets.STANDING,
+          Color.WHITE);
     }
-    battle.getUnits().forEach(this::drawUnit);
+    // From back to front, since large figures reach over the tiles above them.
+    battle.getUnits().stream()
+        .filter(unit -> playback.figure(unit).isVisible())
+        .sorted(Comparator.comparingDouble(unit -> playback.figure(unit).getY()))
+        .forEach(this::drawUnit);
+    battle.getUnits().stream().map(playback::figure).forEach(this::drawImpact);
     playback.drawPopups(view);
     if (mode == Mode.AIM && !playback.busy()) {
       drawForecasts();
@@ -399,6 +416,7 @@ final class BattleScreen extends ScreenAdapter {
     } else {
       view.lookAt(cursor.x(), cursor.y());
     }
+    view.shake(playback.shake());
   }
 
   private void drawHighlights() {
@@ -420,15 +438,32 @@ final class BattleScreen extends ScreenAdapter {
 
   private void drawUnit(Combatant unit) {
     BattlePlayback.Figure figure = playback.figure(unit);
-    if (!figure.isVisible()) {
-      return;
-    }
-    Color color = MapView.colorOf(unit.getTeam(), unit.getDefinition().resourceSource());
     boolean waiting =
         unit.getTeam() == battle.getActiveTeam() && !unit.canAct() && !playback.isActing(unit);
-    Color shade = waiting ? color.cpy().lerp(Color.GRAY, 0.6f) : color;
-    view.figure(figure.getX(), figure.getY(), figure.getFacing(), shade);
-    view.healthBar(figure.getX(), figure.getY(), figure.getHealth(), unit.getMaxHealth());
+    boolean striking = figure.getPose() == FigureSheets.ATTACKING;
+    Direction facing = figure.getFacing();
+    float lunge = striking ? LUNGE : 0;
+    float x = figure.getX() + facing.getDx() * lunge + figure.recoilX();
+    float y = figure.getY() + facing.getDy() * lunge + figure.recoilY();
+    Color team = unit.getTeam() == Team.HEROES ? HERO : Color.SCARLET;
+    view.figure(
+        unit.getDefinition().id(),
+        x,
+        y,
+        facing,
+        figure.getPose(),
+        waiting && !striking ? DONE : Color.WHITE);
+    if (figure.isFlashing()) {
+      view.flash(unit.getDefinition().id(), x, y, facing, figure.getPose());
+    }
+    view.facing(figure.getX(), figure.getY(), facing, team);
+    view.healthBar(figure.getX(), figure.getY(), figure.getHealth(), unit.getMaxHealth(), team);
+  }
+
+  private void drawImpact(BattlePlayback.Figure figure) {
+    if (figure.getImpact() != null) {
+      view.impact(figure.getImpact(), figure.impactFrame(), figure.getX(), figure.getY());
+    }
   }
 
   /** What the aimed action would do, above everyone it would hit. */

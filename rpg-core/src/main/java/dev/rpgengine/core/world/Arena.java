@@ -48,7 +48,7 @@ public record Arena(World world, EnemyGroup enemies) {
   }
 
   public Battle startBattle() {
-    return world.startBattle(List.of(enemies));
+    return world.startBattle(enemies);
   }
 
   /** A tile as far from the enemies as {@link #DISTANCE} allows. */

@@ -1,0 +1,87 @@
+package dev.rpgengine.desktop;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.rpgengine.core.content.ContentLoader;
+import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.desktop.TileLayout.Piece;
+import dev.rpgengine.desktop.TileSet.Kind;
+import dev.rpgengine.desktop.TileSet.Style;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+
+class TileLayoutTest {
+
+  /** Numbers equal to their place in the list, which makes results easy to read. */
+  private static final List<Integer> NUMBERED = IntStream.range(0, 13).boxed().toList();
+
+  @Test
+  void everyPlaceOnTheDemoMapsHasAPicture() throws IOException {
+    var type = TileLayoutTest.class;
+    try (var tiles = type.getResourceAsStream("/demo/tiles/tiles.json");
+        var game = type.getResourceAsStream("/demo/game.json")) {
+      TileSet tileSet = TileSet.load(tiles);
+      var url = type.getResource("/" + tileSet.image());
+      assertNotNull(url);
+      var image = ImageIO.read(url);
+      int size = tileSet.tileSize();
+      int count = image.getWidth() / size * (image.getHeight() / size);
+      assertEquals(tileSet.columns(), image.getWidth() / size);
+
+      for (GameMap map : ContentLoader.load(game).maps()) {
+        TileLayout layout = new TileLayout(tileSet, map);
+        for (int y = 0; y < map.height(); y++) {
+          for (int x = 0; x < map.width(); x++) {
+            assertTrue(layout.at(x, y).stream().allMatch(piece -> piece.tile() < count));
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  void aNarrowPathGetsBothItsEdges() {
+    assertEquals(List.of(3, 5, 3, 5), drawn(Kind.BLEND, 1, 1, ".x.", ".x.", ".x."));
+  }
+
+  @Test
+  void aBendGetsAnInnerCorner() {
+    // Quarters in order: top left, top right, bottom left, bottom right.
+    assertEquals(List.of(3, 10, 6, 7), drawn(Kind.BLEND, 1, 1, ".x.", ".xx", "..."));
+  }
+
+  @Test
+  void aHouseHasARoofADoorAndAWindow() {
+    String[] house = {"......", ".xxxx.", ".xxxx.", ".xxxx.", "......"};
+
+    assertEquals(List.of(0), drawn(Kind.HOUSE, 1, 1, house));
+    assertEquals(List.of(5), drawn(Kind.HOUSE, 4, 2, house));
+    assertEquals(List.of(6), drawn(Kind.HOUSE, 1, 3, house));
+    assertEquals(List.of(9), drawn(Kind.HOUSE, 2, 3, house));
+    assertEquals(List.of(10), drawn(Kind.HOUSE, 3, 3, house));
+    assertEquals(List.of(8), drawn(Kind.HOUSE, 4, 3, house));
+  }
+
+  @Test
+  void aWallShowsItsFrontAboveOpenGround() {
+    assertEquals(List.of(0), drawn(Kind.WALL, 0, 0, "x", "x", "."));
+    assertEquals(List.of(1), drawn(Kind.WALL, 0, 1, "x", "x", "."));
+  }
+
+  private static List<Integer> drawn(Kind kind, int x, int y, String... rows) {
+    TileSet tileSet =
+        TileSet.builder()
+            .maps(Map.of("m", "t"))
+            .themes(
+                Map.of("t", Map.of("x", Style.builder().kind(kind).tiles(NUMBERED).build())))
+            .build();
+    GameMap map = GameMap.builder().id("m").rows(List.of(rows)).build();
+    return new TileLayout(tileSet, map).at(x, y).stream().map(Piece::tile).toList();
+  }
+}

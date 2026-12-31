@@ -77,15 +77,15 @@
   ],
   "maps": [
     {
-      "id": "village", "name": "Village", "solid": "#~T",
+      "id": "village", "name": "Village", "solid": "#R~T",
       "rows": [
         "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
         "T....####.......TT.........T",
         "T....####........T....~~...T",
         "T....####........T...~~~~..T",
         "T......,..............~~...T",
-        "T......,.....###...........T",
-        "T......,.....###....TT.....T",
+        "T......,.....RRR...........T",
+        "T......,.....RRR....TT.....T",
         "T......,......,.....TT.....T",
         "T......,,,,,,,,,,,,,,,,....T",
         "T.............,.......,....T",
@@ -146,7 +146,7 @@
         "####################"
       ],
       "npcs": [
-        {"id": "boat", "name": "Boat", "pos": {"x": 1, "y": 3}, "pages": [
+        {"id": "boat", "name": "Ferryman", "pos": {"x": 1, "y": 3}, "pages": [
           {"commands": [
             {"do": "choice", "text": "Go back to the village?", "options": [
               {"text": "Yes", "then": [{"do": "warp", "map": "village", "pos": {"x": 22, "y": 5}}]},
@@ -156,8 +156,8 @@
         ]}
       ],
       "enemies": [
-        {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 4, "level": 2, "units": ["spider", "spider"]},
-        {"id": "ritual", "pos": {"x": 16, "y": 4}, "aggroRadius": 4, "level": 2, "units": ["shaman", "beast"]},
+        {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 3, "level": 2, "units": ["spider", "spider", "beast", "beast"]},
+        {"id": "ritual", "pos": {"x": 17, "y": 5}, "aggroRadius": 2, "level": 2, "units": ["shaman", "shaman", "beast", "spider"]},
         {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"]}
       ]
     }

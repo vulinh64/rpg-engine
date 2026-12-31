@@ -1,0 +1,21 @@
+// How each map character is drawn. Tiles are numbered from 0, left to right and top to bottom.
+{
+  "image": "demo/tiles/terrain.png",
+  "columns": 12,
+  "tileSize": 16,
+  "maps": {"village": "town", "cave": "cave"},
+  "themes": {
+    "town": {
+      ".": {"kind": "PLAIN", "tiles": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2]},
+      ",": {"kind": "BLEND", "tiles": [12, 13, 14, 24, 25, 26, 36, 37, 38, 39, 40, 41, 42]},
+      "~": {"kind": "BLEND", "tiles": [132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144]},
+      "T": {"kind": "PLAIN", "ground": 0, "tiles": [5, 28]},
+      "#": {"kind": "HOUSE", "ground": 0, "tiles": [48, 49, 50, 60, 61, 62, 72, 73, 75, 86, 84]},
+      "R": {"kind": "HOUSE", "ground": 0, "tiles": [52, 53, 54, 64, 65, 66, 76, 77, 79, 90, 88]}
+    },
+    "cave": {
+      "_": {"kind": "PLAIN", "tiles": [146, 146, 146, 147]},
+      "#": {"kind": "WALL", "tiles": [149, 148]}
+    }
+  }
+}

@@ -14,6 +14,8 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.Encounter;
+import dev.rpgengine.core.world.EnemyGroup;
+import dev.rpgengine.core.world.GameMap;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -45,12 +47,26 @@ class DemoContentTest {
   @Test
   void everyEncounterHasATarget() {
     assertEquals(
-        List.of("beasts", "nest", "boss"),
+        List.of("beasts", "nest", "ritual", "boss"),
         Encounter.all(content).stream().map(Encounter::id).toList());
   }
 
+  @Test
+  void oneFightNeverLeadsStraightIntoTheNext() {
+    for (GameMap map : content.maps()) {
+      for (EnemyGroup one : map.enemies()) {
+        for (EnemyGroup other : map.enemies()) {
+          assertTrue(
+              one.equals(other)
+                  || one.pos().distanceTo(other.pos()) > one.aggroRadius() + other.aggroRadius(),
+              one.id() + " is too close to " + other.id());
+        }
+      }
+    }
+  }
+
   @ParameterizedTest
-  @CsvSource({"beasts,83,97", "nest,83,97", "boss,50,70"})
+  @CsvSource({"beasts,83,97", "nest,83,97", "ritual,83,97", "boss,50,70"})
   void encountersAreAsHardAsIntended(String id, int leastWon, int mostWon) {
     Encounter encounter =
         Encounter.all(content).stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow();

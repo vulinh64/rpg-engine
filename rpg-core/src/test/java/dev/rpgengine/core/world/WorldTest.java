@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.battle.Battle;
+import dev.rpgengine.core.battle.Combatant;
 import dev.rpgengine.core.battle.Team;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
@@ -25,17 +26,6 @@ class WorldTest {
     assertFalse(world.step(Direction.RIGHT));
 
     assertEquals(npc, world.facedNpc().orElseThrow());
-  }
-
-  @Test
-  void encountersListJoinedGroupsOnce() {
-    var content =
-        content(OPEN, List.of(), List.of(group("a", 1, 2), group("b", 3, 2), group("c", 7, 2)));
-
-    List<Encounter> encounters = Encounter.all(content);
-
-    assertEquals(List.of("a", "c"), encounters.stream().map(Encounter::id).toList());
-    assertEquals(List.of("foe", "foe"), encounters.getFirst().units());
   }
 
   @Test
@@ -62,14 +52,29 @@ class WorldTest {
   }
 
   @Test
-  void nearbyGroupsJoinButDistantOnesStayAway() {
+  void onlyTheNearestGroupFights() {
     World world =
         World.newGame(
-            content(OPEN, List.of(), List.of(group("a", 3, 3), group("b", 5, 3), group("c", 7, 3))),
+            content(OPEN, List.of(), List.of(group("a", 4, 5), group("b", 3, 5))),
             UNLUCKY);
 
+    EnemyGroup attacker = world.attacker().orElseThrow();
+    Battle battle = world.startBattle(attacker);
+
+    assertEquals("b", attacker.id());
     assertEquals(
-        List.of("a", "b"), world.attackers().stream().map(EnemyGroup::id).toList());
+        List.of("b#1"), battle.living(Team.ENEMIES).stream().map(Combatant::getId).toList());
+  }
+
+  @Test
+  void aGroupThatStaysOutBlocksNoTile() {
+    World world =
+        World.newGame(
+            content(OPEN, List.of(), List.of(group("a", 3, 5), group("b", 2, 1))), UNLUCKY);
+    Battle battle = world.startBattle(group("a", 3, 5));
+
+    assertTrue(
+        battle.reachable(battle.living(Team.HEROES).getFirst()).contains(GridPos.of(2, 0)));
   }
 
   @Test
@@ -79,15 +84,15 @@ class WorldTest {
             content(List.of("..#.", "..#.", "..#."), List.of(), List.of(group("a", 3, 5))),
             UNLUCKY);
 
-    assertTrue(world.attackers().isEmpty());
+    assertTrue(world.attacker().isEmpty());
   }
 
   @Test
   void aWonBattleRemovesTheGroupAndLevelsTheParty() {
     World world =
         World.newGame(content(OPEN, List.of(), List.of(group("a", 3, 3))), UNLUCKY);
-    List<EnemyGroup> attackers = world.attackers();
-    Battle battle = world.startBattle(attackers);
+    EnemyGroup attacker = world.attacker().orElseThrow();
+    Battle battle = world.startBattle(attacker);
     var hero = battle.living(Team.HEROES).getFirst();
     var foe = battle.living(Team.ENEMIES).getFirst();
 
@@ -103,7 +108,7 @@ class WorldTest {
         battle.endPhase();
       }
     }
-    Rewards rewards = world.finishBattle(battle, attackers);
+    Rewards rewards = world.finishBattle(battle, attacker);
 
     assertEquals(20, rewards.experience());
     assertEquals(List.of("drainer", "slayer"), rewards.levelUps());

@@ -12,7 +12,6 @@ import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -21,22 +20,34 @@ import lombok.RequiredArgsConstructor;
 public final class RpgGame extends Game {
 
   private static final String CONTENT_PATH = "demo/game.json";
+  private static final String TILES_PATH = "demo/tiles/tiles.json";
+  private static final String FIGURES_PATH = "demo/figures/figures.json";
 
   private final SaveFile saveFile;
   @Getter private Canvas canvas;
+  @Getter private TileSheet tiles;
+  @Getter private FigureSheets figures;
   @Getter private World world;
   private GameContent content;
   private ArenaScreen arena;
 
   @Override
   public void create() {
-    try (InputStream json = Gdx.files.internal(CONTENT_PATH).read()) {
+    TileSet tileSet;
+    FigureSet figureSet;
+    try (InputStream json = Gdx.files.internal(CONTENT_PATH).read();
+        InputStream tilesJson = Gdx.files.internal(TILES_PATH).read();
+        InputStream figuresJson = Gdx.files.internal(FIGURES_PATH).read()) {
       content = ContentLoader.load(json);
+      tileSet = TileSet.load(tilesJson);
+      figureSet = FigureSet.load(figuresJson);
     } catch (IOException e) {
-      throw new UncheckedIOException("Can't read " + CONTENT_PATH, e);
+      throw new UncheckedIOException("Can't read the game data", e);
     }
     Gdx.graphics.setTitle(content.title());
     canvas = new Canvas();
+    tiles = new TileSheet(tileSet);
+    figures = new FigureSheets(figureSet);
     newGame();
   }
 
@@ -52,6 +63,12 @@ public final class RpgGame extends Game {
     if (canvas != null) {
       canvas.dispose();
     }
+    if (tiles != null) {
+      tiles.dispose();
+    }
+    if (figures != null) {
+      figures.dispose();
+    }
   }
 
   void newGame() {
@@ -63,13 +80,13 @@ public final class RpgGame extends Game {
     setScreen(new WorldScreen(this, ""));
   }
 
-  void fight(List<EnemyGroup> groups) {
-    setScreen(new BattleScreen(this, world, groups, false));
+  void fight(EnemyGroup enemies) {
+    setScreen(new BattleScreen(this, world, enemies, false));
   }
 
   /** A battle that leaves the current game alone. */
   void fight(Arena battle) {
-    setScreen(new BattleScreen(this, battle.world(), List.of(battle.enemies()), true));
+    setScreen(new BattleScreen(this, battle.world(), battle.enemies(), true));
   }
 
   void openArena() {

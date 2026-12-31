@@ -14,8 +14,10 @@ import dev.rpgengine.core.save.SaveException;
 import dev.rpgengine.core.save.SaveGame;
 import dev.rpgengine.core.script.ScriptRunner;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import lombok.Getter;
@@ -102,28 +104,26 @@ public final class World {
   }
 
   /**
-   * Groups attacking the party where it stands: the first one that can walk up to it within its
-   * radius, and every group standing close enough to that one to join. Walls keep enemies away.
+   * The group attacking the party where it stands: the nearest one that can walk up to it within its
+   * radius. Walls keep enemies away.
    */
-  public List<EnemyGroup> attackers() {
-    for (EnemyGroup group : enemies()) {
-      if (reaches(group)) {
-        return group.joinedBy(enemies());
-      }
-    }
-    return List.of();
+  public Optional<EnemyGroup> attacker() {
+    return enemies().stream()
+        .flatMap(group -> stepsToParty(group).map(steps -> Map.entry(group, steps)).stream())
+        .filter(entry -> entry.getValue() < entry.getKey().aggroRadius())
+        .min(Map.Entry.comparingByValue(Comparator.naturalOrder()))
+        .map(Map.Entry::getKey);
   }
 
-  /** Sets up a battle on the current map, with both sides spread around where they stand. */
-  public Battle startBattle(List<EnemyGroup> groups) {
+  /**
+   * Sets up a battle on the current map, with both sides spread around where they stand. Other
+   * groups stay out of it and out of the way.
+   */
+  public Battle startBattle(EnemyGroup group) {
     Set<GridPos> taken = new HashSet<>();
     npcs().forEach(npc -> taken.add(npc.pos()));
-    enemies().stream()
-        .filter(group -> !groups.contains(group))
-        .forEach(group -> taken.add(group.pos()));
     Set<GridPos> blocked = Set.copyOf(taken);
 
-    GridPos enemyCenter = groups.getFirst().pos();
     List<Combatant> units = new ArrayList<>();
     for (PartyMember member : state.getParty()) {
       GridPos pos = place(state.getPosition(), taken);
@@ -134,36 +134,34 @@ public final class World {
               .team(Team.HEROES)
               .stats(member.stats())
               .position(pos)
-              .facing(Direction.towards(pos, enemyCenter))
+              .facing(Direction.towards(pos, group.pos()))
               .health(member.getHealth())
               .resource(member.getResource())
               .build());
     }
-    for (EnemyGroup group : groups) {
-      for (int i = 0; i < group.units().size(); i++) {
-        UnitDefinition definition = content.unit(group.units().get(i));
-        GridPos pos = place(group.pos(), taken);
-        units.add(
-            Combatant.builder()
-                .id(group.id() + "#" + (i + 1))
-                .definition(definition)
-                .team(Team.ENEMIES)
-                .stats(definition.growth().at(group.level(), content.levelCap()))
-                .position(pos)
-                .facing(Direction.towards(pos, state.getPosition()))
-                .build());
-      }
+    for (int i = 0; i < group.units().size(); i++) {
+      UnitDefinition definition = content.unit(group.units().get(i));
+      GridPos pos = place(group.pos(), taken);
+      units.add(
+          Combatant.builder()
+              .id(group.id() + "#" + (i + 1))
+              .definition(definition)
+              .team(Team.ENEMIES)
+              .stats(definition.growth().at(group.level(), content.levelCap()))
+              .position(pos)
+              .facing(Direction.towards(pos, state.getPosition()))
+              .build());
     }
     return new Battle(
         pos -> map().walkable(pos) && !blocked.contains(pos), units, content.statusesById(), dice);
   }
 
   /** Applies a won battle: heroes keep their condition, everyone gains the full experience. */
-  public Rewards finishBattle(Battle battle, List<EnemyGroup> groups) {
+  public Rewards finishBattle(Battle battle, EnemyGroup group) {
     if (battle.outcome() != Outcome.WON) {
       throw new IllegalStateException("Only a won battle brings rewards");
     }
-    groups.forEach(group -> state.setSwitch(defeatedKey(group), true));
+    state.setSwitch(defeatedKey(group), true);
     int experience =
         battle.getUnits().stream()
             .filter(unit -> unit.getTeam() == Team.ENEMIES)
@@ -186,11 +184,11 @@ public final class World {
         && enemies().stream().noneMatch(group -> group.pos().equals(pos));
   }
 
-  private boolean reaches(EnemyGroup group) {
+  /** How far the group has to walk to stand next to the party, if it can. */
+  private Optional<Integer> stepsToParty(EnemyGroup group) {
     return Pathfinder.path(
             group.pos(), pos -> pos.distanceTo(state.getPosition()) <= 1, this::free)
-        .filter(path -> path.size() < group.aggroRadius())
-        .isPresent();
+        .map(List::size);
   }
 
   /** The free tile nearest to the center, which is then marked as taken. */

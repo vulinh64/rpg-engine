@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -21,6 +22,7 @@ final class Canvas implements Disposable {
   static final int LINE = 18;
 
   private static final int PADDING = 10;
+  private static final float LARGE = 1.5f;
   private static final Color PANEL = new Color(0x14141ee6);
   private static final Color BORDER = new Color(0x8c8ca0ff);
   private static final Color SELECTED = new Color(0x4a3f78ff);
@@ -76,6 +78,15 @@ final class Canvas implements Disposable {
     font.draw(batch, text, x, y);
   }
 
+  void image(TextureRegion image, float x, float y, float width, float height) {
+    image(image, x, y, width, height, Color.WHITE);
+  }
+
+  void image(TextureRegion image, float x, float y, float width, float height, Color tint) {
+    batch.setColor(tint);
+    batch.draw(image, x, y, width, height);
+  }
+
   void centered(String text, float centerX, float y, Color color) {
     layout.setText(font, text);
     text(text, centerX - layout.width / 2, y, color);
@@ -86,6 +97,15 @@ final class Canvas implements Disposable {
     layout.setText(font, text);
     box(centerX - layout.width / 2 - 3, y - 3, layout.width + 6, LINE, PANEL);
     centered(text, centerX, y, color);
+  }
+
+  /** A tag in large letters. */
+  void largeTag(String text, float centerX, float y, Color color) {
+    font.getData().setScale(LARGE);
+    layout.setText(font, text);
+    box(centerX - layout.width / 2 - 5, y - 4, layout.width + 10, LINE * LARGE, PANEL);
+    centered(text, centerX, y, color);
+    font.getData().setScale(1);
   }
 
   /** A full-width text box at the bottom of the screen. */

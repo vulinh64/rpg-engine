@@ -12,7 +12,7 @@ import dev.rpgengine.core.world.GameState;
 import dev.rpgengine.core.world.Npc;
 import dev.rpgengine.core.world.PartyMember;
 import dev.rpgengine.core.world.World;
-import java.util.List;
+import java.util.Optional;
 
 /** Walking around and talking. */
 final class WorldScreen extends ScreenAdapter {
@@ -31,6 +31,10 @@ final class WorldScreen extends ScreenAdapter {
   private float walked = STEP_SECONDS;
 
   private ScriptRunner script;
+
+  /** Who the running script belongs to. */
+  private Npc speaker;
+
   private Command.Prompt prompt;
   private int option;
 
@@ -47,7 +51,7 @@ final class WorldScreen extends ScreenAdapter {
     this.notice = notice;
     this.world = game.getWorld();
     this.canvas = game.getCanvas();
-    this.view = new MapView(canvas, world.map(), 0);
+    this.view = new MapView(game, world.map(), 0);
     this.from = world.getState().getPosition();
   }
 
@@ -72,9 +76,9 @@ final class WorldScreen extends ScreenAdapter {
   }
 
   private void updateWalking() {
-    List<EnemyGroup> attackers = world.attackers();
-    if (!attackers.isEmpty()) {
-      game.fight(attackers);
+    Optional<EnemyGroup> attacker = world.attacker();
+    if (attacker.isPresent()) {
+      game.fight(attacker.get());
       return;
     }
     if (Keys.arena()) {
@@ -95,6 +99,7 @@ final class WorldScreen extends ScreenAdapter {
           .facedNpc()
           .ifPresent(
               npc -> {
+                speaker = npc;
                 script = world.talkTo(npc).orElse(null);
                 advance();
               });
@@ -132,7 +137,7 @@ final class WorldScreen extends ScreenAdapter {
         case null -> script = null;
         case Command.Warp warp -> {
           world.warp(warp.map(), warp.pos());
-          view = new MapView(canvas, world.map(), 0);
+          view = new MapView(game, world.map(), 0);
           from = world.getState().getPosition();
         }
         case Command.Prompt shown -> prompt = shown;
@@ -150,14 +155,27 @@ final class WorldScreen extends ScreenAdapter {
     view.lookAt(x, y);
     view.tiles();
     for (Npc npc : world.npcs()) {
-      view.figure(npc.pos().x(), npc.pos().y(), Direction.DOWN, MapView.VILLAGER);
-      view.label(npc.name(), npc.pos().x(), npc.pos().y(), Color.WHITE);
+      view.figure(
+          npc.id(),
+          npc.pos().x(),
+          npc.pos().y(),
+          facing(npc),
+          FigureSheets.STANDING,
+          Color.WHITE);
+      view.tag(npc.name(), npc.pos().x(), npc.pos().y(), Color.WHITE);
     }
     for (EnemyGroup group : world.enemies()) {
-      view.figure(group.pos().x(), group.pos().y(), Direction.DOWN, MapView.ENEMY);
-      view.label("x" + group.units().size(), group.pos().x(), group.pos().y(), Color.SALMON);
+      view.figure(
+          group.units().getFirst(),
+          group.pos().x(),
+          group.pos().y(),
+          Direction.DOWN,
+          FigureSheets.STANDING,
+          Color.WHITE);
+      view.tag("x" + group.units().size(), group.pos().x(), group.pos().y(), Color.SALMON);
     }
-    view.figure(x, y, state.getFacing(), MapView.DRAINER);
+    String leader = state.getParty().getFirst().getDefinition().id();
+    view.figure(leader, x, y, state.getFacing(), walkFrame(progress), Color.WHITE);
     drawStatus(state);
     if (noticeLeft > 0 && !notice.isEmpty()) {
       canvas.panel(240, 6, 160, 30);
@@ -191,5 +209,21 @@ final class WorldScreen extends ScreenAdapter {
       canvas.bar(92, y, 70, member.getResource(), member.stats().maxResource(), Color.SKY);
       y += 11;
     }
+  }
+
+  /** Characters turn to the party for as long as they talk with it. */
+  private Direction facing(Npc npc) {
+    boolean talking = script != null && npc.equals(speaker);
+    return talking
+        ? Direction.towards(npc.pos(), world.getState().getPosition())
+        : Direction.DOWN;
+  }
+
+  /** One stride per tile, with the other leg on every second tile. */
+  private int walkFrame(float progress) {
+    if (progress >= 0.7f) {
+      return FigureSheets.STANDING;
+    }
+    return (from.x() + from.y()) % 2 == 0 ? 1 : 3;
   }
 }

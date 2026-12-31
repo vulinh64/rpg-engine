@@ -1,0 +1,20 @@
+// What the units and the characters on the maps look like, by their id in game.json.
+{
+  "folder": "demo/figures/",
+  "shadow": "shadow.png",
+  "impacts": {"HIT": "hit.png", "CRITICAL": "critical.png", "MAGIC": "magic.png"},
+  "looks": {
+    "drainer-caster": {"image": "sorcerer.png"},
+    "drainer-fighter": {"image": "brawler.png"},
+    "slayer-fighter": {"image": "knight.png"},
+    "slayer-caster": {"image": "healer.png"},
+    "beast": {"image": "beast.png"},
+    "spider": {"image": "spider.png"},
+    "shaman": {"image": "shaman.png"},
+    "colossus": {"image": "colossus.png", "zoom": 3},
+    "farmer": {"image": "farmer.png"},
+    "guard": {"image": "guard.png"},
+    "ferryman": {"image": "ferryman.png"},
+    "boat": {"image": "ferryman.png"}
+  }
+}
