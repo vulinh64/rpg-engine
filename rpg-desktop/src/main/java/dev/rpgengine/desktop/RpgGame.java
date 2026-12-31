@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.save.SaveFile;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.World;
 import java.io.IOException;
@@ -12,12 +13,15 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.List;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** Owns the game data and switches between exploring and fighting. */
+@RequiredArgsConstructor
 public final class RpgGame extends Game {
 
   private static final String CONTENT_PATH = "demo/game.json";
 
+  private final SaveFile saveFile;
   @Getter private Canvas canvas;
   @Getter private World world;
   private GameContent content;
@@ -54,10 +58,50 @@ public final class RpgGame extends Game {
   }
 
   void explore() {
-    setScreen(new WorldScreen(this));
+    setScreen(new WorldScreen(this, ""));
   }
 
   void fight(List<EnemyGroup> groups) {
     setScreen(new BattleScreen(this, groups));
+  }
+
+  boolean hasSave() {
+    return saveFile.exists();
+  }
+
+  /** Saves the game and returns what to tell the player. */
+  String save() {
+    try {
+      saveFile.write(world.save());
+      return "Game saved";
+    } catch (IOException e) {
+      Gdx.app.error("save", "Can't save", e);
+      return "Saving failed";
+    }
+  }
+
+  /** Continues the saved game. If that fails, the current game goes on. */
+  void load() {
+    String notice = "No saved game";
+    if (hasSave()) {
+      try {
+        world = World.restore(content, saveFile.read(), Dice.random());
+        notice = "Game loaded";
+      } catch (IOException e) {
+        Gdx.app.error("save", "Can't load", e);
+        notice = "Loading failed";
+      }
+    }
+    setScreen(new WorldScreen(this, notice));
+  }
+
+  /** After a defeat: back to the last save, or a new game without a usable one. */
+  void retry() {
+    world = World.newGame(content, Dice.random());
+    if (hasSave()) {
+      load();
+    } else {
+      explore();
+    }
   }
 }

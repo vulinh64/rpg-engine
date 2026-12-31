@@ -10,6 +10,8 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.UnitDefinition;
+import dev.rpgengine.core.save.SaveException;
+import dev.rpgengine.core.save.SaveGame;
 import dev.rpgengine.core.script.ScriptRunner;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -38,12 +40,22 @@ public final class World {
     return new World(content, new GameState(party, start.map(), start.pos()), dice);
   }
 
+  /** Continues a saved game, or refuses a save that doesn't fit the game data. */
+  public static World restore(GameContent content, SaveGame save, Dice dice) throws SaveException {
+    return new World(content, Snapshot.restore(content, save), dice);
+  }
+
   static String deadKey(Npc npc) {
     return "dead:" + npc.id();
   }
 
   static String drainedKey(Npc npc) {
     return "drained:" + npc.id();
+  }
+
+  /** The game as it is now. Conversations and battles in progress are not part of it. */
+  public SaveGame save() {
+    return Snapshot.of(state);
   }
 
   public GameMap map() {

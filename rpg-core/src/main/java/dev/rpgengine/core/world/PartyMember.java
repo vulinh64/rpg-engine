@@ -3,6 +3,7 @@ package dev.rpgengine.core.world;
 import dev.rpgengine.core.rules.ExperienceCurve;
 import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.UnitDefinition;
+import dev.rpgengine.core.save.SaveGame;
 import lombok.Getter;
 
 /** A hero between battles. */
@@ -22,6 +23,13 @@ public final class PartyMember {
     this.levelCap = levelCap;
     this.health = stats().maxHealth();
     this.resource = stats().maxResource();
+  }
+
+  /** A hero from a save. Health and resource are limited to what the hero can have now. */
+  PartyMember(UnitDefinition definition, SaveGame.Member saved, int levelCap) {
+    this(definition, saved.level(), levelCap);
+    this.experience = saved.experience();
+    recover(saved.health(), saved.resource());
   }
 
   public Stats stats() {

@@ -26,6 +26,8 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
 ## Controls
 
 Arrows or WASD to move, Enter or Space to confirm, Escape to cancel, Tab to end your battle turn.
+While walking, F5 saves and F9 loads. There is one save, in `~/.local/share/rpg-engine/save.json`
+(or under `$XDG_DATA_HOME`). After a defeat the game goes back to it.
 
 ## Rules
 

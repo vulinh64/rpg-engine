@@ -21,6 +21,7 @@ final class WorldScreen extends ScreenAdapter {
   private static final float STEP_SECONDS = 0.14f;
   private static final float DRAIN_SECONDS = 0.08f;
   private static final int STATUS_WIDTH = 170;
+  private static final float NOTICE_SECONDS = 2;
 
   private final RpgGame game;
   private final World world;
@@ -38,8 +39,17 @@ final class WorldScreen extends ScreenAdapter {
   private Feeding feeding;
   private float drainTime;
 
-  WorldScreen(RpgGame game) {
+  /** A short message to the player, and how much longer it stays. */
+  private String notice;
+
+  private float noticeLeft = NOTICE_SECONDS;
+
+  /**
+   * @param notice shown for a moment; empty for none
+   */
+  WorldScreen(RpgGame game, String notice) {
     this.game = game;
+    this.notice = notice;
     this.world = game.getWorld();
     this.canvas = game.getCanvas();
     this.view = new MapView(canvas, world.map(), 0);
@@ -56,6 +66,7 @@ final class WorldScreen extends ScreenAdapter {
   }
 
   private void update(float delta) {
+    noticeLeft -= delta;
     if (feeding != null) {
       updateFeeding(delta);
     } else if (prompt != null) {
@@ -71,6 +82,15 @@ final class WorldScreen extends ScreenAdapter {
     List<EnemyGroup> attackers = world.attackers();
     if (!attackers.isEmpty()) {
       game.fight(attackers);
+      return;
+    }
+    if (Keys.save()) {
+      notice = game.save();
+      noticeLeft = NOTICE_SECONDS;
+      return;
+    }
+    if (Keys.load()) {
+      game.load();
       return;
     }
     if (Keys.confirm()) {
@@ -162,6 +182,10 @@ final class WorldScreen extends ScreenAdapter {
     }
     view.figure(x, y, state.getFacing(), MapView.FEEDER);
     drawStatus(state);
+    if (noticeLeft > 0 && !notice.isEmpty()) {
+      canvas.panel(240, 6, 160, 30);
+      canvas.centered(notice, 320, 14, Color.GOLD);
+    }
     if (feeding != null) {
       drawFeeding();
     } else if (prompt instanceof Command.Say say) {

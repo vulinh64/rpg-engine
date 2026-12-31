@@ -2,6 +2,7 @@ package dev.rpgengine.core.world;
 
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -54,5 +55,13 @@ public final class GameState {
 
   public void addVariable(String name, int amount) {
     variables.merge(name, amount, Integer::sum);
+  }
+
+  Set<String> switches() {
+    return Collections.unmodifiableSet(switches);
+  }
+
+  Map<String, Integer> variables() {
+    return Collections.unmodifiableMap(variables);
   }
 }

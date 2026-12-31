@@ -9,7 +9,7 @@ import java.util.function.IntPredicate;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** The controls: arrows or WASD, Enter/Space to confirm, Escape/Backspace to cancel. */
+/** The controls: arrows or WASD, Enter/Space to confirm, Escape/Backspace to cancel, F5/F9. */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Keys {
 
@@ -35,6 +35,14 @@ final class Keys {
 
   static Optional<Direction> directionHeld() {
     return direction(Gdx.input::isKeyPressed);
+  }
+
+  static boolean save() {
+    return pressed(Input.Keys.F5);
+  }
+
+  static boolean load() {
+    return pressed(Input.Keys.F9);
   }
 
   /** Moves a menu selection with up and down, wrapping around at the ends. */

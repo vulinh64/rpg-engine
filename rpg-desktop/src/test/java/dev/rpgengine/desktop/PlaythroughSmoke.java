@@ -8,9 +8,11 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import dev.rpgengine.core.save.SaveFile;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -29,14 +31,16 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Enter", "wait*2", "Down", "wait*2", "shot:3-choice",
           "Enter", "wait*2", "Enter*60", "shot:4-feeding",
           "Escape", "wait*2", "Enter", "wait*5",
+          // Loading brings the party back from the step it takes after saving.
+          "F5", "wait*2", "shot:5-saved", "Down*2", "wait*12", "F9", "wait*2", "shot:6-loaded",
           // Around the farmer, along the road and down to the beasts.
-          "Down*2", "wait*12", "Right*105", "wait*12", "Down*40", "wait*12", "shot:5-battle",
-          "Enter", "wait*2", "shot:6-move",
-          "Enter", "wait*2", "shot:7-menu",
-          "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8-aim",
-          "Enter", "wait*5", "Tab", "wait*200", "shot:9-enemies-moved");
+          "Down*2", "wait*12", "Right*105", "wait*12", "Down*40", "wait*12", "shot:7-battle",
+          "Enter", "wait*2", "shot:8-move",
+          "Enter", "wait*2", "shot:9-menu",
+          "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:10-aim",
+          "Enter", "wait*5", "Tab", "wait*200", "shot:11-enemies-moved");
 
-  private final RpgGame game = new RpgGame();
+  private final RpgGame game;
   private final String folder;
   private int step;
   private int framesLeft;
@@ -45,6 +49,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
 
   private PlaythroughSmoke(String folder) {
     this.folder = folder;
+    this.game = new RpgGame(new SaveFile(Path.of(folder, "save.json")));
   }
 
   public static void main(String[] args) {

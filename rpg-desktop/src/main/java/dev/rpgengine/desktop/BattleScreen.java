@@ -112,7 +112,7 @@ final class BattleScreen extends ScreenAdapter {
     if (battle.outcome() == Outcome.WON) {
       game.explore();
     } else {
-      game.newGame();
+      game.retry();
     }
   }
 
@@ -431,7 +431,8 @@ final class BattleScreen extends ScreenAdapter {
     canvas.panel(170, 170, 300, 100);
     if (rewards == null) {
       canvas.centered("Defeat", 320, 185, Color.SCARLET);
-      canvas.centered("Enter starts a new game", 320, 235, Color.LIGHT_GRAY);
+      String next = game.hasSave() ? "Enter loads your last save" : "Enter starts a new game";
+      canvas.centered(next, 320, 235, Color.LIGHT_GRAY);
       return;
     }
     canvas.centered("Victory", 320, 185, Color.GOLD);
