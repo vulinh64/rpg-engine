@@ -197,6 +197,20 @@ final class ContentValidator {
           require(give.count() > 0, where + ": gives no " + give.item());
         }
         case Command.Pay pay -> require(pay.amount() > 0, where + ": a payment must be positive");
+        case Command.Inn inn -> {
+          require(
+              inn.text() != null && inn.stay() != null && inn.leave() != null,
+              where + ": an inn needs a text and both answers");
+          require(
+              inn.base() >= 0
+                  && inn.perLevel() >= 0
+                  && inn.perHealth() >= 0
+                  && inn.perResource() >= 0
+                  && inn.ailment() >= 0,
+              where + ": an inn has a negative price");
+          checkScript(where, map, inn.then());
+          checkScript(where, map, inn.otherwise());
+        }
         case Command.Teach teach -> {
           known(where, "skill", skills, Collections.singleton(teach.skill()));
           if (teach.hero() != null) {

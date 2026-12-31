@@ -18,6 +18,7 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.Give.class, name = "give"),
   @JsonSubTypes.Type(value = Command.Pay.class, name = "pay"),
   @JsonSubTypes.Type(value = Command.Heal.class, name = "heal"),
+  @JsonSubTypes.Type(value = Command.Inn.class, name = "inn"),
   @JsonSubTypes.Type(value = Command.Teach.class, name = "teach"),
   @JsonSubTypes.Type(value = Command.Shop.class, name = "shop"),
   @JsonSubTypes.Type(value = Command.Colosseum.class, name = "colosseum"),
@@ -87,6 +88,39 @@ public sealed interface Command {
 
   /** Restores the health and resource of the whole party. */
   record Heal() implements Command {}
+
+  /**
+   * Offers the party a night that restores everyone, for a price that depends on their condition.
+   *
+   * @param text the offer, with {@code {price}} where the price goes
+   * @param stay the answer that takes the offer
+   * @param leave the answer that doesn't
+   * @param base what a night costs at least
+   * @param perLevel added for each level of the highest hero
+   * @param perHealth added for each point of health the party is missing
+   * @param perResource added for each point of resource the party is missing
+   * @param ailment added once if anyone has a status that isn't a buff
+   * @param then what happens after the night
+   * @param otherwise what happens if the party can't pay
+   */
+  @Builder
+  record Inn(
+      String text,
+      String stay,
+      String leave,
+      int base,
+      int perLevel,
+      int perHealth,
+      int perResource,
+      int ailment,
+      List<Command> then,
+      List<Command> otherwise)
+      implements Command {
+    public Inn {
+      then = then == null ? Collections.emptyList() : List.copyOf(then);
+      otherwise = otherwise == null ? Collections.emptyList() : List.copyOf(otherwise);
+    }
+  }
 
   /**
    * Teaches a skill for free, also one that skill points can't buy.

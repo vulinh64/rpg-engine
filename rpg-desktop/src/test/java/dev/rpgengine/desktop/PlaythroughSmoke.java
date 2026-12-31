@@ -117,7 +117,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Up*2", "wait*12", "Right*85", "wait*12", "at:21,7", "shot:6h-inn-front",
         "Up*25", "wait*12", "map:inn", "at:4,7", "Up*12", "wait*12", "Right*12", "wait*12",
         "Up*2", "wait*3", "at:6,5", "money:60", "Enter", "wait*2", "shot:6i-innkeeper",
-        "Enter", "wait*2", "money:40", "shot:6j-rested", "Enter", "wait*2", "Enter", "wait*2",
+        "Enter", "wait*2", "money:10", "shot:6j-rested", "Enter", "wait*2", "Enter", "wait*2",
         "Down*2", "wait*12", "at:6,6", "F9", "wait*2", "map:town", "at:12,8", "money:60");
   }
 

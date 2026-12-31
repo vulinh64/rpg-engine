@@ -171,8 +171,16 @@ public final class PartyMember {
 
   /** Restores all health and resource. */
   public void rest() {
+    if (isAiling()) {
+      keepEffect(0);
+    }
     health = stats().maxHealth();
     resource = stats().maxResource();
+  }
+
+  /** Whether the hero has brought a status out of a battle that isn't a buff. */
+  public boolean isAiling() {
+    return effect != null && !effect.buff();
   }
 
   /** What regeneration does for the hero after a while of walking. */

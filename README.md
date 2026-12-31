@@ -220,7 +220,9 @@ and it happens even if the target itself isn't hit.
   "pos": {"x": 7, "y": 3}}`. The party picks up to `mostUnits` opponents of at most its own level and fights them at
   `pos` on the same map. The ticket includes a full rest. A victory brings `extraPercent` more experience and money, but
   no items, and nothing can be stolen. After a defeat the game goes on; only the ticket is lost.
-- An inn is a script: an `if` with `"when": {"moneyAtLeast": 20}`, then `pay` and `heal`.
+- `inn` offers a night that restores everyone. The price is `base`, plus `perLevel` for each level of the highest hero,
+  `perHealth` and `perResource` for each point the party is missing, and `ailment` once if anyone has a lasting status
+  that isn't a buff. `{price}` in its `text` shows the sum; `then` and `otherwise` say what follows.
 
 ## Terrain
 

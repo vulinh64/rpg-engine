@@ -138,19 +138,15 @@
       "npcs": [
         {"id": "innkeeper", "name": "Innkeeper", "pos": {"x": 6, "y": 3}, "pages": [
           {"commands": [
-            {"do": "choice", "text": "Welcome! A night for the whole party is 20 Coins. Will you stay?", "options": [
-              {"text": "Stay the night", "then": [
-                {"do": "if", "when": {"moneyAtLeast": 20}, "then": [
-                  {"do": "pay", "amount": 20},
-                  {"do": "heal"},
-                  {"do": "say", "text": "Everyone sleeps soundly. The whole party is fully rested."},
-                  {"do": "say", "speaker": "Innkeeper", "text": "Good morning! Take care out there."}
-                ], "otherwise": [
-                  {"do": "say", "speaker": "Innkeeper", "text": "I'm afraid that isn't enough. Come back when you have 20 Coins."}
-                ]}
-              ]},
-              {"text": "Not now"}
-            ]}
+            {"do": "inn", "text": "Welcome! For the whole party, as you look now, a night is {price} Coins. Will you stay?",
+              "stay": "Stay the night", "leave": "Not now",
+              "base": 20, "perLevel": 30, "perHealth": 1, "perResource": 1, "ailment": 500,
+              "then": [
+                {"do": "say", "text": "Everyone sleeps soundly. The whole party is fully rested."},
+                {"do": "say", "speaker": "Innkeeper", "text": "Good morning! Take care out there."}
+              ], "otherwise": [
+                {"do": "say", "speaker": "Innkeeper", "text": "I'm afraid that isn't enough. Come back when you have more Coins."}
+              ]}
           ]}
         ]}
       ]

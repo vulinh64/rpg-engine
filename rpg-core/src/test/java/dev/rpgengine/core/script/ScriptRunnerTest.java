@@ -71,6 +71,52 @@ class ScriptRunnerTest {
     assertEquals(10, guests.getMoney());
   }
 
+  /** 1000, 30 for each of the 2 levels, 1 for each of 65 health and 2 for each of 5 resource. */
+  @Test
+  void anInnAsksMoreOfAWornOutParty() {
+    PartyMember hero = member("hero", 2);
+    PartyMember other = member("other");
+    hero.recover(hero.stats().maxHealth() - 1, hero.stats().maxResource() - 5);
+    other.recover(0, other.stats().maxResource());
+    GameState guests = new GameState(List.of(hero, other), "m", GridPos.of(0, 0));
+    guests.addMoney(1134);
+    List<Command> inn =
+        List.of(
+            Command.Inn.builder()
+                .text("{price} a night")
+                .stay("Stay")
+                .leave("Leave")
+                .base(1000)
+                .perLevel(30)
+                .perHealth(1)
+                .perResource(2)
+                .ailment(500)
+                .then(List.of(say("Good morning")))
+                .otherwise(List.of(say("Too expensive")))
+                .build());
+
+    ScriptRunner poor = new ScriptRunner(inn, guests);
+    assertEquals("1,135 a night", offer(poor));
+    poor.choose(0);
+    assertEquals(Optional.of(say("Too expensive")), poor.next());
+    assertEquals(1, other.getHealth());
+
+    guests.addMoney(1);
+    ScriptRunner undecided = new ScriptRunner(inn, guests);
+    offer(undecided);
+    undecided.choose(1);
+    assertTrue(undecided.next().isEmpty());
+    assertEquals(1135, guests.getMoney());
+
+    ScriptRunner guest = new ScriptRunner(inn, guests);
+    offer(guest);
+    guest.choose(0);
+    assertEquals(Optional.of(say("Good morning")), guest.next());
+    assertEquals(0, guests.getMoney());
+    assertEquals(other.stats().maxHealth(), other.getHealth());
+    assertEquals("1,060 a night", offer(new ScriptRunner(inn, guests)));
+  }
+
   private static Command.Option option(String text, int amount) {
     return Command.Option.builder()
         .text(text)
@@ -79,10 +125,18 @@ class ScriptRunnerTest {
   }
 
   private static PartyMember member(String id) {
-    return new PartyMember(Fixtures.unit(id).build(), 1, Map.of(), 10, SkillPoints.DEFAULT);
+    return member(id, 1);
+  }
+
+  private static PartyMember member(String id, int level) {
+    return new PartyMember(Fixtures.unit(id).build(), level, Map.of(), 10, SkillPoints.DEFAULT);
   }
 
   private static Command.Say say(String text) {
     return Command.Say.builder().text(text).build();
+  }
+
+  private static String offer(ScriptRunner runner) {
+    return ((Command.Choice) runner.next().orElseThrow()).text();
   }
 }
