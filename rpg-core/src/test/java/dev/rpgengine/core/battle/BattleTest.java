@@ -1,0 +1,192 @@
+package dev.rpgengine.core.battle;
+
+import static dev.rpgengine.core.Fixtures.LUCKY;
+import static dev.rpgengine.core.Fixtures.UNLUCKY;
+import static dev.rpgengine.core.Fixtures.fighter;
+import static dev.rpgengine.core.Fixtures.unit;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.rpgengine.core.battle.BattleEvent.Type;
+import dev.rpgengine.core.grid.Direction;
+import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.grid.Terrain;
+import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.ResourceSource;
+import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillTarget;
+import dev.rpgengine.core.rules.StatusDefinition;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class BattleTest {
+
+  private static final Terrain OPEN =
+      pos -> pos.x() >= 0 && pos.y() >= 0 && pos.x() < 10 && pos.y() < 10;
+  private static final StatusDefinition POISON =
+      StatusDefinition.builder().id("poison").name("Poison").turns(2).healthPercentPerTurn(-10).build();
+  private static final StatusDefinition STUN =
+      StatusDefinition.builder().id("stun").name("Stun").turns(1).preventsAction(true).build();
+  private static final SkillDefinition BITE =
+      SkillDefinition.builder()
+          .id("bite")
+          .name("Bite")
+          .target(SkillTarget.ENEMY)
+          .cost(5)
+          .range(1)
+          .damage(Map.of("blood", 20))
+          .drainPercent(50)
+          .build();
+
+  @ParameterizedTest
+  @CsvSource({
+    "5,4,FRONT", "4,4,FRONT", "6,3,FRONT", "4,5,SIDE", "7,6,SIDE", "5,6,BACK", "6,6,BACK", "4,7,BACK"
+  })
+  void angleDependsOnWhereTheTargetLooks(int x, int y, AttackAngle expected) {
+    assertEquals(expected, AttackAngle.of(GridPos.of(x, y), GridPos.of(5, 5), Direction.UP));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"RIGHT,HIT", "UP,MISSED", "LEFT,MISSED"})
+  void onlyAttacksFromBehindIgnoreABadHitRoll(Direction targetFacing, Type expected) {
+    assertEquals(expected, attackFromTheLeft(targetFacing, UNLUCKY));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"RIGHT,HIT", "UP,HIT", "LEFT,EVADED"})
+  void onlyFrontalAttacksCanBeEvaded(Direction targetFacing, Type expected) {
+    assertEquals(expected, attackFromTheLeft(targetFacing, LUCKY));
+  }
+
+  @Test
+  void damageIsAttackMinusDefence() {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").armor(3).build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
+
+    battle(UNLUCKY, hero, foe).attack(hero, foe);
+
+    // Attack 5*3 + 10 against defence 5 + 5/2 + 3.
+    assertEquals(65 - 15, foe.getHealth());
+  }
+
+  @Test
+  void aUnitMovesOnceAndActsOnce() {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 0, 0, Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 4, 0, Direction.RIGHT);
+    Battle battle = battle(LUCKY, hero, foe);
+
+    battle.move(hero, GridPos.of(3, 0));
+    assertEquals(Direction.RIGHT, hero.getFacing());
+    assertEquals(1, battle.reachable(hero).size());
+
+    battle.attack(hero, foe);
+    assertTrue(battle.phaseComplete());
+    assertThrows(IllegalStateException.class, () -> battle.attack(hero, foe));
+  }
+
+  @Test
+  void opponentsBlockTheWayButAlliesDoNot() {
+    Terrain corridor = pos -> pos.y() == 0 && pos.x() >= 0 && pos.x() < 10;
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 0, 0, Direction.RIGHT);
+    Combatant ally = fighter(unit("ally").build(), Team.HEROES, 1, 0, Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 3, 0, Direction.LEFT);
+    Battle battle = new Battle(corridor, List.of(hero, ally, foe), Map.of(), UNLUCKY);
+
+    assertEquals(Set.of(GridPos.of(0, 0), GridPos.of(2, 0)), battle.reachable(hero));
+  }
+
+  @Test
+  void drainingFillsTheCasterOnlyFromDrainableTargets() {
+    assertEquals(40 - 5 + 10, resourceAfterBiting(true));
+    assertEquals(40 - 5, resourceAfterBiting(false));
+  }
+
+  @Test
+  void aKillFeedsEverySlayer() {
+    Combatant feeder = weakened("feeder", ResourceSource.FEEDING, 1);
+    Combatant slayer = weakened("slayer", ResourceSource.SLAYING, 5);
+    Combatant foe =
+        Combatant.builder()
+            .id("foe")
+            .definition(unit("foe").build())
+            .team(Team.ENEMIES)
+            .stats(unit("foe").build().growth().at(1, 10))
+            .position(GridPos.of(2, 1))
+            .facing(Direction.RIGHT)
+            .health(1)
+            .build();
+    Battle battle = battle(UNLUCKY, feeder, slayer, foe);
+
+    battle.attack(feeder, foe);
+
+    assertEquals(Outcome.WON, battle.outcome());
+    assertEquals(40, feeder.getResource());
+    assertEquals(47, slayer.getResource());
+  }
+
+  @Test
+  void damageOverTimeHurtsOncePerTurnItLasts() {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 5, 5, Direction.RIGHT);
+    Battle battle = battle(UNLUCKY, hero, foe);
+    foe.putStatus(POISON, POISON.turns());
+
+    for (int i = 0; i < 8; i++) {
+      battle.endPhase();
+    }
+
+    assertEquals(65 - 2 * 6, foe.getHealth());
+    assertTrue(foe.statuses().isEmpty());
+  }
+
+  @Test
+  void aOneTurnStunCostsExactlyOnePhase() {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 5, 5, Direction.RIGHT);
+    Battle battle = battle(UNLUCKY, hero, foe);
+    foe.putStatus(STUN, STUN.turns());
+
+    battle.endPhase();
+    assertFalse(foe.canAct());
+    battle.endPhase();
+    battle.endPhase();
+    assertTrue(foe.canAct());
+  }
+
+  private static Type attackFromTheLeft(Direction targetFacing, Dice dice) {
+    Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.UP);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 2, 1, targetFacing);
+    return battle(dice, hero, foe).attack(hero, foe).getFirst().type();
+  }
+
+  private static int resourceAfterBiting(boolean drainable) {
+    Combatant hero = weakened("hero", ResourceSource.FEEDING, 1);
+    Combatant foe =
+        fighter(unit("foe").drainable(drainable).build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
+    battle(UNLUCKY, hero, foe).cast(hero, BITE, foe.getPosition());
+    return hero.getResource();
+  }
+
+  private static Combatant weakened(String id, ResourceSource source, int y) {
+    var definition = unit(id).resourceSource(source).skills(List.of("bite")).build();
+    return Combatant.builder()
+        .id(id)
+        .definition(definition)
+        .team(Team.HEROES)
+        .stats(definition.growth().at(1, 10))
+        .position(GridPos.of(1, y))
+        .facing(Direction.RIGHT)
+        .resource(40)
+        .build();
+  }
+
+  private static Battle battle(Dice dice, Combatant... units) {
+    return new Battle(OPEN, List.of(units), Map.of("poison", POISON, "stun", STUN), dice);
+  }
+}

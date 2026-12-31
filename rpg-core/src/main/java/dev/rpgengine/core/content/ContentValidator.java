@@ -1,0 +1,168 @@
+package dev.rpgengine.core.content;
+
+import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.rules.Growth;
+import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.rules.UnitDefinition;
+import dev.rpgengine.core.script.Command;
+import dev.rpgengine.core.world.EnemyGroup;
+import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.core.world.Npc;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/** Finds broken references and impossible positions, so they fail at startup and not mid-game. */
+final class ContentValidator {
+
+  private final GameContent content;
+  private final Set<String> statuses;
+  private final Set<String> skills;
+  private final Set<String> units;
+  private final Map<String, GameMap> maps;
+  private final List<String> problems = new ArrayList<>();
+
+  private ContentValidator(GameContent content) {
+    this.content = content;
+    this.statuses = ids("status", content.statuses(), StatusDefinition::id);
+    this.skills = ids("skill", content.skills(), SkillDefinition::id);
+    this.units = ids("unit", content.units(), UnitDefinition::id);
+    ids("map", content.maps(), GameMap::id);
+    this.maps =
+        content.maps().stream()
+            .collect(Collectors.toMap(GameMap::id, map -> map, (first, _) -> first));
+  }
+
+  static List<String> problems(GameContent content) {
+    ContentValidator validator = new ContentValidator(content);
+    validator.checkStart();
+    validator.checkRules();
+    validator.checkMaps();
+    return List.copyOf(validator.problems);
+  }
+
+  private void checkStart() {
+    require(content.levelCap() >= 1, "levelCap must be at least 1");
+    require(content.experience() != null, "experience is missing");
+    if (content.experience() != null) {
+      require(
+          content.experience().base() > 0 && content.experience().step() >= 0,
+          "experience needs a positive base and no negative step");
+    }
+    GameContent.Start start = content.start();
+    if (start == null) {
+      problems.add("start is missing");
+      return;
+    }
+    checkPosition("start", start.map(), start.pos());
+    require(!start.party().isEmpty(), "start: the party is empty");
+    require(
+        new HashSet<>(start.party()).size() == start.party().size(),
+        "start: a hero is in the party twice");
+    known("start", "unit", units, start.party());
+  }
+
+  private void checkRules() {
+    for (SkillDefinition skill : content.skills()) {
+      require(skill.target() != null, "skill " + skill.id() + ": target is missing");
+      known("skill " + skill.id(), "status", statuses, skill.statuses().keySet());
+    }
+    for (UnitDefinition unit : content.units()) {
+      String where = "unit " + unit.id();
+      require(complete(unit.growth()), where + ": growth needs all four stats");
+      known(where, "skill", skills, unit.skills());
+      known(where, "status", statuses, unit.statusResistances().keySet());
+    }
+  }
+
+  private void checkMaps() {
+    Set<String> entityIds = new HashSet<>();
+    for (GameMap map : content.maps()) {
+      String where = "map " + map.id();
+      require(map.width() > 0, where + ": has no tiles");
+      require(
+          map.rows().stream().allMatch(row -> row.length() == map.width()),
+          where + ": rows differ in length");
+      for (Npc npc : map.npcs()) {
+        require(entityIds.add("npc " + npc.id()), "npc id used twice: " + npc.id());
+        checkPosition("npc " + npc.id(), map.id(), npc.pos());
+        npc.pages().forEach(page -> checkScript("npc " + npc.id(), page.commands()));
+      }
+      for (EnemyGroup group : map.enemies()) {
+        String groupName = "enemy group " + group.id();
+        require(entityIds.add(groupName), "enemy group id used twice: " + group.id());
+        checkPosition(groupName, map.id(), group.pos());
+        require(!group.units().isEmpty(), groupName + ": has no units");
+        known(groupName, "unit", units, group.units());
+      }
+    }
+  }
+
+  private void checkScript(String where, List<Command> commands) {
+    for (Command command : commands) {
+      switch (command) {
+        case Command.Warp warp -> checkPosition(where + " warp", warp.map(), warp.pos());
+        case Command.Choice choice -> {
+          require(!choice.options().isEmpty(), where + ": a choice has no options");
+          choice.options().forEach(option -> checkScript(where, option.then()));
+        }
+        case Command.Branch branch -> {
+          require(branch.when() != null, where + ": an if has no condition");
+          checkScript(where, branch.then());
+          checkScript(where, branch.otherwise());
+        }
+        case Command.Say _, Command.Feed _, Command.SetSwitch _, Command.AddVariable _ -> {
+          // Nothing to look up.
+        }
+      }
+    }
+  }
+
+  private void checkPosition(String where, String mapId, GridPos pos) {
+    GameMap map = mapId == null ? null : maps.get(mapId);
+    if (map == null) {
+      problems.add(where + ": unknown map " + mapId);
+    } else {
+      require(pos != null && map.contains(pos) && walkable(map, pos), where + ": blocked at " + pos);
+    }
+  }
+
+  private void known(String where, String kind, Set<String> ids, Collection<String> used) {
+    used.stream()
+        .filter(id -> !ids.contains(id))
+        .forEach(id -> problems.add(where + ": unknown " + kind + " " + id));
+  }
+
+  private void require(boolean valid, String problem) {
+    if (!valid) {
+      problems.add(problem);
+    }
+  }
+
+  private <T> Set<String> ids(String kind, List<T> items, Function<T, String> idOf) {
+    Set<String> seen = new HashSet<>();
+    for (T item : items) {
+      require(seen.add(idOf.apply(item)), kind + " id used twice: " + idOf.apply(item));
+    }
+    return seen;
+  }
+
+  private static boolean complete(Growth growth) {
+    return growth != null
+        && Stream.of(growth.strength(), growth.spirit(), growth.vitality(), growth.speed())
+            .noneMatch(Objects::isNull);
+  }
+
+  /** Rows of different length are reported separately and must not break this check. */
+  private static boolean walkable(GameMap map, GridPos pos) {
+    return pos.x() < map.rows().get(pos.y()).length() && map.walkable(pos);
+  }
+}

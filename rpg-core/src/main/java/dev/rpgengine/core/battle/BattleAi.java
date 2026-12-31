@@ -1,0 +1,178 @@
+package dev.rpgengine.core.battle;
+
+import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.grid.Pathfinder;
+import dev.rpgengine.core.grid.Terrain;
+import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillTarget;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Plays one computer-controlled unit at a time: heal a badly hurt ally, otherwise go for the most
+ * threatening opponent, with a skill or from behind when possible.
+ */
+@RequiredArgsConstructor
+public final class BattleAi {
+
+  private static final int SKILL_CHANCE = 50;
+  private static final int HEAL_BELOW_PERCENT = 40;
+  private static final int BASE_THREAT = 10;
+  private static final int DISTANCE_STEP = 3;
+
+  private final Map<String, SkillDefinition> skills;
+  private final Terrain terrain;
+  private final Dice dice;
+
+  public List<BattleEvent> takeTurn(Battle battle, Combatant unit) {
+    if (!unit.canAct()) {
+      return List.of();
+    }
+    List<BattleEvent> events = new ArrayList<>();
+    if (!tryHeal(battle, unit, events) && !tryAttackAny(battle, unit, events)) {
+      approach(battle, unit, events);
+    }
+    if (battle.outcome() == Outcome.ONGOING && unit.canAct()) {
+      battle.finish(unit);
+    }
+    return List.copyOf(events);
+  }
+
+  private boolean tryHeal(Battle battle, Combatant unit, List<BattleEvent> events) {
+    Optional<Combatant> hurt =
+        battle.living(unit.getTeam()).stream()
+            .filter(ally -> healthPercent(ally) < HEAL_BELOW_PERCENT)
+            .min(Comparator.comparingInt(BattleAi::healthPercent));
+    Optional<SkillDefinition> heal =
+        usable(battle, unit).stream()
+            .filter(skill -> skill.heal() > 0 && skill.target() == SkillTarget.ALLY)
+            .max(Comparator.comparingInt(SkillDefinition::heal));
+    if (hurt.isEmpty() || heal.isEmpty()) {
+      return false;
+    }
+    return castFromReach(battle, unit, heal.get(), hurt.get(), events);
+  }
+
+  /** Attacks the most threatening opponent within reach. */
+  private boolean tryAttackAny(Battle battle, Combatant unit, List<BattleEvent> events) {
+    for (Combatant target : targetsByThreat(battle, unit)) {
+      if (tryAttack(battle, unit, target, events)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private boolean tryAttack(
+      Battle battle, Combatant unit, Combatant target, List<BattleEvent> events) {
+    if (dice.chance(SKILL_CHANCE)) {
+      for (SkillDefinition skill : usable(battle, unit)) {
+        if (skill.target() == SkillTarget.ENEMY
+            && castFromReach(battle, unit, skill, target, events)) {
+          return true;
+        }
+      }
+    }
+    Optional<GridPos> spot =
+        battle.reachable(unit).stream()
+            .filter(pos -> battle.inAttackRange(unit, pos, target))
+            .max(
+                Comparator.<GridPos>comparingInt(
+                        pos ->
+                            AttackAngle.of(pos, target.getPosition(), target.getFacing()).ordinal())
+                    .thenComparing(nearestTo(unit)));
+    spot.ifPresent(
+        pos -> {
+          moveTo(battle, unit, pos, events);
+          events.addAll(battle.attack(unit, target));
+        });
+    return spot.isPresent();
+  }
+
+  /** Walks as far as possible along the shortest way to any opponent. */
+  private void approach(Battle battle, Combatant unit, List<BattleEvent> events) {
+    if (!unit.canMove()) {
+      return;
+    }
+    Set<GridPos> reachable = battle.reachable(unit);
+    Predicate<GridPos> open =
+        pos -> terrain.walkable(pos) && (battle.unitAt(pos).isEmpty() || reachable.contains(pos));
+    for (Combatant target : targetsByThreat(battle, unit)) {
+      Optional<GridPos> step =
+          Pathfinder.path(
+                  unit.getPosition(), pos -> pos.distanceTo(target.getPosition()) == 1, open)
+              .flatMap(path -> path.stream().filter(reachable::contains).reduce((_, last) -> last));
+      if (step.isPresent()) {
+        moveTo(battle, unit, step.get(), events);
+        return;
+      }
+    }
+  }
+
+  private Collection<SkillDefinition> usable(Battle battle, Combatant unit) {
+    return unit.getDefinition().skills().stream()
+        .map(skills::get)
+        .filter(skill -> battle.canUse(unit, skill))
+        .toList();
+  }
+
+  private static boolean castFromReach(
+      Battle battle,
+      Combatant unit,
+      SkillDefinition skill,
+      Combatant target,
+      List<BattleEvent> events) {
+    // A unit healing itself can stay where it is; its own tile moves with it.
+    if (target == unit) {
+      events.addAll(battle.cast(unit, skill, unit.getPosition()));
+      return true;
+    }
+    Optional<GridPos> spot =
+        battle.reachable(unit).stream()
+            .filter(pos -> pos.distanceTo(target.getPosition()) <= skill.range())
+            .max(nearestTo(unit));
+    spot.ifPresent(
+        pos -> {
+          moveTo(battle, unit, pos, events);
+          events.addAll(battle.cast(unit, skill, target.getPosition()));
+        });
+    return spot.isPresent();
+  }
+
+  private static void moveTo(
+      Battle battle, Combatant unit, GridPos pos, List<BattleEvent> events) {
+    if (!pos.equals(unit.getPosition())) {
+      events.addAll(battle.move(unit, pos));
+    }
+  }
+
+  private static List<Combatant> targetsByThreat(Battle battle, Combatant unit) {
+    return battle.living(unit.getTeam().opponent()).stream()
+        .sorted(Comparator.comparingInt((Combatant target) -> threat(unit, target)).reversed())
+        .toList();
+  }
+
+  private static int threat(Combatant unit, Combatant target) {
+    int distance = unit.getPosition().distanceTo(target.getPosition());
+    return (BASE_THREAT + unit.threatFrom(target.getId())) / (distance / DISTANCE_STEP + 1);
+  }
+
+  private static int healthPercent(Combatant unit) {
+    return unit.getHealth() * 100 / unit.getMaxHealth();
+  }
+
+  /** Highest for the closest tile; the coordinates only make ties predictable. */
+  private static Comparator<GridPos> nearestTo(Combatant unit) {
+    return Comparator.<GridPos>comparingInt(pos -> -pos.distanceTo(unit.getPosition()))
+        .thenComparingInt(GridPos::x)
+        .thenComparingInt(GridPos::y);
+  }
+}

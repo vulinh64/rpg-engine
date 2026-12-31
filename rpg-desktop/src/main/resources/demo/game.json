@@ -1,0 +1,165 @@
+// Placeholder content that shows what the engine can do. The real world and story go here later.
+{
+  "title": "RPG Engine Demo",
+  "levelCap": 30,
+  "experience": {"base": 20, "step": 20},
+  "start": {
+    "map": "village", "pos": {"x": 10, "y": 8}, "level": 1,
+    "party": ["feeder-caster", "feeder-fighter", "slayer-fighter", "slayer-caster"]
+  },
+  "statuses": [
+    {"id": "burning", "name": "Burning", "turns": 3, "healthPercentPerTurn": -6},
+    {"id": "stunned", "name": "Stunned", "turns": 1, "endsOnHitPercent": 50, "preventsAction": true},
+    {"id": "blinded", "name": "Blinded", "turns": 3, "accuracyModifier": -40},
+    {"id": "rooted", "name": "Rooted", "turns": 2, "preventsMove": true},
+    {"id": "mending", "name": "Mending", "turns": 4, "healthPercentPerTurn": 8}
+  ],
+  "skills": [
+    {"id": "firebolt", "name": "Firebolt", "target": "ENEMY", "cost": 6, "range": 4,
+      "damage": {"fire": 16}, "statuses": {"burning": 30}},
+    {"id": "cinderstorm", "name": "Cinderstorm", "target": "ENEMY", "cost": 14, "range": 4, "radius": 1,
+      "damage": {"fire": 12}, "statuses": {"burning": 20}},
+    {"id": "siphon", "name": "Siphon", "target": "ENEMY", "cost": 2, "range": 1,
+      "damage": {"essence": 12}, "drainPercent": 100},
+    {"id": "hammerblow", "name": "Hammerblow", "target": "ENEMY", "cost": 8, "range": 1,
+      "damage": {"physical": 14}, "statuses": {"stunned": 50}},
+    {"id": "repair", "name": "Repair", "target": "ALLY", "cost": 7, "range": 3, "heal": 28},
+    {"id": "steady-hum", "name": "Steady Hum", "target": "SELF", "cost": 12, "range": 0, "radius": 2,
+      "statuses": {"mending": 100}},
+    {"id": "web", "name": "Web", "target": "ENEMY", "cost": 5, "range": 3,
+      "damage": {"poison": 4}, "statuses": {"rooted": 60}},
+    {"id": "dust", "name": "Dust", "target": "ENEMY", "cost": 6, "range": 3, "radius": 1,
+      "statuses": {"blinded": 60}}
+  ],
+  "units": [
+    {"id": "feeder-caster", "name": "Hero A", "resourceSource": "FEEDING",
+      "growth": {"strength": {"start": 3, "target": 16, "curve": 90}, "spirit": {"start": 6, "target": 30, "curve": 110},
+        "vitality": {"start": 4, "target": 18, "curve": 100}, "speed": {"start": 7, "target": 20, "curve": 90}},
+      "weaponPower": 6, "armor": 1, "attackRange": 2, "accuracy": 85, "evasion": 8, "critChance": 5, "critBonus": 50,
+      "skills": ["siphon", "firebolt", "cinderstorm"]},
+    {"id": "feeder-fighter", "name": "Hero B", "resourceSource": "FEEDING",
+      "growth": {"strength": {"start": 6, "target": 30, "curve": 100}, "spirit": {"start": 3, "target": 16, "curve": 100},
+        "vitality": {"start": 6, "target": 28, "curve": 100}, "speed": {"start": 6, "target": 18, "curve": 90}},
+      "weaponPower": 8, "armor": 3, "attackRange": 1, "accuracy": 85, "evasion": 6, "critChance": 8, "critBonus": 50,
+      "skills": ["siphon"]},
+    {"id": "slayer-fighter", "name": "Hero C", "resourceSource": "SLAYING",
+      "growth": {"strength": {"start": 6, "target": 28, "curve": 95}, "spirit": {"start": 3, "target": 14, "curve": 100},
+        "vitality": {"start": 7, "target": 32, "curve": 100}, "speed": {"start": 5, "target": 15, "curve": 80}},
+      "weaponPower": 9, "armor": 4, "attackRange": 1, "accuracy": 80, "evasion": 4, "critChance": 5, "critBonus": 60,
+      "statusResistances": {"burning": 40}, "skills": ["hammerblow"]},
+    {"id": "slayer-caster", "name": "Hero D", "resourceSource": "SLAYING",
+      "growth": {"strength": {"start": 4, "target": 18, "curve": 95}, "spirit": {"start": 5, "target": 26, "curve": 105},
+        "vitality": {"start": 5, "target": 22, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 90}},
+      "weaponPower": 7, "armor": 2, "attackRange": 3, "accuracy": 85, "evasion": 5, "critChance": 5, "critBonus": 50,
+      "skills": ["repair", "steady-hum"]},
+    {"id": "beast", "name": "Beast", "drainable": true, "experience": 14, "slayReward": 6,
+      "growth": {"strength": {"start": 5, "target": 30, "curve": 100}, "spirit": {"start": 1, "target": 8, "curve": 100},
+        "vitality": {"start": 3, "target": 26, "curve": 100}, "speed": {"start": 6, "target": 20, "curve": 100}},
+      "weaponPower": 4, "attackRange": 1, "accuracy": 80, "evasion": 6, "critChance": 5, "critBonus": 50,
+      "statusResistances": {"stunned": 20}},
+    {"id": "spider", "name": "Spider", "drainable": false, "experience": 18, "slayReward": 8,
+      "growth": {"strength": {"start": 4, "target": 24, "curve": 100}, "spirit": {"start": 4, "target": 18, "curve": 100},
+        "vitality": {"start": 3, "target": 22, "curve": 100}, "speed": {"start": 7, "target": 22, "curve": 100}},
+      "weaponPower": 6, "attackRange": 1, "accuracy": 80, "evasion": 10, "critChance": 5, "critBonus": 50,
+      "resistances": {"poison": 20}, "skills": ["web"]},
+    {"id": "shaman", "name": "Shaman", "drainable": true, "experience": 26, "slayReward": 12,
+      "growth": {"strength": {"start": 3, "target": 18, "curve": 100}, "spirit": {"start": 7, "target": 30, "curve": 100},
+        "vitality": {"start": 4, "target": 24, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
+      "weaponPower": 6, "attackRange": 2, "accuracy": 80, "evasion": 5, "critChance": 5, "critBonus": 50,
+      "skills": ["repair", "dust"]}
+  ],
+  "maps": [
+    {
+      "id": "village", "name": "Village", "solid": "#~T",
+      "rows": [
+        "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+        "T....####.......TT.........T",
+        "T....####........T....~~...T",
+        "T....####........T...~~~~..T",
+        "T......,..............~~...T",
+        "T......,.....###...........T",
+        "T......,.....###....TT.....T",
+        "T......,......,.....TT.....T",
+        "T......,,,,,,,,,,,,,,,,....T",
+        "T.............,.......,....T",
+        "T...TT........,.......,....T",
+        "T...TT..####..,...TTTT,TTTTT",
+        "T.......####..,...T........T",
+        "T.......####..,...T........T",
+        "T.............,...T........T",
+        "TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+      ],
+      "npcs": [
+        {"id": "farmer", "name": "Farmer", "pos": {"x": 12, "y": 8}, "life": 40, "pages": [
+          {"commands": [
+            {"do": "say", "speaker": "Farmer", "text": "Beasts are nesting behind the southern trees. Follow the road east if you must go there."},
+            {"do": "choice", "text": "What will you do?", "options": [
+              {"text": "Thank him", "then": [{"do": "say", "speaker": "Farmer", "text": "Safe travels."}]},
+              {"text": "Feed on him", "then": [
+                {"do": "feed"},
+                {"do": "say", "speaker": "Farmer", "text": "I feel... so tired..."},
+                {"do": "switch", "name": "farmer-bitten", "on": true}
+              ]}
+            ]}
+          ]},
+          {"when": {"switchOn": "farmer-bitten"}, "commands": [
+            {"do": "say", "speaker": "Farmer", "text": "Stay away from me!"},
+            {"do": "choice", "text": "He backs off.", "options": [
+              {"text": "Leave him"},
+              {"text": "Feed on him again", "then": [{"do": "feed"}]}
+            ]}
+          ]}
+        ]},
+        {"id": "guard", "name": "Guard", "pos": {"x": 7, "y": 6}, "life": 60, "pages": [
+          {"commands": [
+            {"do": "say", "speaker": "Guard", "text": "A quiet village, this. Let's keep it that way."}
+          ]},
+          {"when": {"variable": "notoriety", "atLeast": 1}, "commands": [
+            {"do": "say", "speaker": "Guard", "text": "Somebody was found dead by the road. I'm watching you."}
+          ]}
+        ]},
+        {"id": "ferryman", "name": "Ferryman", "pos": {"x": 24, "y": 4}, "life": 30, "pages": [
+          {"commands": [
+            {"do": "choice", "text": "Cross over to the cave?", "options": [
+              {"text": "Yes", "then": [{"do": "warp", "map": "cave", "pos": {"x": 2, "y": 2}}]},
+              {"text": "Not yet"}
+            ]}
+          ]}
+        ]}
+      ],
+      "enemies": [
+        {"id": "beasts", "pos": {"x": 23, "y": 13}, "aggroRadius": 3, "level": 1, "units": ["beast", "beast", "beast"]}
+      ]
+    },
+    {
+      "id": "cave", "name": "Cave", "solid": "#",
+      "rows": [
+        "####################",
+        "#_____#####________#",
+        "#______###_________#",
+        "#__________________#",
+        "#______###_________#",
+        "#_____#####________#",
+        "######______########",
+        "######______########",
+        "####__________######",
+        "####__________######",
+        "####################"
+      ],
+      "npcs": [
+        {"id": "boat", "name": "Boat", "pos": {"x": 1, "y": 3}, "pages": [
+          {"commands": [
+            {"do": "choice", "text": "Go back to the village?", "options": [
+              {"text": "Yes", "then": [{"do": "warp", "map": "village", "pos": {"x": 22, "y": 5}}]},
+              {"text": "No"}
+            ]}
+          ]}
+        ]}
+      ],
+      "enemies": [
+        {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 4, "level": 2, "units": ["spider", "spider"]},
+        {"id": "ritual", "pos": {"x": 16, "y": 4}, "aggroRadius": 4, "level": 2, "units": ["shaman", "beast"]}
+      ]
+    }
+  ]
+}

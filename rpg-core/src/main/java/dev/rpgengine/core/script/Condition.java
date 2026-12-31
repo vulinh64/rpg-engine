@@ -1,0 +1,19 @@
+package dev.rpgengine.core.script;
+
+import dev.rpgengine.core.world.GameState;
+import lombok.Builder;
+
+/**
+ * A test on the game state. Parts left null always hold, so an empty condition is always true.
+ *
+ * @param atLeast lowest value {@code variable} may have
+ */
+@Builder
+public record Condition(String switchOn, String switchOff, String variable, Integer atLeast) {
+
+  public boolean test(GameState state) {
+    return (switchOn == null || state.isOn(switchOn))
+        && (switchOff == null || !state.isOn(switchOff))
+        && (variable == null || atLeast == null || state.variable(variable) >= atLeast);
+  }
+}

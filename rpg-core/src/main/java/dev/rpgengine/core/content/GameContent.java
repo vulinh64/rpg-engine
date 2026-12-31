@@ -1,0 +1,66 @@
+package dev.rpgengine.core.content;
+
+import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.rules.ExperienceCurve;
+import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.rules.UnitDefinition;
+import dev.rpgengine.core.world.GameMap;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.Builder;
+
+/** All the data of one game. The engine itself contains no story, units or maps. */
+@Builder
+public record GameContent(
+    String title,
+    int levelCap,
+    ExperienceCurve experience,
+    Start start,
+    List<StatusDefinition> statuses,
+    List<SkillDefinition> skills,
+    List<UnitDefinition> units,
+    List<GameMap> maps) {
+
+  @Builder
+  public record Start(String map, GridPos pos, int level, List<String> party) {
+    public Start {
+      party = party == null ? Collections.emptyList() : List.copyOf(party);
+    }
+  }
+
+  public GameContent {
+    statuses = statuses == null ? Collections.emptyList() : List.copyOf(statuses);
+    skills = skills == null ? Collections.emptyList() : List.copyOf(skills);
+    units = units == null ? Collections.emptyList() : List.copyOf(units);
+    maps = maps == null ? Collections.emptyList() : List.copyOf(maps);
+  }
+
+  public UnitDefinition unit(String id) {
+    return find(units, UnitDefinition::id, id);
+  }
+
+  public GameMap map(String id) {
+    return find(maps, GameMap::id, id);
+  }
+
+  public Map<String, StatusDefinition> statusesById() {
+    return statuses.stream()
+        .collect(Collectors.toUnmodifiableMap(StatusDefinition::id, Function.identity()));
+  }
+
+  public Map<String, SkillDefinition> skillsById() {
+    return skills.stream()
+        .collect(Collectors.toUnmodifiableMap(SkillDefinition::id, Function.identity()));
+  }
+
+  private static <T> T find(List<T> all, Function<T, String> idOf, String id) {
+    return all.stream()
+        .filter(item -> idOf.apply(item).equals(id))
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException("Unknown id: " + id));
+  }
+}

@@ -1,0 +1,40 @@
+package dev.rpgengine.core.battle;
+
+import dev.rpgengine.core.grid.GridPos;
+import java.util.Collections;
+import java.util.List;
+import lombok.Builder;
+
+/**
+ * Something that happened in a battle, for the client to animate or log. Fields that don't apply to
+ * a type are null, zero or empty.
+ *
+ * @param actor id of the unit that acts, or that the event is about
+ * @param target id of the unit acted upon
+ * @param detail name of the skill or status involved
+ */
+@Builder
+public record BattleEvent(
+    Type type, String actor, String target, int amount, String detail, List<GridPos> path) {
+
+  public enum Type {
+    PHASE_STARTED,
+    MOVED,
+    SKILL_USED,
+    MISSED,
+    EVADED,
+    HIT,
+    CRITICAL_HIT,
+    DAMAGED,
+    HEALED,
+    DRAINED,
+    STATUS_APPLIED,
+    STATUS_RESISTED,
+    STATUS_ENDED,
+    DEFEATED
+  }
+
+  public BattleEvent {
+    path = path == null ? Collections.emptyList() : List.copyOf(path);
+  }
+}

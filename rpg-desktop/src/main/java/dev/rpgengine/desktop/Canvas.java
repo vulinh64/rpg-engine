@@ -1,0 +1,128 @@
+package dev.rpgengine.desktop;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+import java.util.List;
+
+/** Draws boxes and text on a fixed-size virtual screen with the origin in the top left corner. */
+final class Canvas implements Disposable {
+
+  static final int WIDTH = 640;
+  static final int HEIGHT = 480;
+  static final int LINE = 18;
+
+  private static final int PADDING = 10;
+  private static final Color PANEL = new Color(0x14141ee6);
+  private static final Color BORDER = new Color(0x8c8ca0ff);
+  private static final Color SELECTED = new Color(0x4a3f78ff);
+
+  private final OrthographicCamera camera = new OrthographicCamera();
+  private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT, camera);
+  private final SpriteBatch batch = new SpriteBatch();
+  private final BitmapFont font = new BitmapFont(true);
+  private final GlyphLayout layout = new GlyphLayout();
+  private final Texture pixel;
+
+  Canvas() {
+    camera.setToOrtho(true, WIDTH, HEIGHT);
+    Pixmap white = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+    white.setColor(Color.WHITE);
+    white.fill();
+    pixel = new Texture(white);
+    white.dispose();
+  }
+
+  @Override
+  public void dispose() {
+    batch.dispose();
+    font.dispose();
+    pixel.dispose();
+  }
+
+  void resize(int width, int height) {
+    // A minimised window reports size 0, which a viewport can't handle.
+    if (width > 0 && height > 0) {
+      viewport.update(width, height, true);
+    }
+  }
+
+  void begin() {
+    ScreenUtils.clear(Color.BLACK);
+    viewport.apply();
+    batch.setProjectionMatrix(camera.combined);
+    batch.begin();
+  }
+
+  void end() {
+    batch.end();
+  }
+
+  void box(float x, float y, float width, float height, Color color) {
+    batch.setColor(color);
+    batch.draw(pixel, x, y, width, height);
+  }
+
+  void text(String text, float x, float y, Color color) {
+    font.setColor(color);
+    font.draw(batch, text, x, y);
+  }
+
+  void centered(String text, float centerX, float y, Color color) {
+    layout.setText(font, text);
+    text(text, centerX - layout.width / 2, y, color);
+  }
+
+  /** A full-width text box at the bottom of the screen. */
+  void dialogue(String speaker, String text) {
+    int height = 100;
+    int top = HEIGHT - height;
+    panel(0, top, WIDTH, height);
+    int y = top + PADDING;
+    if (speaker != null) {
+      text(speaker, PADDING, y, Color.GOLD);
+      y += LINE;
+    }
+    font.setColor(Color.WHITE);
+    font.draw(batch, text == null ? "" : text, PADDING, y, WIDTH - 2f * PADDING, Align.left, true);
+  }
+
+  /** A list with one highlighted entry; its bottom edge sits at {@code bottom}. */
+  void menu(List<String> entries, int selected, int x, int bottom) {
+    float width = 0;
+    for (String entry : entries) {
+      layout.setText(font, entry);
+      width = Math.max(width, layout.width);
+    }
+    int height = entries.size() * LINE + 2 * PADDING;
+    int top = bottom - height;
+    panel(x, top, width + 2 * PADDING, height);
+    for (int i = 0; i < entries.size(); i++) {
+      int y = top + PADDING + i * LINE;
+      if (i == selected) {
+        box(x + 2f, y - 2f, width + 2 * PADDING - 4, LINE, SELECTED);
+      }
+      text(entries.get(i), x + (float) PADDING, y, Color.WHITE);
+    }
+  }
+
+  void panel(float x, float y, float width, float height) {
+    box(x, y, width, height, BORDER);
+    box(x + 1, y + 1, width - 2, height - 2, PANEL);
+  }
+
+  void bar(float x, float y, float width, int value, int max, Color color) {
+    box(x, y, width, 5, Color.DARK_GRAY);
+    if (max > 0) {
+      box(x, y, width * value / max, 5, color);
+    }
+  }
+}
