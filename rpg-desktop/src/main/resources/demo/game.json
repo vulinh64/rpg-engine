@@ -30,7 +30,7 @@
         "T.........,,,,,,,,.........T",
         "T..#####....,,......#####..T",
         "T..#####....,,......#####..T",
-        "T..#####....,,......#####..T",
+        "T..#####....,,......#d###..T",
         "T...,.......,,.......,.....T",
         "T...,,,,,,,,,,,,,,,,,,.....T",
         "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
@@ -39,6 +39,7 @@
       "exits": [
         {"pos": {"x": 12, "y": 4}, "map": "shop", "to": {"x": 4, "y": 7}, "facing": "UP"},
         {"pos": {"x": 21, "y": 4}, "map": "inn", "to": {"x": 4, "y": 7}, "facing": "UP"},
+        {"pos": {"x": 21, "y": 15}, "map": "colosseum", "to": {"x": 7, "y": 10}, "facing": "UP"},
         {"pos": {"x": 12, "y": 19}, "map": "field", "to": {"x": 12, "y": 2}, "facing": "DOWN"},
         {"pos": {"x": 13, "y": 19}, "map": "field", "to": {"x": 13, "y": 2}, "facing": "DOWN"}
       ],
@@ -71,6 +72,11 @@
         {"id": "inn-sign", "name": "Inn", "pos": {"x": 23, "y": 5}, "pages": [
           {"look": "sign", "commands": [
             {"do": "say", "text": "Warm beds, 20 Coins a night for the whole party."}
+          ]}
+        ]},
+        {"id": "colosseum-sign", "name": "Colosseum", "pos": {"x": 23, "y": 16}, "pages": [
+          {"look": "sign", "commands": [
+            {"do": "say", "text": "Colosseum. Choose your opponents. 10,000 Coins a ticket."}
           ]}
         ]},
         {"id": "shop-sign", "name": "Shop", "pos": {"x": 14, "y": 5}, "pages": [
@@ -149,6 +155,35 @@
       ]
     },
     {
+      "id": "colosseum", "name": "Colosseum", "solid": "1234-_[]()b",
+      "rows": [
+        "1--------------2",
+        "[b............b]",
+        "[...rrrrrrrr...]",
+        "[...rrrrrrrr...]",
+        "[...rrrrrrrr...]",
+        "[...rrrrrrrr...]",
+        "[...rrrrrrrr...]",
+        "[...rrrrrrrr...]",
+        "[..............]",
+        "[..............]",
+        "[b............b]",
+        "3_____(X)______4"
+      ],
+      "exits": [
+        {"pos": {"x": 7, "y": 11}, "map": "town", "to": {"x": 21, "y": 16}, "facing": "DOWN"}
+      ],
+      "npcs": [
+        {"id": "ring-keeper", "name": "Ring Keeper", "pos": {"x": 9, "y": 9}, "pages": [
+          {"look": "guard", "commands": [
+            {"do": "say", "speaker": "Ring Keeper", "text": "You say who you fight, and how strong they are. The crowd pays half as much again as you'd earn outside. If you lose, only the ticket is gone."},
+            {"do": "colosseum", "ticket": 10000, "extraPercent": 50, "mostUnits": 12, "pos": {"x": 7, "y": 3}},
+            {"do": "say", "speaker": "Ring Keeper", "text": "Come back when you dare."}
+          ]}
+        ]}
+      ]
+    },
+    {
       "id": "field", "name": "Field", "solid": "~TWX",
       "rows": [
         "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
@@ -215,7 +250,7 @@
           {"commands": [
             {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
               {"text": "Back to the field", "then": [{"do": "warp", "map": "field", "pos": {"x": 17, "y": 5}}]},
-              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "might-potion", "great-might-potion", "swift-seed", "keen-saber",
+              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "might-potion", "great-might-potion", "keen-saber",
                 "knight-sword", "rune-sword", "stonecleaver", "knight-shield", "sunlit-shield",
                 "crystal-staff", "star-staff", "stillwater-staff", "night-dagger", "silver-dagger", "vipertooth",
                 "twin-crossbow", "heavy-crossbow", "straightshot"]}]},

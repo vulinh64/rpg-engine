@@ -7,13 +7,16 @@ import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.save.SaveFile;
+import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +35,9 @@ public final class RpgGame extends Game {
   @Getter private World world;
   private GameContent content;
   private ArenaScreen arena;
+
+  /** The opponents picked last in the colosseum. */
+  private final Map<String, Integer> opponents = new HashMap<>();
 
   @Override
   public void create() {
@@ -134,6 +140,11 @@ public final class RpgGame extends Game {
   /** Trading; leaving the shop goes back to the given screen. */
   void openShop(List<String> stock, Screen back) {
     setScreen(new ShopScreen(this, stock, back));
+  }
+
+  /** Picking a fight for a ticket; leaving goes back to the given screen. */
+  void openColosseum(Command.Colosseum rules, Screen back) {
+    setScreen(new ColosseumScreen(this, rules, opponents, back));
   }
 
   /** Saves the game and returns what to tell the player. */

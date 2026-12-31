@@ -43,9 +43,14 @@ public record Stats(
     statusTurns = statusTurns == null ? Collections.emptyMap() : Map.copyOf(statusTurns);
   }
 
-  /** What a unit of this level is worth, in experience or money: 10% more with each level. */
+  /** What a unit of this level is worth in experience: 10% more with each level. */
   public static int reward(int base, int level) {
     return base * (9 + level) / 10;
+  }
+
+  /** What it is worth in money. That grows with the square of the level, as prices do. */
+  public static int money(int base, int level) {
+    return base * (9 + level * level) / 10;
   }
 
   public int maxHealth() {

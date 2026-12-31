@@ -37,7 +37,7 @@ final class ItemText {
   }
 
   String money(int amount) {
-    return amount + " " + content.currency();
+    return "%,d %s".formatted(amount, content.currency());
   }
 
   /** Who can wear the item; empty for what nobody wears. */

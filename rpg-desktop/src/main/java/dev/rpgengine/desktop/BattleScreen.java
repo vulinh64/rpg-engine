@@ -145,6 +145,9 @@ final class BattleScreen extends ScreenAdapter {
       game.openArena();
     } else if (battle.outcome() == Outcome.WON) {
       game.explore();
+    } else if (enemies.exhibition()) {
+      world.loseExhibition(battle, enemies);
+      game.explore();
     } else {
       game.retry();
     }
@@ -604,6 +607,8 @@ final class BattleScreen extends ScreenAdapter {
       String next = "Enter starts a new game";
       if (arena) {
         next = "Enter goes back to the arena";
+      } else if (enemies.exhibition()) {
+        next = "Enter leaves the ring";
       } else if (game.hasSave()) {
         next = "Enter loads your last save";
       }
@@ -612,7 +617,7 @@ final class BattleScreen extends ScreenAdapter {
     }
     canvas.centered("Victory in round " + battle.getRound(), 320, 185, Color.GOLD);
     canvas.centered(
-        "%d experience, %d %s"
+        "%d experience, %,d %s"
             .formatted(rewards.experience(), rewards.money(), world.getContent().currency()),
         320,
         207,

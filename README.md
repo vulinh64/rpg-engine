@@ -63,7 +63,8 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 - Escaping always works, except from groups marked `inescapable`. The party steps back and keeps its
   condition; the enemies recover, but don't get back what was stolen.
 - Beaten groups are back when the party returns from another map, except those marked `once`.
-- `experience` and `money` are for level 1; each further level of the group adds 10%.
+- `experience` and `money` are for level 1. Each further level of the group adds 10% experience. Money is multiplied by
+  (9 + level²) / 10: 11 times as much at level 10, 91 times at level 30.
 
 ## Items
 
@@ -92,7 +93,7 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 ## Money and shops
 
 - Enemies are worth `money`. An item's `price` is what shops ask; they pay half of it. Items without a
-  price can't be traded.
+  price can't be traded. The party carries 999,999 at most.
 - The `shop` command opens a shop with the listed `stock`, so what is for sale depends on the character and
   the page. A page can wait for a won battle with `"switchOn": "defeated:<enemy group>"`.
 
@@ -205,6 +206,10 @@ and it happens even if the target itself isn't hit.
   must not be an exit itself.
 - `counters` are the solid characters the party can talk across, like the one in the shop.
 - When a map is removed or renamed, `movedMaps` says where saves made there continue.
+- A colosseum is a script command too: `{"do": "colosseum", "ticket": 10000, "extraPercent": 50, "mostUnits": 12,
+  "pos": {"x": 7, "y": 3}}`. The party picks up to `mostUnits` opponents of at most its own level and fights them at
+  `pos` on the same map. The ticket includes a full rest. A victory brings `extraPercent` more experience and money, but
+  no items, and nothing can be stolen. After a defeat the game goes on; only the ticket is lost.
 - An inn is a script: an `if` with `"when": {"moneyAtLeast": 20}`, then `pay` and `heal`.
 
 ## Terrain

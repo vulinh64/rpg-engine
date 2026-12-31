@@ -1,6 +1,8 @@
 package dev.rpgengine.core.world;
 
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.UnitDefinition;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
@@ -12,6 +14,9 @@ import lombok.Builder;
  * @param inescapable whether the party has to fight to the end
  * @param once whether it stays away for good once beaten, such as a boss; others return when the
  *     party comes back to the map
+ * @param exhibition a fight for show: there is nothing to steal or to find, and the game goes on
+ *     after a defeat
+ * @param extraPercent added to the experience and the money a victory brings
  */
 @Builder
 public record EnemyGroup(
@@ -21,9 +26,25 @@ public record EnemyGroup(
     int level,
     List<String> units,
     boolean inescapable,
-    boolean once) {
+    boolean once,
+    boolean exhibition,
+    int extraPercent) {
 
   public EnemyGroup {
     units = units == null ? Collections.emptyList() : List.copyOf(units);
+  }
+
+  /** The experience for beating these units at the group's level. */
+  int experience(List<UnitDefinition> defeated) {
+    return withExtra(
+        defeated.stream().mapToInt(unit -> Stats.reward(unit.experience(), level)).sum());
+  }
+
+  int money(List<UnitDefinition> defeated) {
+    return withExtra(defeated.stream().mapToInt(unit -> Stats.money(unit.money(), level)).sum());
+  }
+
+  private int withExtra(int amount) {
+    return amount + amount * extraPercent / 100;
   }
 }

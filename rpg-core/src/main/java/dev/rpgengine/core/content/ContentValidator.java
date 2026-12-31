@@ -140,7 +140,7 @@ final class ContentValidator {
       for (Npc npc : map.npcs()) {
         require(entityIds.add("npc " + npc.id()), "npc id used twice: " + npc.id());
         checkPosition("npc " + npc.id(), map.id(), npc.pos());
-        npc.pages().forEach(page -> checkScript("npc " + npc.id(), page.commands()));
+        npc.pages().forEach(page -> checkScript("npc " + npc.id(), map.id(), page.commands()));
       }
       for (EnemyGroup group : map.enemies()) {
         String groupName = "enemy group " + group.id();
@@ -173,18 +173,24 @@ final class ContentValidator {
     }
   }
 
-  private void checkScript(String where, List<Command> commands) {
+  private void checkScript(String where, String map, List<Command> commands) {
     for (Command command : commands) {
       switch (command) {
         case Command.Warp warp -> checkPosition(where + " warp", warp.map(), warp.pos());
         case Command.Choice choice -> {
           require(!choice.options().isEmpty(), where + ": a choice has no options");
-          choice.options().forEach(option -> checkScript(where, option.then()));
+          choice.options().forEach(option -> checkScript(where, map, option.then()));
         }
         case Command.Branch branch -> {
           require(branch.when() != null, where + ": an if has no condition");
-          checkScript(where, branch.then());
-          checkScript(where, branch.otherwise());
+          checkScript(where, map, branch.then());
+          checkScript(where, map, branch.otherwise());
+        }
+        case Command.Colosseum fights -> {
+          checkPosition(where + " colosseum", map, fights.pos());
+          require(
+              fights.ticket() >= 0 && fights.extraPercent() >= 0 && fights.mostUnits() > 0,
+              where + ": a colosseum needs room for opponents and no negative numbers");
         }
         case Command.Give give -> {
           known(where, "item", items, Collections.singleton(give.item()));

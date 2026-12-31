@@ -12,10 +12,10 @@ import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.SkillDefinition;
-import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveException;
 import dev.rpgengine.core.save.SaveGame;
+import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.script.ScriptRunner;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -155,6 +155,10 @@ public final class World {
     return new Shop(content, state, stock);
   }
 
+  public Colosseum colosseum(Command.Colosseum rules) {
+    return new Colosseum(content, state, rules);
+  }
+
   /** Moves the party. Beaten groups are back if it comes from another map. */
   public void warp(String mapId, GridPos pos) {
     boolean entered = !mapId.equals(state.getMapId());
@@ -233,7 +237,7 @@ public final class World {
               .stats(definition.growth().at(group.level(), content.levelCap()).with(passives))
               .position(pos)
               .facing(Direction.towards(pos, state.getPosition()))
-              .robbed(state.isOn(robbedKey(id)))
+              .robbed(group.exhibition() || state.isOn(robbedKey(id)))
               .build());
     }
     return Battle.builder()
@@ -274,15 +278,16 @@ public final class World {
     if (battle.outcome() != Outcome.WON) {
       throw new IllegalStateException("Only a won battle brings rewards");
     }
-    remove(group, state);
+    if (!group.exhibition()) {
+      remove(group, state);
+    }
     List<UnitDefinition> defeated =
         battle.getUnits().stream()
             .filter(unit -> unit.getTeam() == Team.ENEMIES)
             .map(Combatant::getDefinition)
             .toList();
-    int experience =
-        defeated.stream().mapToInt(unit -> Stats.reward(unit.experience(), group.level())).sum();
-    int money = defeated.stream().mapToInt(unit -> Stats.reward(unit.money(), group.level())).sum();
+    int experience = group.experience(defeated);
+    int money = group.money(defeated);
     state.addMoney(money);
     List<LevelUp> levelUps = new ArrayList<>();
     for (PartyMember member : state.getParty()) {
@@ -301,8 +306,16 @@ public final class World {
         .experience(experience)
         .money(money)
         .levelUps(levelUps)
-        .items(collectDrops(defeated))
+        .items(group.exhibition() ? List.of() : collectDrops(defeated))
         .build();
+  }
+
+  /** After a lost fight for show the heroes get up again, barely. */
+  public void loseExhibition(Battle battle, EnemyGroup group) {
+    if (battle.outcome() != Outcome.LOST || !group.exhibition()) {
+      throw new IllegalStateException("The game doesn't go on after " + group.id());
+    }
+    state.getParty().forEach(member -> keepCondition(member, battle));
   }
 
   private List<String> collectDrops(List<UnitDefinition> defeated) {

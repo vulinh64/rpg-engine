@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.Fixtures;
 import dev.rpgengine.core.ability.Ability;
@@ -80,7 +79,7 @@ class ShopTest {
     assertEquals(0, state.getMoney());
     state.addMoney(Integer.MAX_VALUE);
     state.addMoney(Integer.MAX_VALUE);
-    assertTrue(state.getMoney() > 0);
+    assertEquals(999_999, state.getMoney());
   }
 
   @Test

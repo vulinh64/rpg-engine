@@ -20,6 +20,7 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.Heal.class, name = "heal"),
   @JsonSubTypes.Type(value = Command.Teach.class, name = "teach"),
   @JsonSubTypes.Type(value = Command.Shop.class, name = "shop"),
+  @JsonSubTypes.Type(value = Command.Colosseum.class, name = "colosseum"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
 })
 public sealed interface Command {
@@ -61,6 +62,17 @@ public sealed interface Command {
 
   @Builder
   record SetSwitch(String name, boolean on) implements Command {}
+
+  /**
+   * Lets the party pick opponents and fight them on this map.
+   *
+   * @param ticket what each fight costs
+   * @param extraPercent added to the experience and the money of a victory
+   * @param mostUnits how many opponents there can be at once
+   * @param pos where they stand
+   */
+  @Builder
+  record Colosseum(int ticket, int extraPercent, int mostUnits, GridPos pos) implements Prompt {}
 
   @Builder
   record AddVariable(String name, int amount) implements Command {}

@@ -25,7 +25,8 @@ import java.util.stream.Stream;
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
  * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
- * unless it has that much, {@code experience:n} gives everyone experience.
+ * unless it has that much, {@code experience:n} gives everyone experience, {@code coins:n} gives
+ * the party money.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -43,7 +44,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
               shapes(),
               storyBattle(),
               idleTurns(),
-              reload())
+              reload(),
+              colosseum())
           .flatMap(List::stream)
           .toList();
 
@@ -179,8 +181,31 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "map:town", "at:12,8", "shot:15-after-defeat");
   }
 
+  /** Buys a ticket for a hopeless fight, loses it, and is back in the ring with the game going on. */
+  private static List<String> colosseum() {
+    List<String> enter =
+        List.of(
+            "experience:20000", "coins:20000", "Down*75", "wait*12", "at:12,16",
+            "Right*85", "wait*12", "at:21,16", "shot:16-colosseum-front",
+            "Up*10", "wait*14", "map:colosseum", "at:7,10", "Right*12", "wait*12", "at:9,10",
+            "Up*2", "wait*3", "shot:16a-ring", "Enter", "wait*2", "Enter", "wait*2",
+            "expect:ColosseumScreen", "Right", "wait*1", "Right", "wait*1", "Right", "wait*1",
+            "Down*1", "wait*1", "Down*1", "wait*1", "Right", "wait*1", "Right", "wait*1",
+            "Right", "wait*1", "Right", "wait*1", "Right", "wait*1", "Right", "wait*1",
+            "Right", "wait*1", "Right", "wait*1", "Right", "wait*1", "shot:16b-choose",
+            "Right", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1",
+            "shot:16c-ready", "Enter", "wait*3", "expect:BattleScreen", "money:10060",
+            "shot:16d-fight");
+    List<String> lose =
+        List.of(
+            "shot:16e-lost", "Enter", "wait*3", "expect:WorldScreen", "map:colosseum",
+            "money:10060", "shot:16f-after");
+    return Stream.of(enter, idleTurns(), lose).flatMap(List::stream).toList();
+  }
+
   private final RpgGame game;
   private final String folder;
+
   private int step;
   private int framesLeft;
   private int key = -1;
@@ -293,6 +318,10 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("money:")) {
       check(action, "money:" + game.getWorld().getState().getMoney());
+      return;
+    }
+    if (action.startsWith("coins:")) {
+      game.getWorld().getState().addMoney(Integer.parseInt(action.substring(6)));
       return;
     }
     String[] parts = action.split("\\*");

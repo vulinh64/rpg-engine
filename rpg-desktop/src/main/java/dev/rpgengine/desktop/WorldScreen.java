@@ -137,8 +137,10 @@ final class WorldScreen extends ScreenAdapter {
         script.choose(option);
         advance();
       }
-    } else if (prompt instanceof Command.Shop || Keys.confirm()) {
-      // Back from the shop, the script goes on by itself.
+    } else if (prompt instanceof Command.Shop
+        || prompt instanceof Command.Colosseum
+        || Keys.confirm()) {
+      // Back from their screens, the script goes on by itself.
       advance();
     }
   }
@@ -157,6 +159,10 @@ final class WorldScreen extends ScreenAdapter {
         case Command.Shop shop -> {
           prompt = shop;
           game.openShop(shop.stock(), this);
+        }
+        case Command.Colosseum fights -> {
+          prompt = fights;
+          game.openColosseum(fights, this);
         }
         case Command.Prompt shown -> prompt = shown;
       }

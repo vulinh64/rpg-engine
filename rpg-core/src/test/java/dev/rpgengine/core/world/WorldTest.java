@@ -242,6 +242,9 @@ class WorldTest {
     assertEquals(20, Stats.reward(20, 1));
     assertEquals(38, Stats.reward(20, 10));
     assertEquals(78, Stats.reward(20, 30));
+    assertEquals(20, Stats.money(20, 1));
+    assertEquals(218, Stats.money(20, 10));
+    assertEquals(1818, Stats.money(20, 30));
   }
 
   private static World worldOn(GameMap map) {
