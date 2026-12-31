@@ -128,6 +128,9 @@ final class BattleActions {
             .formatted(
                 Math.min(skill.restore(), target.getMaxResource() - target.getResource()));
       }
+      if (skill.deathChance() > 0) {
+        return battle.deathChance(skill, target) + "%";
+      }
       return battle.statusChances(skill, target).values().stream()
           .map(chance -> chance + "%")
           .collect(Collectors.joining(" "));
@@ -148,6 +151,15 @@ final class BattleActions {
       battle
           .statusChances(skill, target)
           .forEach((status, chance) -> effects.add(status + " " + chance + "%"));
+      if (skill.dispels()) {
+        effects.add("ends buffs");
+      }
+      if (skill.leechPercent() > 0 && !target.getDefinition().blank()) {
+        effects.add("drains " + skill.leechPercent() + "% as HP");
+      }
+      if (skill.deathChance() > 0) {
+        effects.add("Death " + battle.deathChance(skill, target) + "%");
+      }
       return skill.name() + ": " + String.join(", ", effects);
     }
   }

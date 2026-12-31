@@ -69,7 +69,11 @@ final class LevelGrid extends GridPane {
           abilities.get(i),
           content,
           (id, change) ->
-              edits.apply(id, all -> Lists.replaced(all, index, change.apply(all.get(index)))));
+              edits.apply(id, all -> Lists.replaced(all, index, change.apply(all.get(index)))),
+          // Another status may need a row for its level, or no longer.
+          (id, change) ->
+              restructures.apply(
+                  id, all -> Lists.replaced(all, index, change.apply(all.get(index)))));
       Button remove = new Button("Remove");
       remove.setId(field + "-" + i + "-remove");
       remove.getStyleClass().addAll(Styles.FLAT, Styles.DANGER, Styles.SMALL);
@@ -77,6 +81,9 @@ final class LevelGrid extends GridPane {
           _ -> restructures.apply(remove.getId(), all -> Lists.without(all, index)));
       add(remove, BEFORE_LEVELS + levels + 1, row);
       row++;
+      if (Abilities.strengths(abilities.get(i), content) > 1) {
+        strength(field + "-" + i + "-strength", (Ability.Inflict) abilities.get(i), index, edits);
+      }
     }
     MenuButton add = new MenuButton("Add ability");
     add.setId(field + "-add");
@@ -92,7 +99,12 @@ final class LevelGrid extends GridPane {
     add(add, LABEL, row++);
   }
 
-  private void ability(String field, Ability ability, GameContent content, Edits<Ability> edits) {
+  private void ability(
+      String field,
+      Ability ability,
+      GameContent content,
+      Edits<Ability> edits,
+      Edits<Ability> choose) {
     add(new Label(Abilities.label(ability.getClass())), LABEL, row);
     List<Choice> choices = Abilities.choices(ability, content);
     if (!choices.isEmpty()) {
@@ -103,7 +115,7 @@ final class LevelGrid extends GridPane {
               choices,
               Choice.find(choices, Abilities.choice(ability)),
               Choice::label,
-              choice -> edits.apply(id, now -> Abilities.withChoice(now, choice.id()))),
+              choice -> choose.apply(id, now -> Abilities.withChoice(now, choice.id()))),
           CHOICE,
           row);
     }
@@ -119,6 +131,23 @@ final class LevelGrid extends GridPane {
             row);
       }
     }
+  }
+
+  /** An extra row for a status that has levels of its own. */
+  private void strength(
+      String field, Ability.Inflict inflict, int index, Edits<List<Ability>> edits) {
+    Edits<List<Integer>> strengths =
+        (id, change) ->
+            edits.apply(
+                id,
+                all -> {
+                  Ability.Inflict now = (Ability.Inflict) all.get(index);
+                  return Lists.replaced(
+                      all,
+                      index,
+                      now.toBuilder().strength(change.apply(now.strength())).build());
+                });
+    numbers("    at its level", field, inflict.strength(), 1, strengths);
   }
 
   private Node number(

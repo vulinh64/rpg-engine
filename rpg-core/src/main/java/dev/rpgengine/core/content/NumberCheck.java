@@ -54,6 +54,9 @@ final class NumberCheck {
     curve(where, "intelligence", growth.intelligence());
     curve(where, "vitality", growth.vitality());
     curve(where, "speed", growth.speed());
+    if (growth.health() != null) {
+      curve(where, "health", growth.health());
+    }
   }
 
   private void curve(String where, String stat, StatCurve curve) {

@@ -32,4 +32,13 @@ public final class PartySkills {
     int next = member.skillLevel(skill.id()) + 1;
     member.raiseSkill(skill.id(), skill.pointsFor(next));
   }
+
+  /** Spends all points it can, on the skills listed first before the others. */
+  void spendAll(PartyMember member) {
+    for (SkillDefinition skill : skills(member)) {
+      while (canRaise(member, skill)) {
+        raise(member, skill);
+      }
+    }
+  }
 }

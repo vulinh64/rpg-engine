@@ -26,6 +26,9 @@
       {"skill": "thunder-beam"},
       {"skill": "thunder-cone"},
       {"skill": "zap"},
+      {"skill": "ice-storm"},
+      {"skill": "ice-sliver"},
+      {"skill": "absolute-zero"},
       {"skill": "frost-shard"}
     ]
   },
@@ -46,7 +49,14 @@
     "evasion": 6,
     "critChance": 8,
     "critBonus": 50,
-    "skills": [{"skill": "siphon", "level": 1}, {"skill": "dust"}, {"skill": "wither"}],
+    "skills": [
+      {"skill": "siphon", "level": 1},
+      {"skill": "life-drain"},
+      {"skill": "death"},
+      {"skill": "curse"},
+      {"skill": "dust"},
+      {"skill": "wither"}
+    ],
     "canSteal": true
   },
   {
@@ -89,6 +99,8 @@
     "skills": [
       {"skill": "repair", "level": 1},
       {"skill": "steady-hum", "level": 1},
+      {"skill": "holy-ball"},
+      {"skill": "cleansing-fire"},
       {"skill": "radiance"},
       {"skill": "hush"},
       {"skill": "clear-mind"},

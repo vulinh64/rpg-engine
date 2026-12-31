@@ -2,6 +2,7 @@ package dev.rpgengine.editor;
 
 import atlantafx.base.theme.Styles;
 import java.util.List;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -54,6 +55,8 @@ final class EditorView extends BorderPane {
             tab("Statuses", new EntryPane<>(
                 workspace, new StatusSection(), new StatusForm(workspace::getContent))));
     tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+    TrialView trial = new TrialView(workspace);
+    tabs.getTabs().add(tab("Test fight", trial, trial::appear));
     setCenter(tabs);
 
     problems.setId("problems");
@@ -87,12 +90,16 @@ final class EditorView extends BorderPane {
   }
 
   private static Tab tab(String title, EntryPane<?> pane) {
-    Tab tab = new Tab(title, pane);
+    return tab(title, pane, pane::appear);
+  }
+
+  private static Tab tab(String title, Node content, Runnable appear) {
+    Tab tab = new Tab(title, content);
     tab.selectedProperty()
         .addListener(
             (_, _, selected) -> {
               if (Boolean.TRUE.equals(selected)) {
-                pane.appear();
+                appear.run();
               }
             });
     return tab;

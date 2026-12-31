@@ -2,6 +2,7 @@ package dev.rpgengine.core.rules;
 
 import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.ability.Element;
+import dev.rpgengine.core.ability.Levels;
 import dev.rpgengine.core.item.Bonus;
 import java.util.Collections;
 import java.util.List;
@@ -9,7 +10,7 @@ import java.util.Set;
 import lombok.Builder;
 
 /**
- * A status effect.
+ * A status effect. It can have several levels, for spells that make it stronger.
  *
  * @param turns how many of its own phases the effect lasts
  * @param healthPercentPerTurn change of max health per turn; negative hurts, positive heals
@@ -19,6 +20,7 @@ import lombok.Builder;
  * @param nullifies an element that does no damage meanwhile, or null
  * @param prevents ids of statuses that end and can't be caught meanwhile
  * @param abilities bonuses, which may be negative, and resistances for as long as it lasts
+ * @param levels how many values the abilities can have
  */
 @Builder(toBuilder = true)
 public record StatusDefinition(
@@ -34,14 +36,49 @@ public record StatusDefinition(
     boolean preventsCasting,
     Element nullifies,
     Set<String> prevents,
-    List<Ability> abilities) {
+    List<Ability> abilities,
+    int levels) {
 
   public StatusDefinition {
     prevents = prevents == null ? Collections.emptySet() : Set.copyOf(prevents);
     abilities = abilities == null ? Collections.emptyList() : List.copyOf(abilities);
+    levels = Math.max(1, levels);
   }
 
+  /** What it adds at its first or only level. */
   public Bonus bonus() {
     return Bonus.of(abilities, 1);
+  }
+
+  /** The status as it is at one of its levels. */
+  public StatusDefinition at(int level) {
+    if (levels == 1) {
+      return this;
+    }
+    return toBuilder()
+        .abilities(abilities.stream().map(ability -> at(ability, level)).toList())
+        .levels(1)
+        .build();
+  }
+
+  private static Ability at(Ability ability, int level) {
+    return switch (ability) {
+      case Ability.Improve improve ->
+          Ability.Improve.builder()
+              .attribute(improve.attribute())
+              .amount(List.of(Levels.at(improve.amount(), level)))
+              .build();
+      case Ability.Resist resist ->
+          Ability.Resist.builder()
+              .element(resist.element())
+              .amount(List.of(Levels.at(resist.amount(), level)))
+              .build();
+      case Ability.ResistStatus resist ->
+          Ability.ResistStatus.builder()
+              .status(resist.status())
+              .chance(List.of(Levels.at(resist.chance(), level)))
+              .build();
+      default -> ability;
+    };
   }
 }

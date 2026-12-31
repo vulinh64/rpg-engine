@@ -35,6 +35,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
@@ -193,6 +194,62 @@ class EditorTest {
   }
 
   @Test
+  void aSpellPicksTheLevelOfAStatus() throws Exception {
+    onScreen(
+        () -> {
+          ComboBox<Choice> status = find("#ability-1-choice");
+          status.setValue(Choice.find(status.getItems(), "brittle"));
+        });
+    type("#ability-1-strength-4", "3");
+    Ability.Inflict inflict = (Ability.Inflict) spell("fireball").abilities().get(1);
+    assertEquals(List.of(1, 1, 1, 3), inflict.strength());
+    assertEquals(List.of(), workspace.getProblems());
+    type("#ability-1-strength-4", "9");
+    assertEquals(1, workspace.getProblems().size());
+    type("#ability-1-strength-4", "4");
+    onScreen(() -> this.<MenuButton>find("#ability-add").getItems().get(6).fire());
+    onScreen(() -> this.<MenuButton>find("#ability-add").getItems().get(7).fire());
+    assertTrue(spell("fireball").abilities().contains(new Ability.Dispel()));
+    save();
+    assertEquals(workspace.getContent(), Workspace.open(folder).getContent());
+  }
+
+  @Test
+  void aFightShowsTheEffectOfUnsavedChanges() throws Exception {
+    openTab(5);
+    choose("#fights", 100);
+    TableView<TrialView.Result> results = find("#results");
+    fight("#test", results, 1);
+    int before = results.getItems().getFirst().trial().percentWon();
+    assertTrue(before > 50, before + "% won");
+
+    openTab(3);
+    type("#weapon", "400");
+    openTab(5);
+    fight("#test", results, 2);
+    int after = results.getItems().getFirst().trial().percentWon();
+    assertTrue(after < before - 20, "%d%% won, then %d%%".formatted(before, after));
+
+    fight("#sweep", results, 9);
+    assertEquals(
+        List.of(1, 5, 10, 15, 20, 25, 30),
+        results.getItems().stream().limit(7).map(result -> result.setup().partyLevel()).toList());
+
+    openTab(3);
+    type("#name", "");
+    openTab(5);
+    assertTrue(this.<Button>find("#test").isDisabled());
+  }
+
+  private void fight(String button, TableView<?> results, int expected) throws Exception {
+    onScreen(() -> this.<Button>find(button).fire());
+    for (int i = 0; i < 300 && results.getItems().size() < expected; i++) {
+      Thread.sleep(100);
+    }
+    onScreen(() -> assertEquals(expected, results.getItems().size()));
+  }
+
+  @Test
   void aHerosPreviewFollowsItsGrowth() throws Exception {
     openTab(2);
     choose("#preview-level", 30);
@@ -225,6 +282,8 @@ class EditorTest {
     onScreen(() -> pane(3).create("Ice Bat"));
     onScreen(() -> this.<CheckBox>find("#weak-FIRE").setSelected(true));
     type("#resist-ICE", "8");
+    int health = workspace.getContent().unit("ice-bat").growth().at(30, 30).maxHealth();
+    type("#extra-HP-target", "120");
     type("#block-frozen", "100");
     onScreen(() -> this.<MenuButton>find("#drop-add").getItems().getFirst().fire());
     onScreen(
@@ -239,6 +298,7 @@ class EditorTest {
     assertEquals(Set.of(Element.FIRE), bat.weaknesses());
     assertEquals(Map.of(Element.ICE, 8), bat.resistances());
     assertEquals(35, bat.carries().chance());
+    assertEquals(health + 120, bat.growth().at(30, 30).maxHealth());
     assertEquals(1, bat.drops().size());
     assertEquals(List.of(), workspace.getProblems());
 

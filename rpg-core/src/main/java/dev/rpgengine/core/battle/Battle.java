@@ -38,6 +38,9 @@ public final class Battle {
 
   private static final int MINIMUM_DAMAGE = 1;
   private static final int WEAKNESS_PERCENT = 50;
+
+  /** What events call being killed at once. */
+  private static final String DEATH = "Death";
   private static final int ITEM_RANGE = 2;
   private static final int STEAL_RANGE = 1;
 
@@ -197,7 +200,8 @@ public final class Battle {
     List<BattleEvent> events = new ArrayList<>();
     events.add(event(critical ? Type.CRITICAL_HIT : Type.HIT, attacker, target, damage, null));
     hurt(attacker, target, damage, events);
-    inflictAll(attacker, target, Skill.statuses(attacker.getDefinition().onHit(), 1), events);
+    List<Ability> onHit = attacker.getDefinition().onHit();
+    inflictAll(attacker, target, Skill.statuses(onHit, 1), Skill.strengths(onHit, 1), events);
     return List.copyOf(events);
   }
 
@@ -232,6 +236,12 @@ public final class Battle {
   /** Names of the statuses the skill can cause, with the percent chance after resistances. */
   public Map<String, Integer> statusChances(Skill skill, Combatant target) {
     return chances(skill.statuses(), target);
+  }
+
+  /** Percent chance that the skill kills the target at once. */
+  public int deathChance(Skill skill, Combatant target) {
+    UnitDefinition unit = target.getDefinition();
+    return unit.blank() || unit.deathless() ? 0 : skill.deathChance();
   }
 
   /** The same for the statuses a basic attack can cause when it connects. */
@@ -416,28 +426,54 @@ public final class Battle {
       events.add(event(Type.RESTORED, caster, target, restored, null));
     }
     cure(target, skill.cures(), events);
-    inflictAll(caster, target, skill.statuses(), events);
+    if (skill.dispels()) {
+      List.copyOf(target.statuses().keySet()).stream()
+          .filter(StatusDefinition::buff)
+          .forEach(status -> endStatus(target, status, events));
+    }
+    inflictAll(caster, target, skill.statuses(), skill.strengths(), events);
+    if (skill.deathChance() > 0 && target.isAlive()) {
+      kill(caster, target, deathChance(skill, target), events);
+    }
+  }
+
+  private void kill(Combatant caster, Combatant target, int chance, List<BattleEvent> events) {
+    if (chance == 0) {
+      events.add(event(Type.STATUS_RESISTED, caster, target, 0, DEATH));
+    } else if (dice.chance(chance)) {
+      events.add(event(Type.STATUS_APPLIED, caster, target, 0, DEATH));
+      hurt(caster, target, target.getHealth(), events);
+    }
   }
 
   private void inflictAll(
       Combatant caster,
       Combatant target,
       Map<String, Integer> statusIds,
+      Map<String, Integer> strengths,
       List<BattleEvent> events) {
     statusIds.entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
         .takeWhile(_ -> target.isAlive())
-        .forEach(entry -> inflict(caster, target, entry.getKey(), entry.getValue(), events));
+        .forEach(
+            entry -> {
+              StatusDefinition status =
+                  statuses.get(entry.getKey()).at(strengths.getOrDefault(entry.getKey(), 1));
+              inflict(caster, target, status, entry.getValue(), events);
+            });
   }
 
   private void inflict(
-      Combatant caster, Combatant target, String statusId, int chance, List<BattleEvent> events) {
+      Combatant caster,
+      Combatant target,
+      StatusDefinition status,
+      int chance,
+      List<BattleEvent> events) {
     if (!dice.chance(chance)) {
       return;
     }
-    StatusDefinition status = statuses.get(statusId);
-    int resistance = target.getDefinition().statusResistances().getOrDefault(statusId, 0);
-    if (target.isProtectedFrom(statusId) || dice.chance(resistance)) {
+    int resistance = target.getDefinition().statusResistances().getOrDefault(status.id(), 0);
+    if (target.isProtectedFrom(status.id()) || dice.chance(resistance)) {
       events.add(event(Type.STATUS_RESISTED, caster, target, 0, status.name()));
       return;
     }
@@ -571,9 +607,16 @@ public final class Battle {
       Combatant target,
       int dealt,
       List<BattleEvent> events) {
-    if (skill.drainPercent() > 0 && !target.getDefinition().blank()) {
+    if (target.getDefinition().blank()) {
+      return;
+    }
+    if (skill.drainPercent() > 0) {
       int gained = caster.changeResource(dealt * skill.drainPercent() / 100);
       events.add(event(Type.DRAINED, caster, target, gained, null));
+    }
+    if (skill.leechPercent() > 0) {
+      int healed = caster.changeHealth(dealt * skill.leechPercent() / 100);
+      events.add(event(Type.HEALED, caster, caster, healed, null));
     }
   }
 

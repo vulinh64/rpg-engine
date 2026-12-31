@@ -13,6 +13,16 @@
   },
   {"id": "silenced", "name": "Silenced", "turns": 3, "preventsCasting": true},
   {
+    "id": "brittle",
+    "name": "Brittle",
+    "turns": 3,
+    "abilities": [
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": [-2, -3, -4, -5]},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": [-2, -3, -4, -5]}
+    ],
+    "levels": 4
+  },
+  {
     "id": "mighty",
     "name": "Mighty",
     "turns": 3,

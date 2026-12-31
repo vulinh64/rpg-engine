@@ -97,7 +97,14 @@ An id stays the same when the name changes. Run `./package-linux.sh` to get the 
 Who is in the party at the start and which monsters stand where is still in `game.json`. A hero or monster
 without a picture in `demo/figures/figures.json` looks like the `fallback` there.
 
+"Test fight" lets the computer fight a battle up to 1000 times with the data as it is on the screen, saved or
+not, and shows how often the party wins. The same data always gives the same result. The heroes wear nothing
+and, unless told otherwise, have spent their level's skill points on the spells listed first.
+
 ## Abilities
+
+Monsters get harder with their level mostly through `health` in their `growth`, which is extra HP without the
+defence that vitality brings, and by coming in bigger groups.
 
 Spells and items are lists of `abilities`. Each has a `type` and a value per level, such as
 `"amount": [16, 26, 38, 52]`; a single number is the same at every level. The types are explained in
@@ -105,7 +112,7 @@ Spells and items are lists of `abilities`. Each has a `type` and a value per lev
 
 | Used by | Types |
 |---|---|
-| Spells | `DAMAGE`, `HEAL`, `RESTORE`, `STATUS`, `CURE`, `DRAIN` |
+| Spells | `DAMAGE`, `HEAL`, `RESTORE`, `STATUS`, `CURE`, `DRAIN` (RP), `LEECH` (HP), `DISPEL`, `DEATH` |
 | Consumables | `HEAL`, `RESTORE`, `CURE` |
 | Battle items | `CAST` a spell at a fixed level |
 | Equipment, boosts | `BONUS`, `RESISTANCE`, `STATUS_RESISTANCE` |
@@ -146,6 +153,10 @@ A status can change health every turn, prevent acting, moving or casting, make a
 side miss (`missesUnlessBehind`), and carry `BONUS` and resistance abilities, negative ones included. It can
 also be a ward: `nullifies` names an element that does no damage, `prevents` the statuses it ends and keeps
 away. `buff` marks the good ones. All of them end with the battle.
+
+A spell causes a status with a `chance` per level; 0 means not yet at that level. A status can have `levels` of
+its own, with one value each in its abilities; the spell's `strength` picks one. `DEATH` kills at once, except
+units that are `blank` or `deathless`.
 
 ## Maps, doors and gates
 

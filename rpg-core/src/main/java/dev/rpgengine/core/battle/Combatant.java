@@ -158,7 +158,9 @@ public final class Combatant {
     threat.merge(unitId, amount, Integer::sum);
   }
 
+  /** Takes the place of the same status at another level. */
   void putStatus(StatusDefinition status, int turns) {
+    statuses.keySet().removeIf(old -> old.id().equals(status.id()) && !old.equals(status));
     statuses.put(status, turns);
     applyStatuses();
   }

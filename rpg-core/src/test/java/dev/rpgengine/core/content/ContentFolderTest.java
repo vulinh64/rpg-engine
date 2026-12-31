@@ -79,7 +79,7 @@ class ContentFolderTest {
     assertEquals(
         """
         [
-          {"id": "ward", "prevents": ["a", "b", "c", "d"]},
+          {"id": "ward", "prevents": ["a", "b", "c", "d"], "levels": 1},
           {"id": "u", "statusResistances": {"a": 1, "b": 2, "c": 3}, "weaknesses": ["FIRE", "ICE", "HOLY"]}
         ]
         """,

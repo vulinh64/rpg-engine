@@ -108,6 +108,121 @@
     ]
   },
   {
+    "id": "ice-storm",
+    "name": "Ice Storm",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [14, 22, 32, 42],
+    "range": 4,
+    "shape": "BOX",
+    "size": 3,
+    "abilities": [
+      {"type": "DAMAGE", "element": "ICE", "amount": [12, 40, 75, 94]},
+      {"type": "STATUS", "status": "frozen", "chance": [10, 20, 30, 40]}
+    ]
+  },
+  {
+    "id": "ice-sliver",
+    "name": "Ice Sliver",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [8, 14, 20, 26],
+    "range": 4,
+    "shape": "ROW",
+    "size": 3,
+    "abilities": [{"type": "DAMAGE", "element": "ICE", "amount": [15, 50, 75, 110]}]
+  },
+  {
+    "id": "absolute-zero",
+    "name": "Absolute Zero",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [16, 22, 28, 34],
+    "range": 4,
+    "shape": "BOX",
+    "size": 3,
+    "abilities": [
+      {"type": "STATUS", "status": "frozen", "chance": [50, 50, 60, 60]},
+      {"type": "STATUS", "status": "brittle", "chance": 100, "strength": [1, 2, 3, 4]}
+    ]
+  },
+  {
+    "id": "holy-ball",
+    "name": "Holy Ball",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [8, 14, 20, 28],
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [
+      {"type": "DAMAGE", "element": "HOLY", "amount": [20, 60, 100, 140]},
+      {"type": "STATUS", "status": "silenced", "chance": [10, 20, 30, 40]}
+    ]
+  },
+  {
+    "id": "cleansing-fire",
+    "name": "Cleansing Fire",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [15, 22, 32, 42],
+    "range": 4,
+    "shape": "CROSS",
+    "size": [2, 2, 3, 4],
+    "abilities": [
+      {"type": "DAMAGE", "element": "HOLY", "amount": [15, 40, 75, 96]},
+      {"type": "DISPEL"}
+    ]
+  },
+  {
+    "id": "life-drain",
+    "name": "Life Drain",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [10, 16, 22, 28],
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [
+      {"type": "DAMAGE", "element": "LIFE", "amount": [25, 50, 75, 100]},
+      {"type": "LEECH", "percent": [20, 25, 30, 40]},
+      {"type": "STATUS", "status": "enfeebled", "chance": [10, 20, 30, 40]}
+    ]
+  },
+  {
+    "id": "death",
+    "name": "Death",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [20, 30, 40, 50],
+    "range": 4,
+    "shape": "BOX",
+    "size": 3,
+    "abilities": [{"type": "DEATH", "chance": [10, 25, 35, 45]}]
+  },
+  {
+    "id": "curse",
+    "name": "Curse",
+    "target": "ENEMY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [10, 14, 18, 30],
+    "range": 4,
+    "shape": "BOX",
+    "size": [1, 1, 1, 3],
+    "abilities": [
+      {"type": "STATUS", "status": "silenced", "chance": [10, 20, 30, 30]},
+      {"type": "STATUS", "status": "blazing", "chance": [0, 20, 30, 30]},
+      {"type": "STATUS", "status": "blind", "chance": [0, 20, 30, 30]},
+      {"type": "STATUS", "status": "enfeebled", "chance": [0, 0, 30, 30]}
+    ]
+  },
+  {
     "id": "frost-shard",
     "name": "Frost Shard",
     "target": "ENEMY",

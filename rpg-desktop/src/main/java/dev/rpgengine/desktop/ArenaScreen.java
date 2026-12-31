@@ -7,6 +7,7 @@ import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.Encounter;
 import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.core.world.Training;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,7 @@ final class ArenaScreen extends ScreenAdapter {
   private int partyLevel;
   private int enemyLevel;
   private int battlefield;
-  private boolean allSkills;
+  private Training training = Training.BEGINNER;
 
   ArenaScreen(RpgGame game, GameContent content) {
     this.game = game;
@@ -69,7 +70,10 @@ final class ArenaScreen extends ScreenAdapter {
       }
       case PARTY_LEVEL -> partyLevel = Math.clamp((long) partyLevel + step, 1, content.levelCap());
       case ENEMY_LEVEL -> enemyLevel = Math.clamp((long) enemyLevel + step, 1, content.levelCap());
-      case SKILLS -> allSkills = !allSkills;
+      case SKILLS -> {
+        Training[] all = Training.values();
+        training = all[Math.floorMod(training.ordinal() + step, all.length)];
+      }
       default -> battlefield = Math.floorMod(battlefield + step, maps.size());
     }
   }
@@ -88,7 +92,7 @@ final class ArenaScreen extends ScreenAdapter {
         .partyLevel(partyLevel)
         .enemyLevel(enemyLevel)
         .units(encounters.get(encounter).units())
-        .allSkills(allSkills)
+        .training(training)
         .build();
   }
 
@@ -100,7 +104,7 @@ final class ArenaScreen extends ScreenAdapter {
     line(PARTY_LEVEL, "Party level", String.valueOf(partyLevel));
     line(ENEMY_LEVEL, "Enemy level", String.valueOf(enemyLevel));
     line(MAP, "Map", maps.get(battlefield).name());
-    line(SKILLS, "Skills", allSkills ? "everything, at its highest level" : "as at the start");
+    line(SKILLS, "Skills", describe(training));
     canvas.centered("Arrows change, Enter fights, Escape goes back", 320, 312, Color.LIGHT_GRAY);
     canvas.end();
   }
@@ -121,5 +125,13 @@ final class ArenaScreen extends ScreenAdapter {
     return counts.entrySet().stream()
         .map(entry -> entry.getValue() + " " + entry.getKey())
         .collect(Collectors.joining(", "));
+  }
+
+  private static String describe(Training training) {
+    return switch (training) {
+      case BEGINNER -> "as at the start";
+      case POINTS_SPENT -> "skill points spent";
+      case MASTER -> "everything, at its highest level";
+    };
   }
 }

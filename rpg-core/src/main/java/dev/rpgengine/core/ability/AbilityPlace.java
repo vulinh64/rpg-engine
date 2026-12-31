@@ -16,7 +16,10 @@ public enum AbilityPlace {
           Ability.Restore.class,
           Ability.Inflict.class,
           Ability.Cure.class,
-          Ability.Drain.class)),
+          Ability.Drain.class,
+          Ability.Dispel.class,
+          Ability.Kill.class,
+          Ability.Leech.class)),
   CONSUMABLE(List.of(Ability.Heal.class, Ability.Restore.class, Ability.Cure.class)),
   BATTLE_ITEM(List.of(Ability.Cast.class)),
   /** Equipment while it is worn, boosts for good, statuses as long as they last. */

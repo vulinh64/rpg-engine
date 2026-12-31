@@ -3,7 +3,9 @@
   "image": "demo/tiles/terrain.png",
   "columns": 12,
   "tileSize": 16,
-  "maps": {"town": "town", "field": "town", "shop": "indoors", "inn": "indoors", "cave": "cave"},
+  "maps": {
+    "town": "town", "field": "town", "shop": "indoors", "inn": "indoors", "cave": "cave", "depths": "cave"
+  },
   "themes": {
     "town": {
       ".": {"kind": "PLAIN", "tiles": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2]},

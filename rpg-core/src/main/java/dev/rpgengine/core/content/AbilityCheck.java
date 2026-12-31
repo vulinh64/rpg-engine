@@ -20,8 +20,10 @@ import java.util.stream.Collectors;
 final class AbilityCheck {
 
   private static final String NO_VALUE = ": has no value";
+  private static final String TOO_MANY = ": has more values than levels";
 
   private final Map<String, SkillDefinition> skills;
+  private final Map<String, Integer> statusLevels;
   private final String ultimateSkill;
   private final Set<String> statuses;
   private final Consumer<String> problems;
@@ -31,6 +33,13 @@ final class AbilityCheck {
         content.skills().stream()
             .collect(Collectors.toMap(SkillDefinition::id, Function.identity(), (one, _) -> one));
     this.ultimateSkill = content.ultimateSkill();
+    this.statusLevels =
+        content.statuses().stream()
+            .collect(
+                Collectors.toMap(
+                    status -> String.valueOf(status.id()),
+                    StatusDefinition::levels,
+                    (one, _) -> one));
     this.statuses = statuses;
     this.problems = problems;
   }
@@ -57,7 +66,7 @@ final class AbilityCheck {
 
   void status(StatusDefinition status) {
     String where = "status " + status.id();
-    all(where, status.abilities(), AbilityPlace.LASTING, 1);
+    all(where, status.abilities(), AbilityPlace.LASTING, status.levels());
     status.prevents().forEach(id -> knownStatus(where, id));
     require(status.turns() > 0, where + ": has to last at least one turn");
   }
@@ -125,26 +134,39 @@ final class AbilityCheck {
       case Ability.Heal heal -> needed(where, heal.amount(), levels);
       case Ability.Restore restore -> needed(where, restore.amount(), levels);
       case Ability.Drain drain -> needed(where, drain.percent(), levels);
+      case Ability.Leech leech -> needed(where, leech.percent(), levels);
       case Ability.Inflict inflict -> {
         knownStatus(where, inflict.status());
         needed(where, inflict.chance(), levels);
+        values(where, inflict.strength(), levels);
+        int highest = statusLevels.getOrDefault(String.valueOf(inflict.status()), 1);
+        require(
+            inflict.strength().stream().allMatch(level -> level >= 1 && level <= highest),
+            where + ": the strength of " + inflict.status() + " goes from 1 to " + highest);
       }
+      case Ability.Dispel _ -> {
+        // Nothing to get wrong.
+      }
+      case Ability.Kill kill -> needed(where, kill.chance(), levels);
       case Ability.Cure cure -> knownStatus(where, cure.status());
       case Ability.Cast cast -> level(where, cast.skill(), cast.level(), 1);
       case Ability.Improve improve -> {
         require(improve.attribute() != null, where + ": attribute is missing");
         // A curse may well take something away.
         require(!improve.amount().isEmpty(), where + NO_VALUE);
+        require(improve.amount().size() <= levels, where + TOO_MANY);
       }
       case Ability.Resist resist -> {
         require(
             resist.element() != null && resist.element() != Element.LIFE,
             where + ": needs an element other than LIFE");
         require(!resist.amount().isEmpty(), where + NO_VALUE);
+        require(resist.amount().size() <= levels, where + TOO_MANY);
       }
       case Ability.ResistStatus resist -> {
         knownStatus(where, resist.status());
         require(!resist.chance().isEmpty(), where + NO_VALUE);
+        require(resist.chance().size() <= levels, where + TOO_MANY);
       }
     }
   }
@@ -171,7 +193,7 @@ final class AbilityCheck {
   }
 
   private void values(String where, List<Integer> values, int levels) {
-    require(values.size() <= levels, where + ": has more values than levels");
+    require(values.size() <= levels, where + TOO_MANY);
     require(values.stream().allMatch(value -> value >= 0), where + ": has a negative value");
   }
 

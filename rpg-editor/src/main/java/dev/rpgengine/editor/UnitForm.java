@@ -35,6 +35,7 @@ import javafx.scene.layout.VBox;
 final class UnitForm extends EntryForm<UnitDefinition> {
 
   private static final int NEW_CHANCE = 20;
+  private static final StatCurve NO_HEALTH = StatCurve.builder().curve(100).build();
 
   private final boolean hero;
   private StatPreview preview;
@@ -66,7 +67,7 @@ final class UnitForm extends EntryForm<UnitDefinition> {
         Fields.muted(
             hero
                 ? "Level 0 has to be learned with skill points first."
-                : "The first one that can be cast is preferred."));
+                : "The computer casts what does most, and of equals the first."));
     nodes.add(spells(unit));
     nodes.add(Fields.heading("Protection"));
     nodes.add(Fields.labelled("Weak to", weaknesses(unit)));
@@ -149,6 +150,14 @@ final class UnitForm extends EntryForm<UnitDefinition> {
         grid, 2, "intelligence", growth.intelligence(), g -> g::intelligence, Growth::intelligence);
     curve(grid, 3, "vitality", growth.vitality(), g -> g::vitality, Growth::vitality);
     curve(grid, 4, "speed", growth.speed(), g -> g::speed, Growth::speed);
+    StatCurve health = growth.health() == null ? NO_HEALTH : growth.health();
+    curve(
+        grid,
+        5,
+        "extra HP",
+        health,
+        g -> g::health,
+        g -> g.health() == null ? NO_HEALTH : g.health());
     return grid;
   }
 
@@ -159,10 +168,11 @@ final class UnitForm extends EntryForm<UnitDefinition> {
       StatCurve curve,
       Function<Growth.GrowthBuilder, Function<StatCurve, Growth.GrowthBuilder>> setter,
       Function<Growth, StatCurve> getter) {
+    String id = stat.replace(' ', '-');
     Edits<StatCurve> edits =
-        (id, change) ->
+        (field, change) ->
             edit(
-                id,
+                field,
                 u -> {
                   Growth now = u.growth();
                   StatCurve changed = change.apply(getter.apply(now));
@@ -174,17 +184,17 @@ final class UnitForm extends EntryForm<UnitDefinition> {
         row,
         new Label(Character.toUpperCase(stat.charAt(0)) + stat.substring(1)),
         Fields.number(
-            stat + "-start",
+            id + "-start",
             curve.start(),
-            value -> edits.apply(stat + "-start", c -> c.toBuilder().start(value).build())),
+            value -> edits.apply(id + "-start", c -> c.toBuilder().start(value).build())),
         Fields.number(
-            stat + "-target",
+            id + "-target",
             curve.target(),
-            value -> edits.apply(stat + "-target", c -> c.toBuilder().target(value).build())),
+            value -> edits.apply(id + "-target", c -> c.toBuilder().target(value).build())),
         Fields.number(
-            stat + "-curve",
+            id + "-curve",
             curve.curve(),
-            value -> edits.apply(stat + "-curve", c -> c.toBuilder().curve(value).build())));
+            value -> edits.apply(id + "-curve", c -> c.toBuilder().curve(value).build())));
   }
 
   private Node fighting(UnitDefinition unit) {
@@ -279,6 +289,14 @@ final class UnitForm extends EntryForm<UnitDefinition> {
                 "Blank: immune to Life, nothing to drain",
                 unit.blank(),
                 on -> edit("blank", u -> u.toBuilder().blank(on).build())));
+    boxes
+        .getChildren()
+        .add(
+            Fields.check(
+                "deathless",
+                "Can't be killed at once",
+                unit.deathless(),
+                on -> edit("deathless", u -> u.toBuilder().deathless(on).build())));
     return boxes;
   }
 

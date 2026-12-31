@@ -16,11 +16,12 @@ import lombok.Builder;
  * @param critBonus extra damage of a critical hit, in percent
  * @param resistances element to flat damage reduction
  * @param statusResistances status id to chance of blocking it
- * @param skills in the order the computer prefers them
+ * @param skills the computer uses the most effective one, and of equals the first
  * @param onHit what basic attacks do besides their usual damage: damage or statuses
  * @param weaknesses elements that do half of their unreduced damage on top
  * @param blank whether there is no life in the unit: immune to {@link Element#LIFE}, and draining it
  *     gives nothing back
+ * @param deathless whether it can't be killed at once, such as a boss
  * @param slayReward resource restored to every {@link ResourceSource#SLAYING} hero on its death
  * @param money what the party gets for defeating the unit
  * @param canSteal whether the unit can steal in battle
@@ -46,6 +47,7 @@ public record UnitDefinition(
     List<Ability> onHit,
     Set<Element> weaknesses,
     boolean blank,
+    boolean deathless,
     int experience,
     int slayReward,
     int money,

@@ -3,10 +3,11 @@
     "id": "beast",
     "name": "Beast",
     "growth": {
-      "strength": {"start": 5, "target": 30, "curve": 100},
+      "strength": {"start": 5, "target": 17, "curve": 100},
       "intelligence": {"start": 1, "target": 8, "curve": 100},
-      "vitality": {"start": 3, "target": 26, "curve": 100},
-      "speed": {"start": 6, "target": 20, "curve": 100}
+      "vitality": {"start": 4, "target": 26, "curve": 100},
+      "speed": {"start": 6, "target": 20, "curve": 100},
+      "health": {"target": 250, "curve": 50}
     },
     "weaponPower": 23,
     "attackRange": 1,
@@ -26,10 +27,11 @@
     "id": "spider",
     "name": "Spider",
     "growth": {
-      "strength": {"start": 4, "target": 24, "curve": 100},
+      "strength": {"start": 4, "target": 14, "curve": 100},
       "intelligence": {"start": 4, "target": 18, "curve": 100},
       "vitality": {"start": 3, "target": 22, "curve": 100},
-      "speed": {"start": 7, "target": 22, "curve": 100}
+      "speed": {"start": 7, "target": 22, "curve": 100},
+      "health": {"target": 230, "curve": 50}
     },
     "weaponPower": 23,
     "attackRange": 1,
@@ -50,10 +52,11 @@
     "id": "shaman",
     "name": "Shaman",
     "growth": {
-      "strength": {"start": 3, "target": 18, "curve": 100},
+      "strength": {"start": 3, "target": 11, "curve": 100},
       "intelligence": {"start": 7, "target": 30, "curve": 100},
       "vitality": {"start": 4, "target": 24, "curve": 100},
-      "speed": {"start": 5, "target": 16, "curve": 100}
+      "speed": {"start": 5, "target": 16, "curve": 100},
+      "health": {"target": 200, "curve": 50}
     },
     "weaponPower": 23,
     "attackRange": 2,
@@ -73,18 +76,20 @@
     "id": "colossus",
     "name": "Colossus",
     "growth": {
-      "strength": {"start": 10, "target": 44, "curve": 100},
+      "strength": {"start": 10, "target": 32, "curve": 100},
       "intelligence": {"start": 9, "target": 30, "curve": 100},
       "vitality": {"start": 16, "target": 70, "curve": 100},
-      "speed": {"start": 5, "target": 16, "curve": 100}
+      "speed": {"start": 5, "target": 16, "curve": 100},
+      "health": {"target": 1300}
     },
-    "weaponPower": 17,
+    "weaponPower": 25,
     "attackRange": 1,
     "accuracy": 85,
     "evasion": 2,
     "critChance": 5,
     "critBonus": 50,
     "statusResistances": {"frozen": 70, "stunned": 70, "blazing": 50},
+    "deathless": true,
     "skills": [{"skill": "tremor", "level": 1}],
     "weaknesses": ["THUNDER"],
     "experience": 90,

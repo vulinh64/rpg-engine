@@ -6,13 +6,16 @@ import dev.rpgengine.core.grid.Terrain;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillTarget;
+import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -26,6 +29,9 @@ public final class BattleAi {
   private static final int HEAL_BELOW_PERCENT = 40;
   private static final int BASE_THREAT = 10;
   private static final int DISTANCE_STEP = 3;
+
+  /** What a status that is sure to take hold is worth, in percent of the target's health. */
+  private static final int STATUS_WORTH = 15;
 
   private final Terrain terrain;
   private final Dice dice;
@@ -72,10 +78,8 @@ public final class BattleAi {
   private boolean tryAttack(
       Battle battle, Combatant unit, Combatant target, List<BattleEvent> events) {
     if (dice.chance(SKILL_CHANCE)) {
-      for (Skill skill : usable(battle, unit)) {
-        if (skill.target() == SkillTarget.ENEMY
-            && doesAnything(battle, skill, target)
-            && castFromReach(battle, unit, skill, target, events)) {
+      for (Skill skill : bestAgainst(battle, unit, target)) {
+        if (castFromReach(battle, unit, skill, target, events)) {
           return true;
         }
       }
@@ -143,9 +147,40 @@ public final class BattleAi {
     return battle.skillsOf(unit).stream().filter(skill -> battle.canUse(unit, skill)).toList();
   }
 
-  private static boolean doesAnything(Battle battle, Skill skill, Combatant target) {
-    return battle.skillDamage(skill, target) > 0
-        || battle.statusChances(skill, target).values().stream().anyMatch(chance -> chance > 0);
+  /** Skills that would do something to the target, the most effective first. */
+  private static List<Skill> bestAgainst(Battle battle, Combatant unit, Combatant target) {
+    return usable(battle, unit).stream()
+        .filter(skill -> skill.target() == SkillTarget.ENEMY)
+        .filter(skill -> worth(battle, skill, target) > 0)
+        .sorted(
+            Comparator.comparingInt((Skill skill) -> worth(battle, unit, skill, target)).reversed())
+        .toList();
+  }
+
+  /** The health a skill costs the target and those around it, with statuses counted as health. */
+  private static int worth(Battle battle, Combatant unit, Skill skill, Combatant target) {
+    int others =
+        battle.targetsOf(unit, skill, target.getPosition()).stream()
+            .filter(other -> other != target)
+            .mapToInt(other -> worth(battle, skill, other))
+            .sum();
+    return worth(battle, skill, target) + others;
+  }
+
+  private static int worth(Battle battle, Skill skill, Combatant target) {
+    int damage = Math.min(target.getHealth(), battle.skillDamage(skill, target));
+    Set<String> active =
+        target.statuses().keySet().stream()
+            .map(StatusDefinition::name)
+            .collect(Collectors.toSet());
+    int chances =
+        battle.statusChances(skill, target).entrySet().stream()
+            .filter(status -> !active.contains(status.getKey()))
+            .mapToInt(Map.Entry::getValue)
+            .sum();
+    return damage
+        + target.getMaxHealth() * STATUS_WORTH * chances / 10_000
+        + target.getHealth() * battle.deathChance(skill, target) / 100;
   }
 
   private static boolean reaches(Skill skill, GridPos from, GridPos target) {

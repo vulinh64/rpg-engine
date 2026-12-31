@@ -22,8 +22,12 @@ import lombok.Builder;
  * @param damage damage per element before the target's resistances
  * @param drainPercent share of the damage returned to the caster's resource, except from blank
  *     targets
+ * @param leechPercent the same for the caster's health
  * @param statuses status id to chance of applying it
  * @param cures ids of the statuses it ends
+ * @param strengths status id to the level of the status
+ * @param dispels whether it ends all buffs
+ * @param deathChance percent chance of killing at once
  */
 @Builder(toBuilder = true)
 public record Skill(
@@ -39,14 +43,19 @@ public record Skill(
     int heal,
     int restore,
     int drainPercent,
+    int leechPercent,
     Map<String, Integer> statuses,
-    Set<String> cures) {
+    Set<String> cures,
+    Map<String, Integer> strengths,
+    boolean dispels,
+    int deathChance) {
 
   public Skill {
     shape = shape == null ? AreaShape.SINGLE : shape;
     damage = damage == null ? Collections.emptyMap() : Map.copyOf(damage);
     statuses = statuses == null ? Collections.emptyMap() : Map.copyOf(statuses);
     cures = cures == null ? Collections.emptySet() : Set.copyOf(cures);
+    strengths = strengths == null ? Collections.emptyMap() : Map.copyOf(strengths);
   }
 
   static Skill of(SkillDefinition skill, int level) {
@@ -73,11 +82,21 @@ public record Skill(
             only(Ability.Drain.class, abilities).stream()
                 .mapToInt(drain -> Levels.at(drain.percent(), level))
                 .sum())
+        .leechPercent(
+            only(Ability.Leech.class, abilities).stream()
+                .mapToInt(leech -> Levels.at(leech.percent(), level))
+                .sum())
         .statuses(statuses(abilities, level))
         .cures(
             only(Ability.Cure.class, abilities).stream()
                 .map(Ability.Cure::status)
                 .collect(Collectors.toSet()))
+        .strengths(strengths(abilities, level))
+        .dispels(!only(Ability.Dispel.class, abilities).isEmpty())
+        .deathChance(
+            only(Ability.Kill.class, abilities).stream()
+                .mapToInt(kill -> Levels.at(kill.chance(), level))
+                .sum())
         .build();
   }
 
@@ -91,14 +110,25 @@ public record Skill(
                 Integer::sum));
   }
 
-  /** Status id to chance. Several of the same status add up. */
+  /** Status id to chance, if there is any. Several of the same status add up. */
   public static Map<String, Integer> statuses(Collection<Ability> abilities, int level) {
     return only(Ability.Inflict.class, abilities).stream()
+        .filter(inflict -> Levels.at(inflict.chance(), level) > 0)
         .collect(
             Collectors.toMap(
                 Ability.Inflict::status,
                 inflict -> Levels.at(inflict.chance(), level),
                 Integer::sum));
+  }
+
+  /** Status id to the level of the status. */
+  public static Map<String, Integer> strengths(Collection<Ability> abilities, int level) {
+    return only(Ability.Inflict.class, abilities).stream()
+        .collect(
+            Collectors.toMap(
+                Ability.Inflict::status,
+                inflict -> Math.max(1, Levels.at(inflict.strength(), level)),
+                Math::max));
   }
 
   /** The tiles it covers when cast from one tile at another. */

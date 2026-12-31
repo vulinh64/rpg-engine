@@ -253,12 +253,64 @@
           {"when": {"switchOn": "ultima-learned"}, "look": "sign", "commands": [
             {"do": "say", "text": "The signs have faded."}
           ]}
+        ]},
+        {"id": "descent", "name": "Descent", "pos": {"x": 4, "y": 9}, "pages": [
+          {"look": "sign", "commands": [
+            {"do": "say", "text": "The way down is blocked while the guardian lives."}
+          ]},
+          {"when": {"switchOn": "defeated:boss"}, "look": "sign", "commands": [
+            {"do": "choice", "text": "Climb down into the depths? What lives there is level 10 and above.", "options": [
+              {"text": "Climb down", "then": [{"do": "warp", "map": "depths", "pos": {"x": 2, "y": 2}}]},
+              {"text": "Not yet"}
+            ]}
+          ]}
         ]}
       ],
       "enemies": [
         {"id": "nest", "pos": {"x": 14, "y": 2}, "aggroRadius": 3, "level": 2, "units": ["spider", "spider", "beast", "beast"]},
         {"id": "ritual", "pos": {"x": 17, "y": 5}, "aggroRadius": 2, "level": 2, "units": ["shaman", "shaman", "beast", "spider"]},
         {"id": "boss", "pos": {"x": 9, "y": 9}, "aggroRadius": 4, "level": 3, "units": ["colossus", "beast", "beast"], "inescapable": true}
+      ]
+    },
+    // Late game: many opponents with a lot of health.
+    {
+      "id": "depths", "name": "Depths", "solid": "#",
+      "rows": [
+        "############################",
+        "#______________#___________#",
+        "#______________#___________#",
+        "#__________________________#",
+        "#__________________________#",
+        "#______________#___________#",
+        "#______________#___________#",
+        "#####__##############__#####",
+        "#####__##############__#####",
+        "#______________#___________#",
+        "#______________#___________#",
+        "#______________#___________#",
+        "#______________#___________#",
+        "#______________#___________#",
+        "############################"
+      ],
+      "npcs": [
+        {"id": "ascent", "name": "Ascent", "pos": {"x": 1, "y": 1}, "pages": [
+          {"look": "sign", "commands": [
+            {"do": "choice", "text": "Climb back up to the cave?", "options": [
+              {"text": "Climb up", "then": [{"do": "warp", "map": "cave", "pos": {"x": 5, "y": 9}}]},
+              {"text": "Stay"}
+            ]}
+          ]}
+        ]}
+      ],
+      "enemies": [
+        {"id": "pack", "pos": {"x": 11, "y": 4}, "aggroRadius": 3, "level": 10,
+          "units": ["beast", "beast", "beast", "beast", "spider", "spider"]},
+        {"id": "coven", "pos": {"x": 22, "y": 3}, "aggroRadius": 3, "level": 20,
+          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "shaman", "shaman"]},
+        {"id": "horde", "pos": {"x": 22, "y": 11}, "aggroRadius": 3, "level": 30,
+          "units": ["beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"]},
+        {"id": "warden", "pos": {"x": 6, "y": 11}, "aggroRadius": 3, "level": 30, "inescapable": true,
+          "units": ["colossus", "beast", "beast", "spider", "spider", "shaman", "shaman"]}
       ]
     }
   ],

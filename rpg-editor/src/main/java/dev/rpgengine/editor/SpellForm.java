@@ -185,10 +185,7 @@ final class SpellForm extends EntryForm<SkillDefinition> {
         .size(LevelValues.resized(spell.size(), levels))
         .abilities(
             spell.abilities().stream()
-                .map(
-                    ability ->
-                        Abilities.withValues(
-                            ability, LevelValues.resized(Abilities.values(ability), levels)))
+                .map(ability -> Abilities.resized(ability, levels))
                 .toList())
         .build();
   }

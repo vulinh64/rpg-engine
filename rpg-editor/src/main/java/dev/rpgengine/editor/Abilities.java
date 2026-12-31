@@ -4,6 +4,7 @@ import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.ability.Attribute;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
@@ -25,6 +26,9 @@ final class Abilities {
       case "Inflict" -> "Cause status, %";
       case "Cure" -> "Cure status";
       case "Drain" -> "Drain RP, %";
+      case "Leech" -> "Drain HP, %";
+      case "Dispel" -> "End all buffs";
+      case "Kill" -> "Death, %";
       case "Cast" -> "Cast spell, at level";
       case "Improve" -> "Bonus";
       case "Resist" -> "Resist element";
@@ -44,6 +48,9 @@ final class Abilities {
           case "Inflict" -> Ability.Inflict.builder().chance(amount).build();
           case "Cure" -> new Ability.Cure(null);
           case "Drain" -> new Ability.Drain(amount);
+          case "Leech" -> new Ability.Leech(amount);
+          case "Dispel" -> new Ability.Dispel();
+          case "Kill" -> new Ability.Kill(amount);
           case "Cast" -> Ability.Cast.builder().build();
           case "Improve" -> Ability.Improve.builder().amount(List.of(1)).build();
           case "Resist" -> Ability.Resist.builder().amount(amount).build();
@@ -66,7 +73,13 @@ final class Abilities {
       case Ability.Inflict _, Ability.Cure _, Ability.ResistStatus _ ->
           Choice.statuses(content);
       case Ability.Cast _ -> Choice.spells(content);
-      case Ability.Heal _, Ability.Restore _, Ability.Drain _ -> Collections.emptyList();
+      case Ability.Heal _,
+          Ability.Restore _,
+          Ability.Drain _,
+          Ability.Leech _,
+          Ability.Dispel _,
+          Ability.Kill _ ->
+          Collections.emptyList();
     };
   }
 
@@ -79,7 +92,13 @@ final class Abilities {
       case Ability.Cure cure -> cure.status();
       case Ability.ResistStatus resist -> resist.status();
       case Ability.Cast cast -> cast.skill();
-      case Ability.Heal _, Ability.Restore _, Ability.Drain _ -> null;
+      case Ability.Heal _,
+          Ability.Restore _,
+          Ability.Drain _,
+          Ability.Leech _,
+          Ability.Dispel _,
+          Ability.Kill _ ->
+          null;
     };
   }
 
@@ -94,18 +113,23 @@ final class Abilities {
               .attribute(Attribute.valueOf(id))
               .amount(improve.amount())
               .build();
-      case Ability.Inflict inflict ->
-          Ability.Inflict.builder().status(id).chance(inflict.chance()).build();
+      case Ability.Inflict inflict -> inflict.toBuilder().status(id).build();
       case Ability.Cure _ -> new Ability.Cure(id);
       case Ability.ResistStatus resist ->
           Ability.ResistStatus.builder().status(id).chance(resist.chance()).build();
       case Ability.Cast cast -> Ability.Cast.builder().skill(id).level(cast.level()).build();
-      case Ability.Heal _, Ability.Restore _, Ability.Drain _ -> ability;
+      case Ability.Heal _,
+          Ability.Restore _,
+          Ability.Drain _,
+          Ability.Leech _,
+          Ability.Dispel _,
+          Ability.Kill _ ->
+          ability;
     };
   }
 
   static boolean hasValues(Ability ability) {
-    return !(ability instanceof Ability.Cure);
+    return !(ability instanceof Ability.Cure || ability instanceof Ability.Dispel);
   }
 
   static List<Integer> values(Ability ability) {
@@ -114,12 +138,14 @@ final class Abilities {
       case Ability.Heal heal -> heal.amount();
       case Ability.Restore restore -> restore.amount();
       case Ability.Drain drain -> drain.percent();
+      case Ability.Leech leech -> leech.percent();
       case Ability.Improve improve -> improve.amount();
       case Ability.Resist resist -> resist.amount();
       case Ability.Inflict inflict -> inflict.chance();
       case Ability.ResistStatus resist -> resist.chance();
       case Ability.Cast cast -> List.of(cast.level());
-      case Ability.Cure _ -> Collections.emptyList();
+      case Ability.Kill kill -> kill.chance();
+      case Ability.Cure _, Ability.Dispel _ -> Collections.emptyList();
     };
   }
 
@@ -130,17 +156,41 @@ final class Abilities {
       case Ability.Heal _ -> new Ability.Heal(values);
       case Ability.Restore _ -> new Ability.Restore(values);
       case Ability.Drain _ -> new Ability.Drain(values);
+      case Ability.Leech _ -> new Ability.Leech(values);
       case Ability.Improve improve ->
           Ability.Improve.builder().attribute(improve.attribute()).amount(values).build();
       case Ability.Resist resist ->
           Ability.Resist.builder().element(resist.element()).amount(values).build();
-      case Ability.Inflict inflict ->
-          Ability.Inflict.builder().status(inflict.status()).chance(values).build();
+      case Ability.Inflict inflict -> inflict.toBuilder().chance(values).build();
       case Ability.ResistStatus resist ->
           Ability.ResistStatus.builder().status(resist.status()).chance(values).build();
       case Ability.Cast cast ->
           Ability.Cast.builder().skill(cast.skill()).level(values.getFirst()).build();
-      case Ability.Cure _ -> ability;
+      case Ability.Kill _ -> new Ability.Kill(values);
+      case Ability.Cure _, Ability.Dispel _ -> ability;
+    };
+  }
+
+  /** The ability for another number of levels. */
+  static Ability resized(Ability ability, int levels) {
+    Ability resized = withValues(ability, LevelValues.resized(values(ability), levels));
+    return resized instanceof Ability.Inflict inflict
+        ? inflict.toBuilder()
+            .strength(LevelValues.resized(inflict.strength(), levels))
+            .build()
+        : resized;
+  }
+
+  /** How many levels the status has that the ability causes; 1 for other abilities. */
+  static int strengths(Ability ability, GameContent content) {
+    return switch (ability) {
+      case Ability.Inflict inflict ->
+          content.statuses().stream()
+              .filter(status -> status.id().equals(inflict.status()))
+              .mapToInt(StatusDefinition::levels)
+              .findFirst()
+              .orElse(1);
+      default -> 1;
     };
   }
 

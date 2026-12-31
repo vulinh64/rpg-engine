@@ -47,9 +47,23 @@ final class SkillText {
     if (!skill.cures().isEmpty()) {
       parts.add("Cures " + String.join(", ", skill.cures().stream().sorted().map(this::status).toList()));
     }
-    addDamageAndStatuses(parts, skill.damage(), skill.statuses());
+    addDamage(parts, skill.damage());
+    skill.statuses().entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .forEach(
+            entry ->
+                parts.add(status(entry.getKey(), entry.getValue(), skill.strengths())));
+    if (skill.dispels()) {
+      parts.add("Ends buffs");
+    }
+    if (skill.deathChance() > 0) {
+      parts.add("Death " + skill.deathChance() + "%");
+    }
     if (skill.drainPercent() > 0) {
-      parts.add("Drains " + skill.drainPercent() + "%");
+      parts.add("Drains " + skill.drainPercent() + "% as RP");
+    }
+    if (skill.leechPercent() > 0) {
+      parts.add("Drains " + skill.leechPercent() + "% as HP");
     }
     return String.join(", ", parts);
   }
@@ -57,20 +71,18 @@ final class SkillText {
   /** What a weapon adds to every hit. */
   String onHit(Collection<Ability> abilities) {
     List<String> parts = new ArrayList<>();
-    addDamageAndStatuses(parts, Skill.damage(abilities, 1), Skill.statuses(abilities, 1));
+    addDamage(parts, Skill.damage(abilities, 1));
+    Skill.statuses(abilities, 1).entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .forEach(entry -> parts.add(status(entry.getKey()) + " " + entry.getValue() + "%"));
     return String.join(", ", parts);
   }
 
-  private void addDamageAndStatuses(
-      List<String> parts, Map<Element, Integer> damage, Map<String, Integer> statuses) {
-    damage.entrySet().stream()
-        .sorted(Map.Entry.comparingByKey())
-        .forEach(
-            entry ->
-                parts.add("%d %s damage".formatted(entry.getValue(), element(entry.getKey()))));
-    statuses.entrySet().stream()
-        .sorted(Map.Entry.comparingByKey())
-        .forEach(entry -> parts.add(status(entry.getKey()) + " " + entry.getValue() + "%"));
+  /** Names the level of a status only if it has several, as in "Brittle 2 100%". */
+  private String status(String id, int chance, Map<String, Integer> strengths) {
+    boolean several = content.statusesById().get(id).levels() > 1;
+    String strength = several ? " " + strengths.getOrDefault(id, 1) : "";
+    return status(id) + strength + " " + chance + "%";
   }
 
   private String status(String id) {
@@ -89,5 +101,13 @@ final class SkillText {
       case LINE -> ", line of " + size;
       case ROW -> ", row of " + size;
     };
+  }
+
+  private static void addDamage(List<String> parts, Map<Element, Integer> damage) {
+    damage.entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .forEach(
+            entry ->
+                parts.add("%d %s damage".formatted(entry.getValue(), element(entry.getKey()))));
   }
 }

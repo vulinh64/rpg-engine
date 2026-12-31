@@ -70,10 +70,24 @@ class ElementTest {
           .turns(1)
           .abilities(List.of(improve(Attribute.INTELLIGENCE, 6)))
           .build();
+  private static final StatusDefinition BRITTLE =
+      StatusDefinition.builder()
+          .id("brittle")
+          .name("Brittle")
+          .turns(3)
+          .levels(3)
+          .abilities(
+              List.of(
+                  Ability.Improve.builder()
+                      .attribute(Attribute.STRENGTH)
+                      .amount(List.of(-1, -2, -4))
+                      .build()))
+          .build();
   private static final StatusDefinition NULL_FIRE =
       StatusDefinition.builder()
           .id("null-fire")
           .name("Null-fire")
+          .buff(true)
           .turns(3)
           .nullifies(Element.FIRE)
           .prevents(Set.of("blazing"))
@@ -230,6 +244,105 @@ class ElementTest {
     assertEquals(65 - 10, foe.getHealth());
   }
 
+  @Test
+  void aStrongerStatusReplacesTheWeakerOne() {
+    Combatant hero = hero();
+    Combatant foe = foe(unit("foe"));
+    Battle battle = battle(UNLUCKY, hero, foe);
+    SkillDefinition chill =
+        spell(
+            Ability.Inflict.builder()
+                .status("brittle")
+                .chance(List.of(100))
+                .strength(List.of(1, 3))
+                .build());
+    int strength = foe.getStats().strength();
+
+    battle.cast(hero, chill.at(1), foe.getPosition());
+    assertEquals(strength - 1, foe.getStats().strength());
+    battle.endPhase();
+    battle.endPhase();
+    battle.cast(hero, chill.toBuilder().levels(2).build().at(2).toBuilder().level(1).build(),
+        foe.getPosition());
+
+    assertEquals(1, foe.statuses().size());
+    assertEquals(strength - 4, foe.getStats().strength());
+  }
+
+  @Test
+  void dispellingEndsBuffsOnly() {
+    Combatant hero = hero();
+    Combatant foe = foe(unit("foe"));
+    Battle battle = battle(UNLUCKY, hero, foe);
+    foe.putStatus(NULL_FIRE, 3);
+    foe.putStatus(SILENCED, 3);
+
+    battle.cast(hero, spell(new Ability.Dispel()).at(1), foe.getPosition());
+
+    assertEquals(Set.of(SILENCED), foe.statuses().keySet());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"false,false,10,0", "true,false,0,65", "false,true,0,65"})
+  void deathSparesBlankAndDeathlessUnits(
+      boolean blank, boolean deathless, int chance, int healthLeft) {
+    Combatant hero = hero();
+    Combatant foe = foe(unit("foe").blank(blank).deathless(deathless));
+    Battle battle = battle(LUCKY, hero, foe);
+    Skill death = spell(new Ability.Kill(List.of(10))).at(1);
+    assertEquals(chance, battle.deathChance(death, foe));
+
+    battle.cast(hero, death, foe.getPosition());
+
+    assertEquals(healthLeft, foe.getHealth());
+    assertEquals(healthLeft == 0 ? Outcome.WON : Outcome.ONGOING, battle.outcome());
+  }
+
+  @Test
+  void aChanceOfZeroLeavesTheStatusOutAtThatLevel() {
+    SkillDefinition curse =
+        spell(Ability.Inflict.builder().status("blind").chance(List.of(0, 20)).build())
+            .toBuilder()
+            .levels(2)
+            .build();
+
+    assertEquals(Map.of(), curse.at(1).statuses());
+    assertEquals(Map.of("blind", 20), curse.at(2).statuses());
+  }
+
+  private static SkillDefinition spell(Ability ability) {
+    return FIREBALL.toBuilder().abilities(List.of(ability)).build();
+  }
+
+  @ParameterizedTest
+  @CsvSource({"false,65,25", "false,20,24", "true,65,20"})
+  void leechingHealsByAShareOfTheHealthLost(boolean blank, int foeHealth, int expected) {
+    KnownSkill known = KnownSkill.builder().skill("fireball").level(1).build();
+    Combatant hero =
+        Combatant.builder()
+            .id("hero")
+            .definition(unit("hero").skills(List.of(known)).build())
+            .team(Team.HEROES)
+            .stats(foe(unit("foe")).getStats())
+            .position(GridPos.of(1, 1))
+            .facing(Direction.RIGHT)
+            .health(20)
+            .build();
+    Combatant foe = foe(unit("foe").blank(blank));
+    foe.changeHealth(foeHealth - 65);
+    SkillDefinition leech =
+        FIREBALL.toBuilder()
+            .abilities(
+                List.of(
+                    Ability.Damage.builder().element(Element.FIRE).amount(List.of(25)).build(),
+                    new Ability.Leech(List.of(20))))
+            .build();
+
+    battle(UNLUCKY, hero, foe).cast(hero, leech.at(1), foe.getPosition());
+
+    assertEquals(expected, hero.getHealth());
+  }
+
   private static int damage(Element element, Combatant target) {
     Skill skill = Skill.builder().damage(Map.of(element, 40)).build();
     return battle(UNLUCKY, hero(), target).skillDamage(skill, target);
@@ -281,7 +394,8 @@ class ElementTest {
         .terrain(FIELD)
         .units(List.of(units))
         .statuses(
-            Stream.of(BLAZING, FROZEN, BLIND, SILENCED, ENFEEBLED, ENLIGHTENED, NULL_FIRE)
+            Stream.of(
+                    BLAZING, FROZEN, BLIND, SILENCED, ENFEEBLED, ENLIGHTENED, NULL_FIRE, BRITTLE)
                 .collect(Collectors.toMap(StatusDefinition::id, Function.identity())))
         .skills(Map.of("fireball", FIREBALL))
         .items(Map.of("flask", FLASK))

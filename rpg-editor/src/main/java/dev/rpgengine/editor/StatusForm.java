@@ -9,11 +9,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javafx.scene.Node;
 import javafx.scene.layout.FlowPane;
 
 final class StatusForm extends EntryForm<StatusDefinition> {
+
+  private static final int MOST_LEVELS = 10;
 
   StatusForm(Supplier<GameContent> content) {
     super(content);
@@ -21,7 +24,10 @@ final class StatusForm extends EntryForm<StatusDefinition> {
 
   @Override
   protected List<Node> build(StatusDefinition status) {
-    LevelGrid grid = new LevelGrid(1);
+    LevelGrid grid = new LevelGrid(status.levels());
+    if (status.levels() > 1) {
+      grid.header();
+    }
     grid.abilities(
         "ability",
         status.abilities(),
@@ -73,7 +79,15 @@ final class StatusForm extends EntryForm<StatusDefinition> {
                 "buff",
                 "Is a buff",
                 status.buff(),
-                buff -> edit("buff", s -> s.toBuilder().buff(buff).build()))));
+                buff -> edit("buff", s -> s.toBuilder().buff(buff).build()))),
+        Fields.labelled(
+            "Levels, for stronger spells",
+            Fields.choice(
+                "levels",
+                IntStream.rangeClosed(1, Math.max(MOST_LEVELS, status.levels())).boxed().toList(),
+                status.levels(),
+                String::valueOf,
+                levels -> restructure("levels", s -> withLevels(s, levels)))));
   }
 
   private Node limits(StatusDefinition status) {
@@ -139,6 +153,16 @@ final class StatusForm extends EntryForm<StatusDefinition> {
 
   private static StatusDefinition withAbilities(StatusDefinition status, List<Ability> abilities) {
     return status.toBuilder().abilities(abilities).build();
+  }
+
+  private static StatusDefinition withLevels(StatusDefinition status, int levels) {
+    return status.toBuilder()
+        .levels(levels)
+        .abilities(
+            status.abilities().stream()
+                .map(ability -> Abilities.resized(ability, levels))
+                .toList())
+        .build();
   }
 
   private static StatusDefinition withPrevented(StatusDefinition status, String id, boolean on) {

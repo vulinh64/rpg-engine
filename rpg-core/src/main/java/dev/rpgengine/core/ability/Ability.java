@@ -18,6 +18,9 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Ability.Inflict.class, name = "STATUS"),
   @JsonSubTypes.Type(value = Ability.Cure.class, name = "CURE"),
   @JsonSubTypes.Type(value = Ability.Drain.class, name = "DRAIN"),
+  @JsonSubTypes.Type(value = Ability.Leech.class, name = "LEECH"),
+  @JsonSubTypes.Type(value = Ability.Dispel.class, name = "DISPEL"),
+  @JsonSubTypes.Type(value = Ability.Kill.class, name = "DEATH"),
   @JsonSubTypes.Type(value = Ability.Cast.class, name = "CAST"),
   @JsonSubTypes.Type(value = Ability.Improve.class, name = "BONUS"),
   @JsonSubTypes.Type(value = Ability.Resist.class, name = "RESISTANCE"),
@@ -47,16 +50,39 @@ public sealed interface Ability {
     }
   }
 
-  /** Causes a status with a percent chance. */
-  @Builder
-  record Inflict(String status, List<Integer> chance) implements Ability {
+  /**
+   * Causes a status with a percent chance.
+   *
+   * @param chance 0 at levels that don't cause it yet
+   * @param strength which level of the status; the first if empty
+   */
+  @Builder(toBuilder = true)
+  record Inflict(String status, List<Integer> chance, List<Integer> strength) implements Ability {
     public Inflict {
       chance = chance == null ? Collections.emptyList() : List.copyOf(chance);
+      strength = strength == null ? Collections.emptyList() : List.copyOf(strength);
     }
   }
 
   /** Ends a status. */
   record Cure(String status) implements Ability {}
+
+  /** Heals the caster by a share of the damage dealt, except from blank targets. */
+  record Leech(List<Integer> percent) implements Ability {
+    public Leech {
+      percent = percent == null ? Collections.emptyList() : List.copyOf(percent);
+    }
+  }
+
+  /** Ends all buffs. */
+  record Dispel() implements Ability {}
+
+  /** Kills at once with a percent chance, except blank and deathless units. */
+  record Kill(List<Integer> chance) implements Ability {
+    public Kill {
+      chance = chance == null ? Collections.emptyList() : List.copyOf(chance);
+    }
+  }
 
   /** Turns a share of the damage dealt into resource, except from blank targets. */
   record Drain(List<Integer> percent) implements Ability {
