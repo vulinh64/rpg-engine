@@ -195,6 +195,10 @@ who causes it. `DEATH` kills
 at once, except
 units that are `BLANK` or `deathless`.
 
+A unit with a `tramplePercent` also hurts everyone on the eight tiles around the target of its basic attack, except
+its own side. They take that share of its attack as it is before any defence. Nothing reduces, blocks or evades it,
+and it happens even if the target itself isn't hit.
+
 ## Maps, doors and gates
 
 - A map's `exits` lead to another map as soon as the party stands on them. `to` is where it arrives, and

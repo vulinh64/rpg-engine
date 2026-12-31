@@ -420,6 +420,7 @@ final class BattleScreen extends ScreenAdapter {
           case PHASE_STARTED ->
               Team.HEROES.name().equals(event.detail()) ? "Round " + event.amount() : null;
           case MOVED, HIT -> null;
+          case TRAMPLED -> actor + " tramples those around " + target;
           case SKILL_USED -> actor + " uses " + event.detail();
           case MISSED -> actor + " misses " + target;
           case EVADED -> target + " evades " + actor;
@@ -647,7 +648,8 @@ final class BattleScreen extends ScreenAdapter {
             .sorted()
             .map(Property::getLabel)
             .collect(Collectors.joining(", "));
-    return Stream.of(kind, statuses(unit, false))
+    String trample = unit.getDefinition().tramplePercent() > 0 ? "Tramples" : "";
+    return Stream.of(kind, trample, statuses(unit, false))
         .filter(part -> !part.isEmpty())
         .collect(Collectors.joining(" | "));
   }

@@ -220,6 +220,11 @@ final class UnitForm extends EntryForm<UnitDefinition> {
             unit.regenPercent(),
             UnitDefinitionBuilder::regenPercent),
         number(
+            "Tramples those around, %",
+            "trample",
+            unit.tramplePercent(),
+            UnitDefinitionBuilder::tramplePercent),
+        number(
             "Critical damage, +%", "crit-bonus", unit.critBonus(), UnitDefinitionBuilder::critBonus));
   }
 

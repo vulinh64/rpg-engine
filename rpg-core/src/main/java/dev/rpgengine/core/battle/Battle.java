@@ -197,6 +197,7 @@ public final class Battle {
         strike(attacker, target, blow, events);
       }
     }
+    trample(attacker, target, events);
     return List.copyOf(events);
   }
 
@@ -476,6 +477,23 @@ public final class Battle {
         events);
   }
 
+  /** Hurts everyone around the target but the attacker's own side, whatever became of the target. */
+  private void trample(Combatant attacker, Combatant target, List<BattleEvent> events) {
+    UnitDefinition unit = attacker.getDefinition();
+    List<Combatant> around =
+        living(target.getTeam()).stream()
+            .filter(other -> other != target)
+            .filter(other -> areNeighbours(other.getPosition(), target.getPosition()))
+            .toList();
+    if (unit.tramplePercent() == 0 || around.isEmpty()) {
+      return;
+    }
+    int attack = attacker.getStats().attack() + unit.weaponPower();
+    int damage = Math.max(MINIMUM_DAMAGE, attack * unit.tramplePercent() / 100);
+    events.add(event(Type.TRAMPLED, attacker, target, damage, null));
+    around.forEach(other -> hurt(attacker, other, damage, events));
+  }
+
   private void applySkill(
       Combatant caster, Skill skill, Combatant target, List<BattleEvent> events) {
     if (resists(skill, target)) {
@@ -658,6 +676,10 @@ public final class Battle {
 
   private static AttackAngle angle(Combatant attacker, Combatant target) {
     return AttackAngle.of(attacker.getPosition(), target.getPosition(), target.getFacing());
+  }
+
+  private static boolean areNeighbours(GridPos one, GridPos other) {
+    return Math.abs(one.x() - other.x()) <= 1 && Math.abs(one.y() - other.y()) <= 1;
   }
 
   /**

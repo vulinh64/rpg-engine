@@ -226,6 +226,7 @@ final class BattlePlayback {
       case SKILL_USED, ITEM_USED -> strike(event, Impact.MAGIC);
       case HIT -> strike(event, Impact.HIT);
       case CRITICAL_HIT -> strike(event, Impact.CRITICAL);
+      case TRAMPLED -> strike(event, Impact.HIT);
       case MISSED -> {
         strike(event, null);
         popup("Miss", target, Color.LIGHT_GRAY);
@@ -328,7 +329,7 @@ final class BattlePlayback {
     return switch (event.type()) {
       case MOVED -> event.path().size() * STEP_SECONDS;
       case HIT, CRITICAL_HIT, STATUS_ENDED -> 0;
-      case DEFEATED, PHASE_STARTED -> 0.25f;
+      case DEFEATED, PHASE_STARTED, TRAMPLED -> 0.25f;
       case SKILL_USED, ITEM_USED, DRAINED, STATUS_APPLIED, STATUS_RESISTED -> 0.35f;
       case MISSED, EVADED, BLOCKED, DAMAGED, HEALED, RESTORED -> 0.45f;
       case STOLEN, STEAL_FAILED -> 0.6f;

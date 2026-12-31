@@ -26,6 +26,8 @@ public record BattleEvent(
     BLOCKED,
     HIT,
     CRITICAL_HIT,
+    /** The attack goes on to those around its target. */
+    TRAMPLED,
     DAMAGED,
     HEALED,
     RESTORED,

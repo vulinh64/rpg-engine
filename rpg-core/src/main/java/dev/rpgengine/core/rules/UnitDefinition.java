@@ -29,6 +29,8 @@ import lombok.Builder;
  *     with the properties
  * @param properties what kind of being it is
  * @param regenPercent share of its maximum health the unit regains each turn
+ * @param tramplePercent share of its attack that the target's neighbours take when it attacks;
+ *     nothing reduces or prevents that
  * @param deathless whether it can't be killed at once, such as a boss
  * @param slayReward resource restored to every {@link ResourceSource#SLAYING} hero on its death
  * @param money what the party gets for defeating the unit
@@ -61,6 +63,7 @@ public record UnitDefinition(
     Set<Element> weaknesses,
     Set<Property> properties,
     int regenPercent,
+    int tramplePercent,
     boolean deathless,
     int experience,
     int slayReward,

@@ -116,6 +116,28 @@ class BattleTest {
     assertEquals(65 - 30, foe.getHealth());
   }
 
+  /** The attack is 25. Neither armor nor a shield helps those around, nor does a miss. */
+  @ParameterizedTest
+  @CsvSource({"RIGHT,HIT", "LEFT,MISSED"})
+  void tramplingHurtsThoseAroundTheTargetWhateverHappensToIt(Direction facing, Type first) {
+    Combatant giant =
+        fighter(unit("giant").tramplePercent(40).build(), Team.HEROES, 1, 1, Direction.RIGHT);
+    Combatant friend = fighter(unit("friend").build(), Team.HEROES, 2, 0, Direction.RIGHT);
+    Combatant target = fighter(unit("target").build(), Team.ENEMIES, 2, 1, facing);
+    Combatant corner =
+        fighter(unit("corner").armor(99).block(100).build(), Team.ENEMIES, 3, 2, Direction.LEFT);
+    Combatant away = fighter(unit("away").build(), Team.ENEMIES, 4, 1, Direction.LEFT);
+
+    List<BattleEvent> events =
+        battle(UNLUCKY, giant, friend, target, corner, away).attack(giant, target);
+
+    assertEquals(first, events.getFirst().type());
+    assertEquals(65 - 10, corner.getHealth());
+    assertEquals(65, away.getHealth());
+    assertEquals(65, friend.getHealth());
+    assertEquals(1, events.stream().filter(event -> event.type() == Type.TRAMPLED).count());
+  }
+
   @Test
   void aWeaponCanAddDamageAndStatusesToEveryHit() {
     List<Ability> onHit =
