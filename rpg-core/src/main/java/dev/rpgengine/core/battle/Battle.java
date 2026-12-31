@@ -1,5 +1,7 @@
 package dev.rpgengine.core.battle;
 
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.battle.BattleEvent.Type;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
@@ -10,10 +12,13 @@ import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.ResourceSource;
+import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.rules.UnitDefinition;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -31,9 +36,8 @@ import lombok.Getter;
  */
 public final class Battle {
 
-  public static final String PHYSICAL = "physical";
-
   private static final int MINIMUM_DAMAGE = 1;
+  private static final int WEAKNESS_PERCENT = 50;
   private static final int ITEM_RANGE = 2;
   private static final int STEAL_RANGE = 1;
 
@@ -115,18 +119,30 @@ public final class Battle {
     return from.distanceTo(target.getPosition()) <= attacker.getDefinition().attackRange();
   }
 
-  public boolean canUse(Combatant caster, SkillDefinition skill) {
+  /** The skills the unit has learned, at its levels and with its spell power. */
+  public List<Skill> skillsOf(Combatant unit) {
+    return unit.getDefinition().skills().stream()
+        .filter(known -> known.level() > 0)
+        .map(known -> skills.get(known.skill()).at(known.level()))
+        .map(skill -> skill.withPower(unit.getStats().spellPower()))
+        .toList();
+  }
+
+  public boolean canUse(Combatant caster, Skill skill) {
     return caster.canCast()
-        && caster.getDefinition().skills().contains(skill.id())
+        && caster.getDefinition().skills().stream()
+            .anyMatch(
+                known -> known.skill().equals(skill.id()) && known.level() == skill.level())
         && caster.getResource() >= skill.cost();
   }
 
   /** Units the skill would affect when aimed at the tile. */
-  public List<Combatant> targetsOf(Combatant caster, SkillDefinition skill, GridPos aim) {
+  public List<Combatant> targetsOf(Combatant caster, Skill skill, GridPos aim) {
     Team side =
         skill.target() == SkillTarget.ENEMY ? caster.getTeam().opponent() : caster.getTeam();
+    Set<GridPos> area = skill.area(caster.getPosition(), aim);
     return living(side).stream()
-        .filter(unit -> unit.getPosition().distanceTo(aim) <= skill.radius())
+        .filter(unit -> area.contains(unit.getPosition()))
         .toList();
   }
 
@@ -181,6 +197,7 @@ public final class Battle {
     List<BattleEvent> events = new ArrayList<>();
     events.add(event(critical ? Type.CRITICAL_HIT : Type.HIT, attacker, target, damage, null));
     hurt(attacker, target, damage, events);
+    inflictAll(attacker, target, Skill.statuses(attacker.getDefinition().onHit(), 1), events);
     return List.copyOf(events);
   }
 
@@ -190,8 +207,9 @@ public final class Battle {
     int blocked =
         target.getStats().defence()
             + target.getDefinition().armor()
-            + target.getDefinition().resistances().getOrDefault(PHYSICAL, 0);
-    return Math.max(MINIMUM_DAMAGE, raw - blocked);
+            + target.getDefinition().resistances().getOrDefault(Element.PHYSICAL, 0);
+    return Math.max(MINIMUM_DAMAGE, raw - blocked)
+        + elementalDamage(Skill.damage(attacker.getDefinition().onHit(), 1), target);
   }
 
   /** Percent chance that a basic attack connects from where the attacker stands now. */
@@ -207,28 +225,21 @@ public final class Battle {
   }
 
   /** Damage the skill does to the target. Skills never miss. */
-  public int skillDamage(SkillDefinition skill, Combatant target) {
-    Map<String, Integer> resistances = target.getDefinition().resistances();
-    return skill.damage().entrySet().stream()
-        .mapToInt(
-            entry -> Math.max(0, entry.getValue() - resistances.getOrDefault(entry.getKey(), 0)))
-        .sum();
+  public int skillDamage(Skill skill, Combatant target) {
+    return elementalDamage(skill.damage(), target);
   }
 
   /** Names of the statuses the skill can cause, with the percent chance after resistances. */
-  public Map<String, Integer> statusChances(SkillDefinition skill, Combatant target) {
-    Map<String, Integer> resistances = target.getDefinition().statusResistances();
-    return skill.statuses().entrySet().stream()
-        .collect(
-            Collectors.toMap(
-                entry -> statuses.get(entry.getKey()).name(),
-                entry ->
-                    entry.getValue()
-                        * Math.max(0, 100 - resistances.getOrDefault(entry.getKey(), 0))
-                        / 100));
+  public Map<String, Integer> statusChances(Skill skill, Combatant target) {
+    return chances(skill.statuses(), target);
   }
 
-  public List<BattleEvent> cast(Combatant caster, SkillDefinition skill, GridPos aim) {
+  /** The same for the statuses a basic attack can cause when it connects. */
+  public Map<String, Integer> statusChances(Combatant attacker, Combatant target) {
+    return chances(Skill.statuses(attacker.getDefinition().onHit(), 1), target);
+  }
+
+  public List<BattleEvent> cast(Combatant caster, Skill skill, GridPos aim) {
     requireActive(caster);
     GridPos center = skill.target() == SkillTarget.SELF ? caster.getPosition() : aim;
     if (!canUse(caster, skill) || caster.getPosition().distanceTo(center) > skill.range()) {
@@ -244,12 +255,19 @@ public final class Battle {
     return List.copyOf(events);
   }
 
+  /** The skill a battle item sets off. It doesn't depend on who uses it. */
+  public Skill skillOf(ItemDefinition item) {
+    Ability.Cast cast =
+        item.cast().orElseThrow(() -> new IllegalArgumentException(item.id() + " casts nothing"));
+    return skills.get(cast.skill()).at(cast.level());
+  }
+
   /** How far away a tile can be to use the item on it. */
   public int itemRange(ItemDefinition item) {
     if (item.kind() != ItemKind.BATTLE) {
       return ITEM_RANGE;
     }
-    SkillDefinition skill = skills.get(item.skill());
+    Skill skill = skillOf(item);
     return skill.target() == SkillTarget.SELF ? 0 : skill.range();
   }
 
@@ -259,7 +277,7 @@ public final class Battle {
       return List.of();
     }
     return switch (item.kind()) {
-      case BATTLE -> targetsOf(user, skills.get(item.skill()), aim);
+      case BATTLE -> targetsOf(user, skillOf(item), aim);
       case CONSUMABLE ->
           unitAt(aim)
               .filter(unit -> unit.getTeam() == user.getTeam() && helps(item, unit))
@@ -281,7 +299,7 @@ public final class Battle {
     events.add(event(Type.ITEM_USED, user, null, 0, item.name()));
     for (Combatant target : targets) {
       if (item.kind() == ItemKind.BATTLE) {
-        applySkill(user, skills.get(item.skill()), target, events);
+        applySkill(user, skillOf(item), target, events);
       } else {
         consume(user, item, target, events);
       }
@@ -360,6 +378,21 @@ public final class Battle {
     return List.copyOf(events);
   }
 
+  /** Status names with their chances after the target's resistances. */
+  private Map<String, Integer> chances(Map<String, Integer> statusIds, Combatant target) {
+    Map<String, Integer> resistances = target.getDefinition().statusResistances();
+    return statusIds.entrySet().stream()
+        .collect(
+            Collectors.toMap(
+                entry -> statuses.get(entry.getKey()).name(),
+                entry ->
+                    target.isProtectedFrom(entry.getKey())
+                        ? 0
+                        : entry.getValue()
+                            * Math.max(0, 100 - resistances.getOrDefault(entry.getKey(), 0))
+                            / 100));
+  }
+
   /** Uses up the unit's action, looking at the tile it is aimed at. */
   private void act(Combatant unit, GridPos aim) {
     if (!aim.equals(unit.getPosition())) {
@@ -369,7 +402,7 @@ public final class Battle {
   }
 
   private void applySkill(
-      Combatant caster, SkillDefinition skill, Combatant target, List<BattleEvent> events) {
+      Combatant caster, Skill skill, Combatant target, List<BattleEvent> events) {
     if (!skill.damage().isEmpty()) {
       int dealt = hurt(caster, target, skillDamage(skill, target), events);
       drain(caster, skill, target, dealt, events);
@@ -378,7 +411,20 @@ public final class Battle {
       int healed = target.changeHealth(skill.heal());
       events.add(event(Type.HEALED, caster, target, healed, null));
     }
-    skill.statuses().entrySet().stream()
+    if (skill.restore() > 0 && target.isAlive()) {
+      int restored = target.changeResource(skill.restore());
+      events.add(event(Type.RESTORED, caster, target, restored, null));
+    }
+    cure(target, skill.cures(), events);
+    inflictAll(caster, target, skill.statuses(), events);
+  }
+
+  private void inflictAll(
+      Combatant caster,
+      Combatant target,
+      Map<String, Integer> statusIds,
+      List<BattleEvent> events) {
+    statusIds.entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
         .takeWhile(_ -> target.isAlive())
         .forEach(entry -> inflict(caster, target, entry.getKey(), entry.getValue(), events));
@@ -391,12 +437,13 @@ public final class Battle {
     }
     StatusDefinition status = statuses.get(statusId);
     int resistance = target.getDefinition().statusResistances().getOrDefault(statusId, 0);
-    if (dice.chance(resistance)) {
+    if (target.isProtectedFrom(statusId) || dice.chance(resistance)) {
       events.add(event(Type.STATUS_RESISTED, caster, target, 0, status.name()));
       return;
     }
     target.putStatus(status, status.turns());
     events.add(event(Type.STATUS_APPLIED, caster, target, status.turns(), status.name()));
+    cure(target, status.prevents(), events);
   }
 
   /** Applies damage from a unit with everything it triggers, and returns the health lost. */
@@ -472,9 +519,37 @@ public final class Battle {
     if (item.restore() > 0) {
       events.add(event(Type.RESTORED, user, target, target.changeResource(item.restore()), null));
     }
+    cure(target, item.cures(), events);
+  }
+
+  private static void cure(
+      Combatant target, Collection<String> statusIds, List<BattleEvent> events) {
     List.copyOf(target.statuses().keySet()).stream()
-        .filter(status -> item.cures().contains(status.id()))
+        .filter(status -> statusIds.contains(status.id()))
         .forEach(status -> endStatus(target, status, events));
+  }
+
+  private static int elementalDamage(Map<Element, Integer> damage, Combatant target) {
+    return damage.entrySet().stream()
+        .mapToInt(entry -> elementalDamage(entry.getKey(), entry.getValue(), target))
+        .sum();
+  }
+
+  /** A weakness adds half of the damage as it was before the resistance. */
+  private static int elementalDamage(Element element, int amount, Combatant target) {
+    UnitDefinition unit = target.getDefinition();
+    if (target.nullifies(element) || (element == Element.LIFE && unit.blank())) {
+      return 0;
+    }
+    if (element == Element.LIFE) {
+      return amount;
+    }
+    int passed = Math.max(0, amount - unit.resistances().getOrDefault(element, 0));
+    boolean weak =
+        element == Element.OMNI
+            ? !unit.weaknesses().isEmpty()
+            : unit.weaknesses().contains(element);
+    return weak ? passed + amount * WEAKNESS_PERCENT / 100 : passed;
   }
 
   private static boolean helps(ItemDefinition item, Combatant unit) {
@@ -492,11 +567,11 @@ public final class Battle {
 
   private static void drain(
       Combatant caster,
-      SkillDefinition skill,
+      Skill skill,
       Combatant target,
       int dealt,
       List<BattleEvent> events) {
-    if (skill.drainPercent() > 0 && target.getDefinition().drainable()) {
+    if (skill.drainPercent() > 0 && !target.getDefinition().blank()) {
       int gained = caster.changeResource(dealt * skill.drainPercent() / 100);
       events.add(event(Type.DRAINED, caster, target, gained, null));
     }

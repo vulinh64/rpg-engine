@@ -19,7 +19,8 @@ final class ArenaScreen extends ScreenAdapter {
   private static final int PARTY_LEVEL = 1;
   private static final int ENEMY_LEVEL = 2;
   private static final int MAP = 3;
-  private static final int ROWS = 4;
+  private static final int SKILLS = 4;
+  private static final int ROWS = 5;
 
   private final RpgGame game;
   private final Canvas canvas;
@@ -31,6 +32,7 @@ final class ArenaScreen extends ScreenAdapter {
   private int partyLevel;
   private int enemyLevel;
   private int battlefield;
+  private boolean allSkills;
 
   ArenaScreen(RpgGame game, GameContent content) {
     this.game = game;
@@ -67,6 +69,7 @@ final class ArenaScreen extends ScreenAdapter {
       }
       case PARTY_LEVEL -> partyLevel = Math.clamp((long) partyLevel + step, 1, content.levelCap());
       case ENEMY_LEVEL -> enemyLevel = Math.clamp((long) enemyLevel + step, 1, content.levelCap());
+      case SKILLS -> allSkills = !allSkills;
       default -> battlefield = Math.floorMod(battlefield + step, maps.size());
     }
   }
@@ -85,6 +88,7 @@ final class ArenaScreen extends ScreenAdapter {
         .partyLevel(partyLevel)
         .enemyLevel(enemyLevel)
         .units(encounters.get(encounter).units())
+        .allSkills(allSkills)
         .build();
   }
 
@@ -96,12 +100,13 @@ final class ArenaScreen extends ScreenAdapter {
     line(PARTY_LEVEL, "Party level", String.valueOf(partyLevel));
     line(ENEMY_LEVEL, "Enemy level", String.valueOf(enemyLevel));
     line(MAP, "Map", maps.get(battlefield).name());
+    line(SKILLS, "Skills", allSkills ? "everything, at its highest level" : "as at the start");
     canvas.centered("Arrows change, Enter fights, Escape goes back", 320, 312, Color.LIGHT_GRAY);
     canvas.end();
   }
 
   private void line(int index, String label, String value) {
-    float y = 155 + index * 32f;
+    float y = 150 + index * 29f;
     Color color = index == row ? Color.GOLD : Color.WHITE;
     canvas.text(label, 90, y, color);
     canvas.text(index == row ? "< " + value + " >" : value, 210, y, color);

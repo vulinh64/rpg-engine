@@ -72,6 +72,8 @@ final class Snapshot {
             member.equipment().entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().id())))
         .boosts(member.getBoosts())
+        .skills(member.skillLevels())
+        .skillPoints(member.getSkillPoints())
         .build();
   }
 
@@ -89,6 +91,9 @@ final class Snapshot {
           member.level() >= 1 && member.level() <= content.levelCap(),
           member.unit() + " has impossible level " + member.level());
       require(member.experience() >= 0, member.unit() + " has negative experience");
+      require(
+          member.skillPoints() == null || member.skillPoints() >= 0,
+          member.unit() + " has negative skill points");
       for (Map.Entry<EquipmentSlot, String> worn : member.equipment().entrySet()) {
         ItemDefinition item = content.itemsById().get(worn.getValue());
         require(
@@ -103,7 +108,9 @@ final class Snapshot {
                     units.get(member.unit()),
                     member,
                     member.equipment().values().stream().map(content.itemsById()::get).toList(),
-                    content.levelCap()))
+                    content.skillsById(),
+                    content.levelCap(),
+                    content.skillPoints()))
         .toList();
   }
 

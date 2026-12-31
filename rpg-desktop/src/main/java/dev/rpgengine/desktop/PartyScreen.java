@@ -263,8 +263,8 @@ final class PartyScreen extends ScreenAdapter {
         TOP + 44f,
         Color.WHITE);
     canvas.text(
-        "Strength %d    Spirit %d    Vitality %d    Speed %d"
-            .formatted(stats.strength(), stats.spirit(), stats.vitality(), stats.speed()),
+        "Strength %d    Intelligence %d    Vitality %d    Speed %d"
+            .formatted(stats.strength(), stats.intelligence(), stats.vitality(), stats.speed()),
         RIGHT,
         TOP + 66f,
         Color.LIGHT_GRAY);

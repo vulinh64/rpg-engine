@@ -1,7 +1,9 @@
 package dev.rpgengine.core.battle;
 
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.UnitDefinition;
@@ -21,11 +23,26 @@ import lombok.Setter;
 public final class Combatant {
 
   private final String id;
-  private final UnitDefinition definition;
+
+  @Getter(AccessLevel.NONE)
+  private final UnitDefinition usualDefinition;
+
   private final Team team;
-  private final Stats stats;
+
+  @Getter(AccessLevel.NONE)
+  private final Stats usualStats;
+
+  /** Stays the same for the whole battle, whatever statuses do to the stats. */
   private final int maxHealth;
+
   private final int maxResource;
+
+  /** The unit with everything its statuses change right now. */
+  @Setter(AccessLevel.NONE)
+  private UnitDefinition definition;
+
+  @Setter(AccessLevel.NONE)
+  private Stats stats;
 
   @Getter(AccessLevel.NONE)
   private final Map<StatusDefinition, Integer> statuses = new LinkedHashMap<>();
@@ -59,6 +76,8 @@ public final class Combatant {
       Integer resource,
       boolean robbed) {
     this.id = id;
+    this.usualDefinition = definition;
+    this.usualStats = stats;
     this.definition = definition;
     this.team = team;
     this.stats = stats;
@@ -101,9 +120,19 @@ public final class Combatant {
     return threat.getOrDefault(unitId, 0);
   }
 
+  /** Whether damage of the element does nothing to the unit at the moment. */
+  public boolean nullifies(Element element) {
+    return has(status -> status.nullifies() == element);
+  }
+
+  /** Whether an active status keeps this one away. */
+  public boolean isProtectedFrom(String statusId) {
+    return has(status -> status.prevents().contains(statusId));
+  }
+
+  /** A blind unit only hits from behind. */
   int accuracy() {
-    return definition.accuracy()
-        + statuses.keySet().stream().mapToInt(StatusDefinition::accuracyModifier).sum();
+    return has(StatusDefinition::missesUnlessBehind) ? 0 : definition.accuracy();
   }
 
   /** A unit that can't act can't dodge either. */
@@ -131,14 +160,24 @@ public final class Combatant {
 
   void putStatus(StatusDefinition status, int turns) {
     statuses.put(status, turns);
+    applyStatuses();
   }
 
   void removeStatus(StatusDefinition status) {
     statuses.remove(status);
+    applyStatuses();
   }
 
   void clearStatuses() {
     statuses.clear();
+    applyStatuses();
+  }
+
+  private void applyStatuses() {
+    Bonus bonus =
+        statuses.keySet().stream().map(StatusDefinition::bonus).reduce(Bonus.NONE, Bonus::plus);
+    definition = usualDefinition.with(bonus);
+    stats = usualStats.with(bonus);
   }
 
   private boolean has(Predicate<StatusDefinition> property) {

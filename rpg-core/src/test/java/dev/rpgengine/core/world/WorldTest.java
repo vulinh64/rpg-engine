@@ -186,7 +186,9 @@ class WorldTest {
     Rewards rewards = world.finishBattle(battle, attacker);
 
     assertEquals(20, rewards.experience());
-    assertEquals(List.of("drainer", "slayer"), rewards.levelUps());
+    assertEquals(
+        List.of("drainer", "slayer"), rewards.levelUps().stream().map(LevelUp::name).toList());
+    assertEquals(1, rewards.levelUps().getFirst().skillPoints());
     assertTrue(world.enemies().isEmpty());
   }
 

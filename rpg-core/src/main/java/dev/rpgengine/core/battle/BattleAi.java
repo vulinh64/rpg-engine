@@ -4,13 +4,12 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
 import dev.rpgengine.core.grid.Terrain;
 import dev.rpgengine.core.rules.Dice;
-import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillTarget;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -28,7 +27,6 @@ public final class BattleAi {
   private static final int BASE_THREAT = 10;
   private static final int DISTANCE_STEP = 3;
 
-  private final Map<String, SkillDefinition> skills;
   private final Terrain terrain;
   private final Dice dice;
 
@@ -51,10 +49,10 @@ public final class BattleAi {
         battle.living(unit.getTeam()).stream()
             .filter(ally -> healthPercent(ally) < HEAL_BELOW_PERCENT)
             .min(Comparator.comparingInt(BattleAi::healthPercent));
-    Optional<SkillDefinition> heal =
+    Optional<Skill> heal =
         usable(battle, unit).stream()
             .filter(skill -> skill.heal() > 0 && skill.target() == SkillTarget.ALLY)
-            .max(Comparator.comparingInt(SkillDefinition::heal));
+            .max(Comparator.comparingInt(Skill::heal));
     if (hurt.isEmpty() || heal.isEmpty()) {
       return false;
     }
@@ -74,8 +72,9 @@ public final class BattleAi {
   private boolean tryAttack(
       Battle battle, Combatant unit, Combatant target, List<BattleEvent> events) {
     if (dice.chance(SKILL_CHANCE)) {
-      for (SkillDefinition skill : usable(battle, unit)) {
+      for (Skill skill : usable(battle, unit)) {
         if (skill.target() == SkillTarget.ENEMY
+            && doesAnything(battle, skill, target)
             && castFromReach(battle, unit, skill, target, events)) {
           return true;
         }
@@ -117,17 +116,10 @@ public final class BattleAi {
     }
   }
 
-  private Collection<SkillDefinition> usable(Battle battle, Combatant unit) {
-    return unit.getDefinition().skills().stream()
-        .map(skills::get)
-        .filter(skill -> battle.canUse(unit, skill))
-        .toList();
-  }
-
   private static boolean castFromReach(
       Battle battle,
       Combatant unit,
-      SkillDefinition skill,
+      Skill skill,
       Combatant target,
       List<BattleEvent> events) {
     // A unit healing itself can stay where it is; its own tile moves with it.
@@ -145,6 +137,15 @@ public final class BattleAi {
           events.addAll(battle.cast(unit, skill, target.getPosition()));
         });
     return spot.isPresent();
+  }
+
+  private static Collection<Skill> usable(Battle battle, Combatant unit) {
+    return battle.skillsOf(unit).stream().filter(skill -> battle.canUse(unit, skill)).toList();
+  }
+
+  private static boolean doesAnything(Battle battle, Skill skill, Combatant target) {
+    return battle.skillDamage(skill, target) > 0
+        || battle.statusChances(skill, target).values().stream().anyMatch(chance -> chance > 0);
   }
 
   private static void moveTo(

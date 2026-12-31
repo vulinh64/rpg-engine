@@ -25,7 +25,7 @@ import java.util.stream.Stream;
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
  * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
- * unless it has that much.
+ * unless it has that much, {@code experience:n} gives everyone experience.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -38,7 +38,9 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
               partyMenu(),
               shop(),
               inn(),
+              skills(),
               arenaBattle(),
+              shapes(),
               storyBattle(),
               idleTurns(),
               reload())
@@ -80,6 +82,15 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "shot:6g-outside", "F9", "wait*2", "at:12,8");
   }
 
+  /** Spends two skill points, looks at a skill to learn and loads the game from before. */
+  private static List<String> skills() {
+    return List.of(
+        "experience:280", "K", "wait*2", "expect:SkillScreen", "points:4", "shot:6k-skills",
+        "Down", "wait*1", "Enter", "wait*1", "Enter", "wait*1", "points:2", "shot:6l-raised",
+        "Left", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "shot:6m-learnable",
+        "K", "wait*2", "expect:WorldScreen", "F9", "wait*2", "points:0");
+  }
+
   /** Pays for a night at the inn and loads the game from before. */
   private static List<String> inn() {
     return List.of(
@@ -106,6 +117,19 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Escape", "wait*2", "expect:BattleScreen",
           "Escape", "wait*2", "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen",
           "at:12,8");
+  }
+
+  /** Aims a line and a box in an arena battle where the heroes have mastered everything. */
+  private static List<String> shapes() {
+    return List.of(
+        "F2", "wait*2", "expect:ArenaScreen", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
+        "Right", "wait*1", "shot:8h-all-skills",
+        "Enter", "wait*3", "expect:BattleScreen", "Enter", "wait*2", "Enter", "wait*2",
+        "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down",
+        "wait*1", "Enter", "wait*2", "shot:8j-line", "Escape", "wait*2",
+        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8k-box",
+        "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2",
+        "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen", "at:12,8");
   }
 
   private static List<String> storyBattle() {
@@ -235,6 +259,22 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("map:")) {
       check(action, "map:" + game.getWorld().map().id());
+      return;
+    }
+    if (action.startsWith("experience:")) {
+      int amount = Integer.parseInt(action.substring(11));
+      game.getWorld()
+          .getState()
+          .getParty()
+          .forEach(
+              hero ->
+                  hero.gainExperience(amount, game.getWorld().getContent().experience()));
+      return;
+    }
+    if (action.startsWith("points:")) {
+      check(
+          action,
+          "points:" + game.getWorld().getState().getParty().getFirst().getSkillPoints());
       return;
     }
     if (action.startsWith("money:")) {

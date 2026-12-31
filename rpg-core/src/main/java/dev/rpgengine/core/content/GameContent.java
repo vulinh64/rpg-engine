@@ -1,9 +1,11 @@
 package dev.rpgengine.core.content;
 
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.ExperienceCurve;
 import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.world.GameMap;
@@ -18,6 +20,8 @@ import lombok.Builder;
 /**
  * All the data of one game. The engine itself contains no story, units or maps.
  *
+ * @param ultimateSkill id of the only skill that may do {@link Element#OMNI} damage, or null. Only
+ *     heroes can have it, and only the script command {@code teach} gives it to them
  * @param movedMaps ids of maps that no longer exist, and where saves made there continue
  */
 @Builder(toBuilder = true)
@@ -26,9 +30,11 @@ public record GameContent(
     String currency,
     int levelCap,
     ExperienceCurve experience,
+    SkillPoints skillPoints,
     Start start,
     List<StatusDefinition> statuses,
     List<SkillDefinition> skills,
+    String ultimateSkill,
     List<ItemDefinition> items,
     List<UnitDefinition> units,
     List<GameMap> maps,
@@ -55,6 +61,7 @@ public record GameContent(
 
   public GameContent {
     currency = currency == null ? DEFAULT_CURRENCY : currency;
+    skillPoints = skillPoints == null ? SkillPoints.DEFAULT : skillPoints;
     statuses = statuses == null ? Collections.emptyList() : List.copyOf(statuses);
     skills = skills == null ? Collections.emptyList() : List.copyOf(skills);
     items = items == null ? Collections.emptyList() : List.copyOf(items);

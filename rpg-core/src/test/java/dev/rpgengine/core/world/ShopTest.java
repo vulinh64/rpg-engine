@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.Fixtures;
+import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
@@ -106,7 +107,7 @@ class ShopTest {
         .id(id)
         .name(id)
         .kind(ItemKind.CONSUMABLE)
-        .heal(5)
+        .abilities(List.of(new Ability.Heal(List.of(5))))
         .price(price)
         .build();
   }

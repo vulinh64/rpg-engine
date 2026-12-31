@@ -1,17 +1,24 @@
 package dev.rpgengine.core.world;
 
+import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.ExperienceCurve;
+import dev.rpgengine.core.rules.KnownSkill;
+import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveGame;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -21,9 +28,14 @@ public final class PartyMember {
 
   private final UnitDefinition definition;
   private final int levelCap;
+  private final SkillPoints pointRules;
 
   @Getter(AccessLevel.NONE)
   private final Map<EquipmentSlot, ItemDefinition> equipment = new EnumMap<>(EquipmentSlot.class);
+
+  /** What the hero knows or can learn with points, then what events have taught it. */
+  @Getter(AccessLevel.NONE)
+  private final Map<String, Integer> skillLevels = new LinkedHashMap<>();
 
   /** What permanent boosts have added up to. */
   private Bonus boosts = Bonus.NONE;
@@ -33,23 +45,49 @@ public final class PartyMember {
   private int health;
   private int resource;
 
-  public PartyMember(UnitDefinition definition, int level, int levelCap) {
+  /** Skill points the hero has not spent yet. */
+  private int skillPoints;
+
+  public PartyMember(
+      UnitDefinition definition, int level, int levelCap, SkillPoints pointRules) {
     this.definition = definition;
     this.level = level;
     this.levelCap = levelCap;
+    this.pointRules = pointRules;
+    this.skillPoints = pointRules.upTo(level);
+    definition.skills().forEach(known -> skillLevels.put(known.skill(), known.level()));
     this.health = stats().maxHealth();
     this.resource = stats().maxResource();
   }
 
-  /** A hero from a save. Health and resource are limited to what the hero can have now. */
+  /**
+   * A hero from a save. Health and resource are limited to what the hero can have now, and skills to
+   * what the game data has now. A save from before skill points brings all points unspent.
+   */
   PartyMember(
       UnitDefinition definition,
       SaveGame.Member saved,
       Collection<ItemDefinition> worn,
-      int levelCap) {
-    this(definition, saved.level(), levelCap);
+      Map<String, SkillDefinition> skills,
+      int levelCap,
+      SkillPoints pointRules) {
+    this(definition, saved.level(), levelCap, pointRules);
     this.experience = saved.experience();
     this.boosts = saved.boosts();
+    if (saved.skillPoints() != null) {
+      this.skillPoints = saved.skillPoints();
+    }
+    skillLevels.replaceAll(
+        (id, start) ->
+            Math.clamp(saved.skills().getOrDefault(id, start), start, skills.get(id).levels()));
+    saved.skills().entrySet().stream()
+        .filter(entry -> entry.getValue() > 0 && skills.containsKey(entry.getKey()))
+        .sorted(Map.Entry.comparingByKey())
+        .forEach(
+            entry ->
+                skillLevels.putIfAbsent(
+                    entry.getKey(),
+                    Math.min(entry.getValue(), skills.get(entry.getKey()).levels())));
     worn.forEach(item -> equipment.put(item.slot(), item));
     recover(saved.health(), saved.resource());
   }
@@ -58,9 +96,29 @@ public final class PartyMember {
     return definition.growth().at(level, levelCap).with(bonus());
   }
 
-  /** The hero as it fights, with everything it wears. */
+  /** The hero as it fights, with everything it wears and has learned. */
   public UnitDefinition equipped() {
-    return definition.with(bonus());
+    List<KnownSkill> skills =
+        skillLevels.entrySet().stream()
+            .map(
+                entry ->
+                    KnownSkill.builder().skill(entry.getKey()).level(entry.getValue()).build())
+            .toList();
+    List<Ability> onHit =
+        Stream.concat(
+                definition.onHit().stream(),
+                equipment.values().stream().flatMap(item -> item.onHit().stream()))
+            .toList();
+    return definition.with(bonus()).toBuilder().skills(skills).onHit(onHit).build();
+  }
+
+  /** The level of a skill; 0 if the hero hasn't learned it. */
+  public int skillLevel(String skill) {
+    return skillLevels.getOrDefault(skill, 0);
+  }
+
+  public Map<String, Integer> skillLevels() {
+    return Collections.unmodifiableMap(skillLevels);
   }
 
   public Map<EquipmentSlot, ItemDefinition> equipment() {
@@ -79,6 +137,11 @@ public final class PartyMember {
     resource = stats().maxResource();
   }
 
+  /** Learns the first level of a skill, if the hero doesn't know it yet. */
+  public void learn(String skill) {
+    skillLevels.merge(skill, 1, Math::max);
+  }
+
   /** Returns the number of levels gained. A level-up restores health and resource. */
   public int gainExperience(int amount, ExperienceCurve curve) {
     int before = level;
@@ -86,11 +149,22 @@ public final class PartyMember {
     while (level < levelCap && experience >= curve.toNext(level)) {
       experience -= curve.toNext(level);
       level++;
+      skillPoints += pointRules.forReaching(level);
     }
     if (level > before) {
       rest();
     }
     return level - before;
+  }
+
+  /** Knows everything there is to its skills; for trying things out. */
+  void master(Map<String, SkillDefinition> skills) {
+    skillLevels.replaceAll((id, _) -> skills.get(id).levels());
+  }
+
+  void raiseSkill(String skill, int points) {
+    skillPoints -= points;
+    skillLevels.merge(skill, 1, Integer::sum);
   }
 
   /** Puts the item on and returns what was in its place. */

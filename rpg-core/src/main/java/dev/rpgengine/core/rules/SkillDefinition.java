@@ -1,33 +1,51 @@
 package dev.rpgengine.core.rules;
 
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Levels;
+import dev.rpgengine.core.grid.AreaShape;
 import java.util.Collections;
-import java.util.Map;
+import java.util.List;
 import lombok.Builder;
 
 /**
- * A skill. Skills never miss; flat resistances and status resistances still apply.
+ * A skill with all its levels. Lists hold one value per level, see {@link Levels}.
  *
- * @param range distance from the caster to the aimed tile
- * @param radius how far the effect spreads around the aimed tile; 0 hits one tile
- * @param damage base damage per element
- * @param drainPercent share of the damage returned to the caster's resource, from drainable targets
- * @param statuses status id to chance of applying it
+ * @param points skill points it takes to reach each level; 1 each if empty
+ * @param shape the tiles it covers; a single one if missing
+ * @param size how large the shape is; its smallest size if empty
  */
-@Builder
+@Builder(toBuilder = true)
 public record SkillDefinition(
     String id,
     String name,
     SkillTarget target,
-    int cost,
-    int range,
-    int radius,
-    Map<String, Integer> damage,
-    int heal,
-    int drainPercent,
-    Map<String, Integer> statuses) {
+    int levels,
+    List<Integer> points,
+    List<Integer> cost,
+    List<Integer> range,
+    AreaShape shape,
+    List<Integer> size,
+    List<Ability> abilities) {
 
   public SkillDefinition {
-    damage = damage == null ? Collections.emptyMap() : Map.copyOf(damage);
-    statuses = statuses == null ? Collections.emptyMap() : Map.copyOf(statuses);
+    levels = Math.max(1, levels);
+    points = points == null ? Collections.emptyList() : List.copyOf(points);
+    cost = cost == null ? Collections.emptyList() : List.copyOf(cost);
+    range = range == null ? Collections.emptyList() : List.copyOf(range);
+    shape = shape == null ? AreaShape.SINGLE : shape;
+    size = size == null ? Collections.emptyList() : List.copyOf(size);
+    abilities = abilities == null ? Collections.emptyList() : List.copyOf(abilities);
+  }
+
+  public Skill at(int level) {
+    if (level < 1 || level > levels) {
+      throw new IllegalArgumentException(id + " has no level " + level);
+    }
+    return Skill.of(this, level);
+  }
+
+  /** Skill points it takes to get from the level below to this one. */
+  public int pointsFor(int level) {
+    return points.isEmpty() ? 1 : Levels.at(points, level);
   }
 }

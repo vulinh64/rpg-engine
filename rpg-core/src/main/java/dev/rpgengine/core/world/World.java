@@ -53,7 +53,10 @@ public final class World {
   /** The starting heroes at any level, in full health. */
   static List<PartyMember> party(GameContent content, int level) {
     return content.start().party().stream()
-        .map(id -> new PartyMember(content.unit(id), level, content.levelCap()))
+        .map(
+            id ->
+                new PartyMember(
+                    content.unit(id), level, content.levelCap(), content.skillPoints()))
         .toList();
   }
 
@@ -109,6 +112,10 @@ public final class World {
 
   public PartyBag bag() {
     return new PartyBag(content, state);
+  }
+
+  public PartySkills skills() {
+    return new PartySkills(content);
   }
 
   public Shop shop(List<String> stock) {
@@ -235,11 +242,17 @@ public final class World {
     int experience = defeated.stream().mapToInt(UnitDefinition::experience).sum();
     int money = defeated.stream().mapToInt(UnitDefinition::money).sum();
     state.addMoney(money);
-    List<String> levelUps = new ArrayList<>();
+    List<LevelUp> levelUps = new ArrayList<>();
     for (PartyMember member : state.getParty()) {
       keepCondition(member, battle);
+      int pointsBefore = member.getSkillPoints();
       if (member.gainExperience(experience, content.experience()) > 0) {
-        levelUps.add(member.getDefinition().name());
+        levelUps.add(
+            LevelUp.builder()
+                .name(member.getDefinition().name())
+                .level(member.getLevel())
+                .skillPoints(member.getSkillPoints() - pointsBefore)
+                .build());
       }
     }
     return Rewards.builder()

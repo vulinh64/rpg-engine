@@ -8,11 +8,11 @@ import dev.rpgengine.core.battle.Team;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
-import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.Skill;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
@@ -47,11 +47,13 @@ final class BattleActions {
 
     @Override
     public String forecast(Combatant target) {
-      return "%s: %s, %d%% to hit"
-          .formatted(
-              side(hero, target),
-              damageText(battle.basicDamage(hero, target), target),
-              battle.hitChance(hero, target));
+      List<String> effects = new ArrayList<>();
+      effects.add(damageText(battle.basicDamage(hero, target), target));
+      effects.add(battle.hitChance(hero, target) + "% to hit");
+      battle
+          .statusChances(hero, target)
+          .forEach((status, chance) -> effects.add(status + " " + chance + "%"));
+      return side(hero, target) + ": " + String.join(", ", effects);
     }
   }
 
@@ -91,7 +93,7 @@ final class BattleActions {
   private static final class Cast implements BattleAction {
     private final Battle battle;
     private final Combatant hero;
-    private final SkillDefinition skill;
+    private final Skill skill;
 
     @Override
     public int range() {
@@ -99,8 +101,8 @@ final class BattleActions {
     }
 
     @Override
-    public int radius() {
-      return skill.radius();
+    public Set<GridPos> area(GridPos aim) {
+      return skill.area(hero.getPosition(), aim);
     }
 
     @Override
@@ -121,6 +123,11 @@ final class BattleActions {
       if (skill.heal() > 0) {
         return "+" + Math.min(skill.heal(), target.getMaxHealth() - target.getHealth());
       }
+      if (skill.restore() > 0) {
+        return "+%d RP"
+            .formatted(
+                Math.min(skill.restore(), target.getMaxResource() - target.getResource()));
+      }
       return battle.statusChances(skill, target).values().stream()
           .map(chance -> chance + "%")
           .collect(Collectors.joining(" "));
@@ -134,6 +141,9 @@ final class BattleActions {
       }
       if (skill.heal() > 0) {
         effects.add("heals " + skill.heal());
+      }
+      if (skill.restore() > 0) {
+        effects.add("restores " + skill.restore() + " RP");
       }
       battle
           .statusChances(skill, target)
@@ -156,8 +166,8 @@ final class BattleActions {
     }
 
     @Override
-    public int radius() {
-      return effect == null ? 0 : effect.radius();
+    public Set<GridPos> area(GridPos aim) {
+      return effect == null ? Set.of(aim) : effect.area(aim);
     }
 
     @Override
@@ -192,7 +202,6 @@ final class BattleActions {
   }
 
   private final Battle battle;
-  private final Map<String, SkillDefinition> skills;
   private final Combatant hero;
 
   BattleAction attack() {
@@ -203,14 +212,14 @@ final class BattleActions {
     return new Steal(battle, hero);
   }
 
-  BattleAction cast(SkillDefinition skill) {
+  BattleAction cast(Skill skill) {
     return new Cast(battle, hero, skill);
   }
 
   BattleAction use(ItemDefinition item) {
     Optional<Cast> effect =
         item.kind() == ItemKind.BATTLE
-            ? Optional.of(new Cast(battle, hero, skills.get(item.skill())))
+            ? Optional.of(new Cast(battle, hero, battle.skillOf(item)))
             : Optional.empty();
     return new Use(battle, hero, item, effect.orElse(null));
   }

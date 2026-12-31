@@ -1,7 +1,6 @@
 package dev.rpgengine.core.content;
 
 import dev.rpgengine.core.grid.GridPos;
-import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.Loot;
 import dev.rpgengine.core.rules.Growth;
@@ -83,14 +82,20 @@ final class ContentValidator {
   }
 
   private void checkRules() {
-    for (SkillDefinition skill : content.skills()) {
-      require(skill.target() != null, "skill " + skill.id() + ": target is missing");
-      known("skill " + skill.id(), "status", statuses, skill.statuses().keySet());
+    AbilityCheck abilities = new AbilityCheck(content, statuses, problems::add);
+    if (content.ultimateSkill() != null) {
+      known("ultimateSkill", "skill", skills, List.of(content.ultimateSkill()));
     }
+    content.skills().forEach(abilities::skill);
+    content.statuses().forEach(abilities::status);
+    content.items().forEach(abilities::item);
+    content.units().forEach(abilities::unit);
+    require(
+        content.skillPoints().perLevel() >= 0 && content.skillPoints().strong() >= 0,
+        "skillPoints can't be negative");
     for (UnitDefinition unit : content.units()) {
       String where = "unit " + unit.id();
       require(complete(unit.growth()), where + ": growth needs all four stats");
-      known(where, "skill", skills, unit.skills());
       known(where, "status", statuses, unit.statusResistances().keySet());
       known(where, "item", items, unit.drops().stream().map(Loot::item).toList());
       if (unit.carries() != null) {
@@ -101,25 +106,7 @@ final class ContentValidator {
 
   private void checkItems() {
     for (ItemDefinition item : content.items()) {
-      String where = "item " + item.id();
-      known(where, "status", statuses, item.cures());
-      known(where, "status", statuses, item.bonus().statusResistances().keySet());
-      known(where, "unit", units, item.users());
-      switch (item.kind()) {
-        case null -> problems.add(where + ": kind is missing");
-        case CONSUMABLE ->
-            require(
-                item.heal() > 0 || item.restore() > 0 || !item.cures().isEmpty(),
-                where + ": does nothing");
-        case BATTLE -> {
-          require(item.skill() != null, where + ": skill is missing");
-          if (item.skill() != null) {
-            known(where, "skill", skills, List.of(item.skill()));
-          }
-        }
-        case BOOST -> require(!item.bonus().equals(Bonus.NONE), where + ": does nothing");
-        case EQUIPMENT -> require(item.slot() != null, where + ": slot is missing");
-      }
+      known("item " + item.id(), "unit", units, item.users());
     }
   }
 
@@ -186,6 +173,12 @@ final class ContentValidator {
           require(give.count() > 0, where + ": gives no " + give.item());
         }
         case Command.Pay pay -> require(pay.amount() > 0, where + ": a payment must be positive");
+        case Command.Teach teach -> {
+          known(where, "skill", skills, Collections.singleton(teach.skill()));
+          if (teach.hero() != null) {
+            known(where, "unit", units, List.of(teach.hero()));
+          }
+        }
         case Command.Shop shop -> {
           require(!shop.stock().isEmpty(), where + ": a shop sells nothing");
           known(where, "item", items, shop.stock());
@@ -231,7 +224,7 @@ final class ContentValidator {
 
   private static boolean complete(Growth growth) {
     return growth != null
-        && Stream.of(growth.strength(), growth.spirit(), growth.vitality(), growth.speed())
+        && Stream.of(growth.strength(), growth.intelligence(), growth.vitality(), growth.speed())
             .noneMatch(Objects::isNull);
   }
 

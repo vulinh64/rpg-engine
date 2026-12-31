@@ -9,13 +9,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.battle.BattleEvent.Type;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Terrain;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.ResourceSource;
-import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.List;
@@ -33,14 +36,15 @@ class BattleTest {
       StatusDefinition.builder().id("poison").name("Poison").turns(2).healthPercentPerTurn(-10).build();
   private static final StatusDefinition STUN =
       StatusDefinition.builder().id("stun").name("Stun").turns(1).preventsAction(true).build();
-  private static final SkillDefinition BITE =
-      SkillDefinition.builder()
+  private static final Skill BITE =
+      Skill.builder()
           .id("bite")
           .name("Bite")
+          .level(1)
           .target(SkillTarget.ENEMY)
           .cost(5)
           .range(1)
-          .damage(Map.of("blood", 20))
+          .damage(Map.of(Element.ICE, 20))
           .drainPercent(50)
           .build();
 
@@ -85,18 +89,47 @@ class BattleTest {
   }
 
   @Test
+  void aWeaponCanAddDamageAndStatusesToEveryHit() {
+    List<Ability> onHit =
+        List.of(
+            Ability.Damage.builder().element(Element.FIRE).amount(List.of(9)).build(),
+            Ability.Inflict.builder().status("poison").chance(List.of(100)).build());
+    Combatant hero =
+        fighter(unit("hero").onHit(onHit).build(), Team.HEROES, 1, 1, Direction.RIGHT);
+    Combatant foe =
+        fighter(
+            unit("foe").resistances(Map.of(Element.FIRE, 4)).build(),
+            Team.ENEMIES,
+            2,
+            1,
+            Direction.RIGHT);
+    Battle battle = battle(UNLUCKY, hero, foe);
+    // Attack 25 against defence 7, and what the resistance leaves of the fire.
+    assertEquals(18 + 5, battle.basicDamage(hero, foe));
+    assertEquals(Map.of("Poison", 100), battle.statusChances(hero, foe));
+
+    battle.attack(hero, foe);
+
+    assertEquals(65 - 23, foe.getHealth());
+    assertEquals(Set.of(POISON), foe.statuses().keySet());
+  }
+
+  @Test
   void skillForecastsIncludeResistances() {
     Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.UP);
     Combatant foe =
         fighter(
-            unit("foe").resistances(Map.of("blood", 5)).statusResistances(Map.of("stun", 50)).build(),
+            unit("foe")
+                .resistances(Map.of(Element.ICE, 5))
+                .statusResistances(Map.of("stun", 50))
+                .build(),
             Team.ENEMIES,
             2,
             1,
             Direction.UP);
     Battle battle = battle(UNLUCKY, hero, foe);
-    SkillDefinition skill =
-        SkillDefinition.builder().damage(Map.of("blood", 20)).statuses(Map.of("stun", 60)).build();
+    Skill skill =
+        Skill.builder().damage(Map.of(Element.ICE, 20)).statuses(Map.of("stun", 60)).build();
 
     assertEquals(15, battle.skillDamage(skill, foe));
     assertEquals(Map.of("Stun", 30), battle.statusChances(skill, foe));
@@ -143,9 +176,9 @@ class BattleTest {
   }
 
   @Test
-  void drainingFillsTheCasterOnlyFromDrainableTargets() {
-    assertEquals(40 - 5 + 10, resourceAfterBiting(true));
-    assertEquals(40 - 5, resourceAfterBiting(false));
+  void drainingBlankTargetsGivesNothing() {
+    assertEquals(40 - 5 + 10, resourceAfterBiting(false));
+    assertEquals(40 - 5, resourceAfterBiting(true));
   }
 
   @Test
@@ -206,16 +239,17 @@ class BattleTest {
     return battle(dice, hero, foe).attack(hero, foe).getFirst().type();
   }
 
-  private static int resourceAfterBiting(boolean drainable) {
+  private static int resourceAfterBiting(boolean blank) {
     Combatant hero = weakened("hero", ResourceSource.DRAINING, 1);
     Combatant foe =
-        fighter(unit("foe").drainable(drainable).build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
+        fighter(unit("foe").blank(blank).build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
     battle(UNLUCKY, hero, foe).cast(hero, BITE, foe.getPosition());
     return hero.getResource();
   }
 
   private static Combatant weakened(String id, ResourceSource source, int y) {
-    var definition = unit(id).resourceSource(source).skills(List.of("bite")).build();
+    var bite = KnownSkill.builder().skill("bite").level(1).build();
+    var definition = unit(id).resourceSource(source).skills(List.of(bite)).build();
     return Combatant.builder()
         .id(id)
         .definition(definition)

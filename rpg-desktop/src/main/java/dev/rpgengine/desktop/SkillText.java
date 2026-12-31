@@ -1,0 +1,89 @@
+package dev.rpgengine.desktop;
+
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Element;
+import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.rules.Skill;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+
+/** Says what skills do. */
+@RequiredArgsConstructor
+final class SkillText {
+
+  private final GameContent content;
+
+  /** Cost and reach, such as "6 RP, an enemy, range 4, 3x3 box". */
+  static String use(Skill skill) {
+    String reach =
+        switch (skill.target()) {
+          case SELF -> "around the caster";
+          case ALLY -> "an ally, range " + skill.range();
+          case ENEMY -> "an enemy, range " + skill.range();
+        };
+    return skill.cost() + " RP, " + reach + area(skill);
+  }
+
+  /** The element's name in running text. */
+  static String element(Element element) {
+    return element.name().toLowerCase(Locale.ROOT);
+  }
+
+  String effects(Skill skill) {
+    List<String> parts = new ArrayList<>();
+    if (skill.heal() > 0) {
+      parts.add("Heals " + skill.heal());
+    }
+    if (skill.restore() > 0) {
+      parts.add("Restores " + skill.restore() + " RP");
+    }
+    if (!skill.cures().isEmpty()) {
+      parts.add("Cures " + String.join(", ", skill.cures().stream().sorted().map(this::status).toList()));
+    }
+    addDamageAndStatuses(parts, skill.damage(), skill.statuses());
+    if (skill.drainPercent() > 0) {
+      parts.add("Drains " + skill.drainPercent() + "%");
+    }
+    return String.join(", ", parts);
+  }
+
+  /** What a weapon adds to every hit. */
+  String onHit(Collection<Ability> abilities) {
+    List<String> parts = new ArrayList<>();
+    addDamageAndStatuses(parts, Skill.damage(abilities, 1), Skill.statuses(abilities, 1));
+    return String.join(", ", parts);
+  }
+
+  private void addDamageAndStatuses(
+      List<String> parts, Map<Element, Integer> damage, Map<String, Integer> statuses) {
+    damage.entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .forEach(
+            entry ->
+                parts.add("%d %s damage".formatted(entry.getValue(), element(entry.getKey()))));
+    statuses.entrySet().stream()
+        .sorted(Map.Entry.comparingByKey())
+        .forEach(entry -> parts.add(status(entry.getKey()) + " " + entry.getValue() + "%"));
+  }
+
+  private String status(String id) {
+    return content.statusesById().get(id).name();
+  }
+
+  private static String area(Skill skill) {
+    int size = skill.size();
+    if (size == skill.shape().getSmallest()) {
+      return "";
+    }
+    return switch (skill.shape()) {
+      case SINGLE -> "";
+      case BOX -> ", %dx%d box".formatted(size, size);
+      case CROSS -> size == 1 ? ", small cross" : ", large cross";
+      case LINE -> ", line of " + size;
+    };
+  }
+}

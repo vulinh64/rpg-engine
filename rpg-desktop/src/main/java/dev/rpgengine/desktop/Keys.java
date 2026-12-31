@@ -49,6 +49,10 @@ final class Keys {
     return pressed(Input.Keys.I);
   }
 
+  static boolean skills() {
+    return pressed(Input.Keys.K);
+  }
+
   static boolean save() {
     return pressed(Input.Keys.F5);
   }

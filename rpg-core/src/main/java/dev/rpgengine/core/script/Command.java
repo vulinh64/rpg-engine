@@ -18,6 +18,7 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.Give.class, name = "give"),
   @JsonSubTypes.Type(value = Command.Pay.class, name = "pay"),
   @JsonSubTypes.Type(value = Command.Heal.class, name = "heal"),
+  @JsonSubTypes.Type(value = Command.Teach.class, name = "teach"),
   @JsonSubTypes.Type(value = Command.Shop.class, name = "shop"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
 })
@@ -74,6 +75,14 @@ public sealed interface Command {
 
   /** Restores the health and resource of the whole party. */
   record Heal() implements Command {}
+
+  /**
+   * Teaches a skill for free, also one that skill points can't buy.
+   *
+   * @param hero id of the hero who learns it, or null for the whole party
+   */
+  @Builder
+  record Teach(String skill, String hero) implements Command {}
 
   @Builder
   record Branch(Condition when, List<Command> then, List<Command> otherwise) implements Command {

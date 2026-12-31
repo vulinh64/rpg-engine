@@ -32,14 +32,14 @@ public final class Fixtures {
     return UnitDefinition.builder()
         .id(id)
         .name(id)
-        .growth(Growth.builder().strength(five).spirit(five).vitality(five).speed(five).build())
+        .growth(
+            Growth.builder().strength(five).intelligence(five).vitality(five).speed(five).build())
         .weaponPower(10)
         .attackRange(1)
         .accuracy(80)
         .evasion(10)
         .experience(20)
-        .slayReward(7)
-        .drainable(true);
+        .slayReward(7);
   }
 
   public static Combatant fighter(

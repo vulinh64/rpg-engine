@@ -147,7 +147,7 @@ class DemoContentTest {
                 .build(),
             dice);
     Battle battle = arena.startBattle();
-    BattleAi ai = new BattleAi(content.skillsById(), arena.world().map(), dice);
+    BattleAi ai = new BattleAi(arena.world().map(), dice);
     for (int phase = 0; phase < MAX_PHASES && battle.outcome() == Outcome.ONGOING; phase++) {
       Optional<Combatant> next = nextUnit(battle);
       while (next.isPresent()) {

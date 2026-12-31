@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.Fixtures;
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Attribute;
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.battle.Battle;
 import dev.rpgengine.core.battle.BattleEvent;
 import dev.rpgengine.core.battle.BattleEvent.Type;
@@ -33,26 +36,32 @@ import org.junit.jupiter.api.Test;
 class ItemTest {
 
   private static final ItemDefinition POTION =
-      item("potion", ItemKind.CONSUMABLE).heal(20).cures(List.of("burn")).build();
-  private static final ItemDefinition BOMB = item("bomb", ItemKind.BATTLE).skill("blast").build();
+      item("potion", ItemKind.CONSUMABLE)
+          .abilities(List.of(new Ability.Heal(List.of(20)), new Ability.Cure("burn")))
+          .build();
+  private static final ItemDefinition BOMB =
+      item("bomb", ItemKind.BATTLE)
+          .abilities(List.of(Ability.Cast.builder().skill("blast").level(1).build()))
+          .build();
   private static final ItemDefinition ROOT =
-      item("root", ItemKind.BOOST).bonus(Bonus.builder().health(5).build()).build();
+      item("root", ItemKind.BOOST).abilities(List.of(improve(Attribute.HEALTH, 5))).build();
   private static final ItemDefinition SWORD =
       item("sword", ItemKind.EQUIPMENT)
           .slot(EquipmentSlot.WEAPON)
           .users(List.of("drainer"))
-          .bonus(Bonus.builder().attack(4).build())
+          .abilities(List.of(improve(Attribute.ATTACK, 4)))
           .build();
   private static final ItemDefinition CAP =
       item("cap", ItemKind.EQUIPMENT)
           .slot(EquipmentSlot.HEAD)
-          .bonus(
-              Bonus.builder().attack(1).health(10).statusResistances(Map.of("burn", 80)).build())
+          .abilities(
+              List.of(
+                  improve(Attribute.ATTACK, 1), improve(Attribute.HEALTH, 10), resistBurning()))
           .build();
   private static final ItemDefinition COAT =
       item("coat", ItemKind.EQUIPMENT)
           .slot(EquipmentSlot.BODY)
-          .bonus(Bonus.builder().regen(3).statusResistances(Map.of("burn", 80)).build())
+          .abilities(List.of(improve(Attribute.REGEN, 3), resistBurning()))
           .build();
 
   private static final GameContent CONTENT =
@@ -83,10 +92,18 @@ class ItemTest {
                       .id("blast")
                       .name("Blast")
                       .target(SkillTarget.ENEMY)
-                      .cost(999)
-                      .range(4)
-                      .damage(Map.of("fire", 500))
-                      .statuses(Map.of("burn", 100))
+                      .cost(List.of(999))
+                      .range(List.of(4))
+                      .abilities(
+                          List.of(
+                              Ability.Damage.builder()
+                                  .element(Element.FIRE)
+                                  .amount(List.of(500))
+                                  .build(),
+                              Ability.Inflict.builder()
+                                  .status("burn")
+                                  .chance(List.of(100))
+                                  .build()))
                       .build()))
           .units(
               List.of(
@@ -292,6 +309,14 @@ class ItemTest {
     World world = World.newGame(CONTENT, UNLUCKY);
     items.forEach(world.getState().getInventory()::add);
     return world;
+  }
+
+  private static Ability improve(Attribute attribute, int amount) {
+    return Ability.Improve.builder().attribute(attribute).amount(List.of(amount)).build();
+  }
+
+  private static Ability resistBurning() {
+    return Ability.ResistStatus.builder().status("burn").chance(List.of(80)).build();
   }
 
   private static PartyMember hero(World world) {

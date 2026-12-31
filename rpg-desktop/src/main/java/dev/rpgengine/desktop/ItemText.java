@@ -1,5 +1,6 @@
 package dev.rpgengine.desktop;
 
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.EquipmentSlot;
@@ -8,13 +9,17 @@ import dev.rpgengine.core.item.ItemKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 
 /** Says what items do. */
-@RequiredArgsConstructor
 final class ItemText {
 
   private final GameContent content;
+  private final SkillText skillText;
+
+  ItemText(GameContent content) {
+    this.content = content;
+    this.skillText = new SkillText(content);
+  }
 
   static String slot(EquipmentSlot slot) {
     return switch (slot) {
@@ -47,9 +52,15 @@ final class ItemText {
     return switch (item.kind()) {
       case CONSUMABLE -> consumable(item);
       case BATTLE ->
-          "In battle: " + content.skillsById().get(item.skill()).name();
+          item.cast()
+              .map(cast -> content.skillsById().get(cast.skill()).at(cast.level()))
+              .map(skill -> "In battle: %s (%s)".formatted(skill.name(), skillText.effects(skill)))
+              .orElse("");
       case BOOST -> "For good: " + bonus(item.bonus());
-      case EQUIPMENT -> bonus(item.bonus());
+      case EQUIPMENT ->
+          item.onHit().isEmpty()
+              ? bonus(item.bonus())
+              : bonus(item.bonus()) + ".  Hits: " + skillText.onHit(item.onHit());
     };
   }
 
@@ -70,7 +81,7 @@ final class ItemText {
   private String bonus(Bonus bonus) {
     List<String> parts = new ArrayList<>();
     add(parts, "Strength", bonus.strength());
-    add(parts, "Spirit", bonus.spirit());
+    add(parts, "Intelligence", bonus.intelligence());
     add(parts, "Vitality", bonus.vitality());
     add(parts, "Speed", bonus.speed());
     add(parts, "HP", bonus.health());
@@ -94,8 +105,9 @@ final class ItemText {
     return content.statusesById().get(id).name();
   }
 
-  private static void addAll(List<String> parts, Map<String, Integer> resistances) {
-    resistances.forEach((element, amount) -> add(parts, "Anti-" + element, amount));
+  private static void addAll(List<String> parts, Map<Element, Integer> resistances) {
+    resistances.forEach(
+        (element, amount) -> add(parts, "Anti-" + SkillText.element(element), amount));
   }
 
   private static void add(List<String> parts, String name, int amount) {

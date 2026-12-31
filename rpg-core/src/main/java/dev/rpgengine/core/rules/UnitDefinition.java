@@ -1,10 +1,13 @@
 package dev.rpgengine.core.rules;
 
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.Loot;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.Builder;
 
 /**
@@ -13,7 +16,11 @@ import lombok.Builder;
  * @param critBonus extra damage of a critical hit, in percent
  * @param resistances element to flat damage reduction
  * @param statusResistances status id to chance of blocking it
- * @param drainable whether draining this unit gives anything back
+ * @param skills in the order the computer prefers them
+ * @param onHit what basic attacks do besides their usual damage: damage or statuses
+ * @param weaknesses elements that do half of their unreduced damage on top
+ * @param blank whether there is no life in the unit: immune to {@link Element#LIFE}, and draining it
+ *     gives nothing back
  * @param slayReward resource restored to every {@link ResourceSource#SLAYING} hero on its death
  * @param money what the party gets for defeating the unit
  * @param canSteal whether the unit can steal in battle
@@ -33,10 +40,12 @@ public record UnitDefinition(
     int evasion,
     int critChance,
     int critBonus,
-    Map<String, Integer> resistances,
+    Map<Element, Integer> resistances,
     Map<String, Integer> statusResistances,
-    List<String> skills,
-    boolean drainable,
+    List<KnownSkill> skills,
+    List<Ability> onHit,
+    Set<Element> weaknesses,
+    boolean blank,
     int experience,
     int slayReward,
     int money,
@@ -49,6 +58,8 @@ public record UnitDefinition(
     statusResistances =
         statusResistances == null ? Collections.emptyMap() : Map.copyOf(statusResistances);
     skills = skills == null ? Collections.emptyList() : List.copyOf(skills);
+    weaknesses = weaknesses == null ? Collections.emptySet() : Set.copyOf(weaknesses);
+    onHit = onHit == null ? Collections.emptyList() : List.copyOf(onHit);
     drops = drops == null ? Collections.emptyList() : List.copyOf(drops);
   }
 

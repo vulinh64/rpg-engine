@@ -32,6 +32,7 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
 | Escape or Backspace | Menus and battle | Go back; in battle, pick another spot or take the move back |
 | F1 | Everywhere | Show the keys |
 | I | Walking | Items and equipment |
+| K | Walking | Skills: spend skill points |
 | F5 / F9 | Walking | Save / load |
 | F2 | Walking | Test arena |
 | Tab | Battle | End your turn |
@@ -48,8 +49,10 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
   from the menu picks another spot; Escape again takes the move back.
 - Speed widens the movement area and adds to defence.
 - Attacks from behind always hit. From the side they can miss. From the front they can also be evaded.
-- Damage is attack minus defence, at least 1. Skills never miss; elemental resistance is flat.
+- Damage is attack minus defence, at least 1. Skills never miss.
+- Intelligence is added to the damage and healing of a hero's or monster's spells, not to battle items.
 - `DRAINING` heroes refill their resource by draining enemies with skills, `SLAYING` heroes from kills.
+  Draining `blank` units gives nothing.
 - All balance formulas are in `Stats`; everything else is data.
 - Escaping always works, except from groups marked `inescapable`. The party steps back and keeps its
   condition; the enemies recover, but don't get back what was stolen.
@@ -76,6 +79,53 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
   price can't be traded.
 - The `shop` command opens a shop with the listed `stock`, so what is for sale depends on the character and
   the page. A page can wait for a won battle with `"switchOn": "defeated:<enemy group>"`.
+
+## Abilities
+
+Spells and items are lists of `abilities`. Each has a `type` and a value per level, such as
+`"amount": [16, 26, 38, 52]`; a single number is the same at every level. The types are explained in
+`Ability`, and the data is refused if one is used where it can't work:
+
+| Used by | Types |
+|---|---|
+| Spells | `DAMAGE`, `HEAL`, `RESTORE`, `STATUS`, `CURE`, `DRAIN` |
+| Consumables | `HEAL`, `RESTORE`, `CURE` |
+| Battle items | `CAST` a spell at a fixed level |
+| Equipment, boosts | `BONUS`, `RESISTANCE`, `STATUS_RESISTANCE` |
+| `onHit` of equipment and units | `DAMAGE`, `STATUS` |
+
+Heroes get skill points for levelling up (`skillPoints`): 1 each, but 10 for reaching level 10, 20 and 30.
+A spell's `points` say what each level costs, 1 if left out. A hero's spell at level 0 has to be learned.
+
+The `ultimateSkill` is only for heroes. Points can't buy it: the script command `teach` gives it to them.
+To try it before that, set "Skills" in the test arena to everything.
+
+### Shapes
+
+A spell's `shape` says which tiles it covers, its `size` per level how many. Every shape covers the aimed
+tile. It doesn't matter whether there are walls in between.
+
+| Shape | Size | Tiles |
+|---|---|---|
+| `SINGLE` | none | The aimed tile |
+| `BOX` | 1 to 3 | 3 is centred on the aimed tile; 2 has it as the corner nearest to the caster |
+| `CROSS` | 0 to 2 | Everything within that many steps, so 2 is a diamond five tiles wide |
+| `LINE` | 1 to 5 | From the aimed tile straight on away from the caster |
+
+### Elements
+
+`PHYSICAL`, `FIRE`, `THUNDER`, `ICE` and `HOLY` damage is reduced by the target's flat resistance. A unit with
+the element among its `weaknesses` takes half of the unreduced damage on top. Two are special:
+
+- `LIFE` ignores resistance and defence, but does nothing to units marked `blank`.
+- `OMNI` belongs to the `ultimateSkill`. A weakness to any element counts as a weakness to it.
+
+### Statuses
+
+A status can change health every turn, prevent acting, moving or casting, make attacks from the front and
+side miss (`missesUnlessBehind`), and carry `BONUS` and resistance abilities, negative ones included. It can
+also be a ward: `nullifies` names an element that does no damage, `prevents` the statuses it ends and keeps
+away. `buff` marks the good ones. All of them end with the battle.
 
 ## Maps, doors and gates
 

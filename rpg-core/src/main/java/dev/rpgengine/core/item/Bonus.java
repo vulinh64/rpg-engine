@@ -1,5 +1,10 @@
 package dev.rpgengine.core.item;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Element;
+import dev.rpgengine.core.ability.Levels;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -18,7 +23,7 @@ import lombok.Builder;
 @Builder
 public record Bonus(
     int strength,
-    int spirit,
+    @JsonAlias("spirit") int intelligence,
     int vitality,
     int speed,
     int health,
@@ -31,7 +36,7 @@ public record Bonus(
     int critBonus,
     int move,
     int regen,
-    Map<String, Integer> resistances,
+    Map<Element, Integer> resistances,
     Map<String, Integer> statusResistances) {
 
   public static final Bonus NONE = builder().build();
@@ -42,7 +47,12 @@ public record Bonus(
         statusResistances == null ? Collections.emptyMap() : Map.copyOf(statusResistances);
   }
 
-  public static Map<String, Integer> sum(Map<String, Integer> one, Map<String, Integer> other) {
+  /** What the bonuses and resistances among the abilities add up to. */
+  public static Bonus of(Collection<Ability> abilities, int level) {
+    return abilities.stream().map(ability -> of(ability, level)).reduce(NONE, Bonus::plus);
+  }
+
+  public static <K> Map<K, Integer> sum(Map<K, Integer> one, Map<K, Integer> other) {
     return Stream.of(one, other)
         .flatMap(map -> map.entrySet().stream())
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, Integer::sum));
@@ -51,7 +61,7 @@ public record Bonus(
   public Bonus plus(Bonus other) {
     return builder()
         .strength(strength + other.strength)
-        .spirit(spirit + other.spirit)
+        .intelligence(intelligence + other.intelligence)
         .vitality(vitality + other.vitality)
         .speed(speed + other.speed)
         .health(health + other.health)
@@ -67,5 +77,21 @@ public record Bonus(
         .resistances(sum(resistances, other.resistances))
         .statusResistances(sum(statusResistances, other.statusResistances))
         .build();
+  }
+
+  private static Bonus of(Ability ability, int level) {
+    return switch (ability) {
+      case Ability.Improve improve ->
+          improve.attribute().of(Levels.at(improve.amount(), level));
+      case Ability.Resist resist ->
+          builder()
+              .resistances(Map.of(resist.element(), Levels.at(resist.amount(), level)))
+              .build();
+      case Ability.ResistStatus resist ->
+          builder()
+              .statusResistances(Map.of(resist.status(), Levels.at(resist.chance(), level)))
+              .build();
+      default -> NONE;
+    };
   }
 }

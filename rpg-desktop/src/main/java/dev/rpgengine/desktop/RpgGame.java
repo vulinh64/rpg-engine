@@ -128,6 +128,10 @@ public final class RpgGame extends Game {
     setScreen(new PartyScreen(this));
   }
 
+  void openSkills() {
+    setScreen(new SkillScreen(this));
+  }
+
   /** Trading; leaving the shop goes back to the given screen. */
   void openShop(List<String> stock, Screen back) {
     setScreen(new ShopScreen(this, stock, back));

@@ -13,7 +13,7 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
-import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.GameMap;
@@ -28,6 +28,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.Builder;
@@ -74,7 +75,6 @@ final class BattleScreen extends ScreenAdapter {
   private final Battle battle;
   private final BattlePlayback playback;
   private final BattleAi ai;
-  private final Map<String, SkillDefinition> skills;
   private final Deque<String> log = new ArrayDeque<>();
 
   private Mode mode = Mode.BROWSE;
@@ -103,8 +103,7 @@ final class BattleScreen extends ScreenAdapter {
     this.enemies = enemies;
     this.battle = world.startBattle(enemies);
     this.playback = new BattlePlayback(battle, this::report);
-    this.skills = world.getContent().skillsById();
-    this.ai = new BattleAi(skills, map, Dice.random());
+    this.ai = new BattleAi(map, Dice.random());
     this.cursor = battle.living(Team.HEROES).getFirst().getPosition();
     log.add("Battle! Pick a hero with Enter. Tab ends your turn.");
   }
@@ -313,10 +312,6 @@ final class BattleScreen extends ScreenAdapter {
     return selected.getPosition().distanceTo(pos) <= aimed.range();
   }
 
-  private List<SkillDefinition> knownSkills() {
-    return selected.getDefinition().skills().stream().map(skills::get).toList();
-  }
-
   private List<Entry> menuEntries() {
     return switch (mode) {
       case GROUND -> groundEntries();
@@ -361,11 +356,12 @@ final class BattleScreen extends ScreenAdapter {
   }
 
   private List<Entry> actionEntries() {
-    BattleActions actions = new BattleActions(battle, skills, selected);
+    BattleActions actions = new BattleActions(battle, selected);
     List<Entry> entries = new ArrayList<>();
     entries.add(entry("Attack", () -> aim(actions.attack())));
-    for (SkillDefinition skill : knownSkills()) {
-      String label = skill.name() + "  " + skill.cost();
+    for (Skill skill : battle.skillsOf(selected)) {
+      String level = skill.level() > 1 ? " " + skill.level() : "";
+      String label = "%s%s  %d RP".formatted(skill.name(), level, skill.cost());
       entries.add(
           battle.canUse(selected, skill)
               ? entry(label, () -> aim(actions.cast(skill)))
@@ -383,7 +379,7 @@ final class BattleScreen extends ScreenAdapter {
   }
 
   private List<Entry> itemEntries() {
-    BattleActions actions = new BattleActions(battle, skills, selected);
+    BattleActions actions = new BattleActions(battle, selected);
     PartyBag bag = world.bag();
     return battleItems().stream()
         .map(item -> entry(item.name() + "  x" + bag.count(item), () -> aim(actions.use(item))))
@@ -495,10 +491,11 @@ final class BattleScreen extends ScreenAdapter {
     if (mode == Mode.MOVE) {
       battle.reachable(selected).forEach(pos -> view.highlight(pos, MOVE_TILE));
     } else if (mode == Mode.AIM) {
+      Set<GridPos> area = inRange(cursor) ? aimed.area(cursor) : Set.of();
       for (int y = 0; y < map.height(); y++) {
         for (int x = 0; x < map.width(); x++) {
           GridPos pos = GridPos.of(x, y);
-          if (inRange(cursor) && pos.distanceTo(cursor) <= aimed.radius()) {
+          if (area.contains(pos)) {
             view.highlight(pos, AREA_TILE);
           } else if (inRange(pos)) {
             view.highlight(pos, RANGE_TILE);
@@ -568,13 +565,13 @@ final class BattleScreen extends ScreenAdapter {
                           unit.getMaxResource(),
                           unit.getStats().move(),
                           unit.getStats().defence() + unit.getDefinition().armor());
-              String statuses =
-                  unit.statuses().keySet().stream()
-                      .map(StatusDefinition::name)
-                      .collect(Collectors.joining(", "));
               canvas.panel(6, 6, 420, 44);
               canvas.text(line, 14, 12, Color.WHITE);
-              canvas.text(preview(unit).orElse(statuses), 14, 30, Color.GOLD);
+              Optional<String> preview = preview(unit);
+              canvas.text(preview.orElse(statuses(unit, false)), 14, 30, Color.GOLD);
+              if (preview.isEmpty()) {
+                canvas.right(statuses(unit, true), 418, 30, Color.SKY);
+              }
             });
   }
 
@@ -596,7 +593,7 @@ final class BattleScreen extends ScreenAdapter {
   }
 
   private void drawResult() {
-    canvas.panel(140, 170, 360, 122);
+    canvas.panel(100, 170, 440, 122);
     if (rewards == null) {
       canvas.centered("Defeat", 320, 185, Color.SCARLET);
       String next = "Enter starts a new game";
@@ -616,8 +613,10 @@ final class BattleScreen extends ScreenAdapter {
         207,
         Color.WHITE);
     if (!rewards.levelUps().isEmpty()) {
+      List<String> heroes =
+          rewards.levelUps().stream().map(up -> up.name() + " +" + up.skillPoints()).toList();
       canvas.centered(
-          "Level up: " + String.join(", ", rewards.levelUps()), 320, 229, Color.LIME);
+          "Level up, skill points: " + String.join(", ", heroes), 320, 229, Color.LIME);
     }
     if (!rewards.items().isEmpty()) {
       canvas.centered("Found: " + String.join(", ", rewards.items()), 320, 249, Color.SKY);
@@ -627,5 +626,12 @@ final class BattleScreen extends ScreenAdapter {
 
   private static Entry entry(String label, Runnable choose) {
     return Entry.builder().label(label).choose(choose).build();
+  }
+
+  private static String statuses(Combatant unit, boolean buffs) {
+    return unit.statuses().keySet().stream()
+        .filter(status -> status.buff() == buffs)
+        .map(StatusDefinition::name)
+        .collect(Collectors.joining(", "));
   }
 }

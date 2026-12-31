@@ -1,42 +1,74 @@
 package dev.rpgengine.core.item;
 
+import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Levels;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import lombok.Builder;
 
 /**
- * An item. Which fields count depends on the kind.
+ * An item. The kind decides when its abilities work: when it is used, for good, or while it is worn.
  *
  * @param price what it costs in a shop; 0 if it can't be traded
- * @param heal health a consumable gives back
- * @param restore resource a consumable gives back
- * @param cures ids of the statuses a consumable ends
- * @param skill id of the skill a battle item sets off
  * @param slot where equipment is worn
- * @param bonus what equipment or a boost adds
  * @param users ids of the heroes who can wear the equipment; empty for everyone
+ * @param onHit what the wearer's basic attacks do besides their usual damage
  */
-@Builder
+@Builder(toBuilder = true)
 public record ItemDefinition(
     String id,
     String name,
     ItemKind kind,
     int price,
-    int heal,
-    int restore,
-    List<String> cures,
-    String skill,
     EquipmentSlot slot,
-    Bonus bonus,
-    List<String> users) {
+    List<String> users,
+    List<Ability> abilities,
+    List<Ability> onHit) {
+
+  /** Items have a single level. */
+  private static final int LEVEL = 1;
 
   public ItemDefinition {
-    cures = cures == null ? Collections.emptyList() : List.copyOf(cures);
-    bonus = bonus == null ? Bonus.NONE : bonus;
     users = users == null ? Collections.emptyList() : List.copyOf(users);
+    abilities = abilities == null ? Collections.emptyList() : List.copyOf(abilities);
+    onHit = onHit == null ? Collections.emptyList() : List.copyOf(onHit);
   }
 
   public boolean fits(String hero) {
     return kind == ItemKind.EQUIPMENT && (users.isEmpty() || users.contains(hero));
+  }
+
+  /** Health a consumable gives back. */
+  public int heal() {
+    return only(Ability.Heal.class).stream()
+        .mapToInt(heal -> Levels.at(heal.amount(), LEVEL))
+        .sum();
+  }
+
+  /** Resource a consumable gives back. */
+  public int restore() {
+    return only(Ability.Restore.class).stream()
+        .mapToInt(restore -> Levels.at(restore.amount(), LEVEL))
+        .sum();
+  }
+
+  /** Ids of the statuses a consumable ends. */
+  public List<String> cures() {
+    return only(Ability.Cure.class).stream().map(Ability.Cure::status).toList();
+  }
+
+  /** The spell a battle item sets off. */
+  public Optional<Ability.Cast> cast() {
+    return only(Ability.Cast.class).stream().findFirst();
+  }
+
+  /** What equipment or a boost adds. */
+  public Bonus bonus() {
+    return Bonus.of(abilities, LEVEL);
+  }
+
+  private <T extends Ability> List<T> only(Class<T> type) {
+    return abilities.stream().filter(type::isInstance).map(type::cast).toList();
   }
 }

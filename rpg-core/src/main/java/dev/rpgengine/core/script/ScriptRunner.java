@@ -37,6 +37,12 @@ public final class ScriptRunner {
         case Command.Give give -> state.getInventory().add(give.item(), give.count());
         case Command.Pay pay -> state.addMoney(-pay.amount());
         case Command.Heal _ -> state.getParty().forEach(PartyMember::rest);
+        case Command.Teach teach ->
+            state.getParty().stream()
+                .filter(
+                    member ->
+                        teach.hero() == null || teach.hero().equals(member.getDefinition().id()))
+                .forEach(member -> member.learn(teach.skill()));
         case Command.Branch branch ->
             push(branch.when().test(state) ? branch.then() : branch.otherwise());
       }

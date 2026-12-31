@@ -1,6 +1,7 @@
 package dev.rpgengine.core.content;
 
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.io.IOException;
@@ -14,7 +15,10 @@ import lombok.NoArgsConstructor;
 public final class ContentLoader {
 
   private static final ObjectMapper MAPPER =
-      JsonMapper.builder().enable(JsonParser.Feature.ALLOW_COMMENTS).build();
+      JsonMapper.builder()
+          .enable(JsonParser.Feature.ALLOW_COMMENTS)
+          .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+          .build();
 
   public static GameContent load(InputStream json) throws IOException {
     GameContent content = MAPPER.readValue(json, GameContent.class);

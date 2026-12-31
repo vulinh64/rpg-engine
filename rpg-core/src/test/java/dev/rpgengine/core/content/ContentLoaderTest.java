@@ -1,5 +1,6 @@
 package dev.rpgengine.core.content;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,5 +37,32 @@ class ContentLoaderTest {
     assertTrue(message.contains("unknown map nowhere"), message);
     assertTrue(message.contains("leads onto another exit"), message);
     assertTrue(message.contains("moved map old: unknown map gone"), message);
+  }
+
+  @Test
+  void theUltimateSkillIsOnlyForHeroesAndNobodyElseDoesOmniDamage() {
+    String json =
+        """
+        {
+          "levelCap": 5,
+          "ultimateSkill": "ultima",
+          "skills": [
+            {"id": "ultima", "target": "ENEMY", "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]},
+            {"id": "copy", "target": "ENEMY", "shape": "LINE", "size": 6, "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]}
+          ],
+          "units": [{"id": "dragon", "skills": [{"skill": "ultima", "level": 1}]}],
+          "items": [{"id": "scroll", "kind": "BATTLE", "abilities": [{"type": "CAST", "skill": "ultima"}]}]
+        }
+        """;
+    var input = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
+
+    String message =
+        assertThrows(ContentException.class, () -> ContentLoader.load(input)).getMessage();
+
+    assertTrue(message.contains("skill copy: only the ultimateSkill can do OMNI"), message);
+    assertTrue(message.contains("skill copy: the size of a LINE goes from 1 to 5"), message);
+    assertFalse(message.contains("skill ultima: only"), message);
+    assertTrue(message.contains("unit dragon: ultima is only for heroes"), message);
+    assertTrue(message.contains("item scroll Cast: ultima is only for heroes"), message);
   }
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.Fixtures;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.world.GameState;
 import dev.rpgengine.core.world.PartyMember;
 import java.util.List;
@@ -44,8 +45,8 @@ class ScriptRunnerTest {
 
   @Test
   void aNightAtTheInnCostsMoneyAndHealsEveryone() {
-    PartyMember hero = new PartyMember(Fixtures.unit("hero").build(), 1, 10);
-    PartyMember fallen = new PartyMember(Fixtures.unit("fallen").build(), 1, 10);
+    PartyMember hero = member("hero");
+    PartyMember fallen = member("fallen");
     hero.recover(20, 3);
     fallen.recover(0, 0);
     GameState guests = new GameState(List.of(hero, fallen), "m", GridPos.of(0, 0));
@@ -74,6 +75,10 @@ class ScriptRunnerTest {
         .text(text)
         .then(List.of(Command.AddVariable.builder().name("v").amount(amount).build()))
         .build();
+  }
+
+  private static PartyMember member(String id) {
+    return new PartyMember(Fixtures.unit(id).build(), 1, 10, SkillPoints.DEFAULT);
   }
 
   private static Command.Say say(String text) {

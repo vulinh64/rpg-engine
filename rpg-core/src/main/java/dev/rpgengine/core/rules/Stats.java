@@ -13,7 +13,7 @@ import lombok.Builder;
 @Builder
 public record Stats(
     int strength,
-    int spirit,
+    int intelligence,
     int vitality,
     int speed,
     int healthBonus,
@@ -28,7 +28,12 @@ public record Stats(
   }
 
   public int maxResource() {
-    return 5 + spirit * 8 + vitality * 2 + resourceBonus;
+    return 5 + intelligence * 8 + vitality * 2 + resourceBonus;
+  }
+
+  /** Added to the damage of every element of a spell, and to what it heals. */
+  public int spellPower() {
+    return intelligence;
   }
 
   public int attack() {
@@ -43,12 +48,13 @@ public record Stats(
     return Math.min(MAX_MOVE, 3 + speed / 8 + moveBonus);
   }
 
+  /** Core stats don't drop below zero, whatever weakens them. */
   public Stats with(Bonus bonus) {
     return builder()
-        .strength(strength + bonus.strength())
-        .spirit(spirit + bonus.spirit())
-        .vitality(vitality + bonus.vitality())
-        .speed(speed + bonus.speed())
+        .strength(Math.max(0, strength + bonus.strength()))
+        .intelligence(Math.max(0, intelligence + bonus.intelligence()))
+        .vitality(Math.max(0, vitality + bonus.vitality()))
+        .speed(Math.max(0, speed + bonus.speed()))
         .healthBonus(healthBonus + bonus.health())
         .resourceBonus(resourceBonus + bonus.resource())
         .moveBonus(moveBonus + bonus.move())

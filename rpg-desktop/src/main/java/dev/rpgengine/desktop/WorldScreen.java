@@ -95,6 +95,10 @@ final class WorldScreen extends ScreenAdapter {
       game.openParty();
       return;
     }
+    if (Keys.skills()) {
+      game.openSkills();
+      return;
+    }
     if (Keys.save()) {
       notice = game.save();
       noticeLeft = NOTICE_SECONDS;

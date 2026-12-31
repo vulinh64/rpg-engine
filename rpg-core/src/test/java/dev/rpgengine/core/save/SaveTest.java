@@ -90,6 +90,7 @@ class SaveTest {
     World world = World.restore(CONTENT, new SaveFile(path).read(), UNLUCKY);
 
     assertEquals(9, world.getState().getParty().getFirst().getHealth());
+    assertEquals(1, world.getState().getParty().getFirst().getSkillPoints());
     assertTrue(world.bag().items().isEmpty());
     assertEquals(0, world.getState().getMoney());
   }

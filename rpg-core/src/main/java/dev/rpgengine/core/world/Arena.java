@@ -15,9 +15,14 @@ import lombok.Builder;
 @Builder
 public record Arena(World world, EnemyGroup enemies) {
 
-  /** What to fight, and where. */
+  /**
+   * What to fight, and where.
+   *
+   * @param allSkills whether the heroes have mastered all their skills, the ultimate one included
+   */
   @Builder
-  public record Setup(String map, int partyLevel, int enemyLevel, List<String> units) {
+  public record Setup(
+      String map, int partyLevel, int enemyLevel, List<String> units, boolean allSkills) {
     public Setup {
       units = units == null ? Collections.emptyList() : List.copyOf(units);
     }
@@ -39,6 +44,9 @@ public record Arena(World world, EnemyGroup enemies) {
     GameState state =
         new GameState(
             World.party(content, setup.partyLevel()), map.id(), partyPosition(map, center));
+    if (setup.allSkills()) {
+      state.getParty().forEach(member -> master(member, content));
+    }
     // The map's own enemies would only stand in the way.
     map.enemies().forEach(group -> state.setSwitch(World.defeatedKey(group), true));
     content.items().stream()
@@ -56,6 +64,13 @@ public record Arena(World world, EnemyGroup enemies) {
 
   public Battle startBattle() {
     return world.startBattle(enemies);
+  }
+
+  private static void master(PartyMember member, GameContent content) {
+    if (content.ultimateSkill() != null) {
+      member.learn(content.ultimateSkill());
+    }
+    member.master(content.skillsById());
   }
 
   /** A tile as far from the enemies as {@link #DISTANCE} allows. */
