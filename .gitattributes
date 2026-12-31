@@ -1,0 +1,3 @@
+# The same line endings on every system: with Windows ones, the .sh files and mvnw don't run on Linux.
+* text=auto eol=lf
+*.cmd text eol=crlf

@@ -10,15 +10,33 @@ A Java 25 engine for tile-based RPGs with turn-based battles on the map. It runs
 
 ## Build and run
 
+Both systems need a JDK 25.
+
+On Linux:
+
 ```bash
 ./mvnw package                                # build and test
 java -jar rpg-desktop/target/app/rpg-desktop.jar
 ./package-linux.sh                            # self-contained app in dist/, needs no Java
-./package-windows.sh                          # the same for Windows, built on Linux
 ./editor.sh                                   # editor for the demo content; takes another folder too
 ```
 
-Scripted playthrough in a hidden window, which saves screenshots (needs a display):
+On Windows, in PowerShell:
+
+```powershell
+.\mvnw.cmd package
+java -jar rpg-desktop\target\app\rpg-desktop.jar
+.\package-windows.ps1
+.\editor.ps1
+```
+
+If Windows refuses to run scripts, allow them for the open window first:
+`Set-ExecutionPolicy -Scope Process Bypass`.
+
+`./package-windows.sh` makes the Windows app on Linux.
+
+Scripted playthrough in a hidden window, which saves screenshots (needs a display; on Windows, `;` separates the
+two paths instead of `:`):
 
 ```bash
 java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes \
