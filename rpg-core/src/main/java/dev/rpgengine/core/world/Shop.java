@@ -2,7 +2,6 @@ package dev.rpgengine.core.world;
 
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.ItemDefinition;
-import java.util.Collections;
 import java.util.List;
 
 /** Buying from one shop's stock, and selling anything that has a price. */
@@ -25,8 +24,15 @@ public final class Shop {
     return item.price() * RESALE_PERCENT / 100;
   }
 
+  /** What it sells now. Gear for heroes of a higher level only appears once somebody needs it. */
   public List<ItemDefinition> stock() {
-    return Collections.unmodifiableList(stock);
+    return stock.stream()
+        .filter(
+            item ->
+                item.level() == 0
+                    || state.getParty().stream()
+                        .anyMatch(member -> member.canWear(item, item.slot())))
+        .toList();
   }
 
   /** What the party carries and could sell. Worn equipment has to be taken off first. */
@@ -35,7 +41,7 @@ public final class Shop {
   }
 
   public boolean canBuy(ItemDefinition item) {
-    return stock.contains(item) && state.getMoney() >= item.price();
+    return stock().contains(item) && state.getMoney() >= item.price();
   }
 
   public void buy(ItemDefinition item) {

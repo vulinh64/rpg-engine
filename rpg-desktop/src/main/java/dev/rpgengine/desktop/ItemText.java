@@ -21,10 +21,19 @@ final class ItemText {
   static String slot(EquipmentSlot slot) {
     return switch (slot) {
       case WEAPON -> "Weapon";
+      case OFF_HAND -> "Other hand";
       case HEAD -> "Head";
       case BODY -> "Body";
       case BOOTS -> "Boots";
     };
+  }
+
+  /** How a weapon can be held, if there is anything special about it. */
+  static String hands(ItemDefinition item) {
+    if (item.twoHanded()) {
+      return "+50% damage if the other hand is empty";
+    }
+    return item.eitherHand() ? "Fits both hands: 75% and 50% damage" : "";
   }
 
   String money(int amount) {
@@ -37,12 +46,16 @@ final class ItemText {
       return "";
     }
     String slot = slot(item.slot());
-    return item.users().isEmpty()
+    String level = item.level() > 1 ? ", from level " + item.level() : "";
+    String hands = hands(item);
+    return (item.users().isEmpty()
         ? slot + " for everyone"
         : slot
             + " for "
             + String.join(
-                ", ", item.users().stream().map(id -> content.unit(id).name()).toList());
+                ", ", item.users().stream().map(id -> content.unit(id).name()).toList()))
+        + level
+        + (hands.isEmpty() ? "" : ". " + hands);
   }
 
   String describe(ItemDefinition item) {

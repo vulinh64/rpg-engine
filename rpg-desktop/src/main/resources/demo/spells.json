@@ -454,10 +454,7 @@
     "cost": 14,
     "range": 0,
     "shape": "SINGLE",
-    "abilities": [
-      {"type": "STATUS", "status": "wild-might", "chance": 100},
-      {"type": "STATUS", "status": "wild-blood", "chance": 100}
-    ]
+    "abilities": [{"type": "STATUS", "status": "wild-rage", "chance": 100}]
   },
   {
     "id": "heal",
@@ -525,10 +522,7 @@
     "cost": [10, 13, 16, 19],
     "range": 4,
     "shape": "SINGLE",
-    "abilities": [
-      {"type": "STATUS", "status": "mighty", "chance": 100, "strength": [1, 2, 3, 4]},
-      {"type": "STATUS", "status": "troll-blood", "chance": 100, "strength": [1, 2, 3, 4]}
-    ]
+    "abilities": [{"type": "STATUS", "status": "troll", "chance": 100, "strength": [1, 2, 3, 4]}]
   },
   {
     "id": "reflexes",

@@ -1,6 +1,7 @@
 package dev.rpgengine.core.content;
 
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.Loot;
 import dev.rpgengine.core.rules.Property;
@@ -109,6 +110,7 @@ final class ContentValidator {
       if (unit.carries() != null) {
         known(where, "item", items, List.of(unit.carries().item()));
       }
+      unit.equipment().forEach((slot, id) -> checkWorn(where, unit, slot, id));
     }
   }
 
@@ -116,6 +118,14 @@ final class ContentValidator {
     for (ItemDefinition item : content.items()) {
       known("item " + item.id(), "unit", units, item.users());
     }
+  }
+
+  private void checkWorn(String where, UnitDefinition unit, EquipmentSlot slot, String id) {
+    known(where, "item", items, List.of(id));
+    ItemDefinition item = content.itemsById().get(id);
+    require(
+        item == null || (item.fits(slot) && item.fits(unit.id())),
+        where + ": can't wear " + id + " as " + slot);
   }
 
   private void checkMaps() {

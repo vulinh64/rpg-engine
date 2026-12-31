@@ -79,7 +79,7 @@ final class ItemForm extends EntryForm<ItemDefinition> {
     if (item.kind() == ItemKind.EQUIPMENT) {
       basics
           .getChildren()
-          .add(
+          .addAll(
               Fields.labelled(
                   "Slot",
                   Fields.choice(
@@ -87,7 +87,33 @@ final class ItemForm extends EntryForm<ItemDefinition> {
                       List.of(EquipmentSlot.values()),
                       item.slot(),
                       Labels::of,
-                      slot -> edit("slot", i -> i.toBuilder().slot(slot).build()))));
+                      slot -> restructure("slot", i -> withSlot(i, slot)))),
+              Fields.labelled(
+                  "From hero level",
+                  Fields.number(
+                      "level",
+                      item.level(),
+                      level -> edit("level", i -> i.toBuilder().level(level).build()))));
+    }
+    if (item.slot() == EquipmentSlot.WEAPON) {
+      basics
+          .getChildren()
+          .add(
+              Fields.labelled(
+                  "Hands",
+                  new FlowPane(
+                      14,
+                      8,
+                      Fields.check(
+                          "two-handed",
+                          "150% damage if the other is empty",
+                          item.twoHanded(),
+                          on -> edit("two-handed", i -> i.toBuilder().twoHanded(on).build())),
+                      Fields.check(
+                          "either-hand",
+                          "Can be the second weapon",
+                          item.eitherHand(),
+                          on -> edit("either-hand", i -> i.toBuilder().eitherHand(on).build())))));
     }
     return basics;
   }
@@ -121,6 +147,16 @@ final class ItemForm extends EntryForm<ItemDefinition> {
     return item.toBuilder().abilities(abilities).build();
   }
 
+  /** Only weapons have anything to do with hands. */
+  private static ItemDefinition withSlot(ItemDefinition item, EquipmentSlot slot) {
+    boolean weapon = slot == EquipmentSlot.WEAPON;
+    return item.toBuilder()
+        .slot(slot)
+        .twoHanded(weapon && item.twoHanded())
+        .eitherHand(weapon && item.eitherHand())
+        .build();
+  }
+
   private static ItemDefinition withOnHit(ItemDefinition item, List<Ability> onHit) {
     return item.toBuilder().onHit(onHit).build();
   }
@@ -129,9 +165,9 @@ final class ItemForm extends EntryForm<ItemDefinition> {
   private static ItemDefinition withKind(ItemDefinition item, ItemKind kind) {
     boolean worn = kind == ItemKind.EQUIPMENT;
     EquipmentSlot slot = item.slot() == null ? EquipmentSlot.WEAPON : item.slot();
-    return item.toBuilder()
+    return withSlot(item, worn ? slot : null).toBuilder()
         .kind(kind)
-        .slot(worn ? slot : null)
+        .level(worn ? item.level() : 0)
         .users(worn ? item.users() : Collections.emptyList())
         .abilities(item.abilities().stream().filter(AbilityPlace.of(kind)::allows).toList())
         .onHit(worn ? item.onHit() : Collections.emptyList())

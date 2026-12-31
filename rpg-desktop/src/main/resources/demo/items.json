@@ -69,37 +69,90 @@
     "abilities": [{"type": "BONUS", "attribute": "SPEED", "amount": 1}]
   },
   {
+    "id": "troll-elixir",
+    "name": "Troll Elixir",
+    "kind": "BATTLE",
+    "price": 400,
+    "abilities": [{"type": "CAST", "skill": "troll", "level": 3}]
+  },
+  {
+    "id": "worn-sword",
+    "name": "Worn Sword",
+    "kind": "EQUIPMENT",
+    "price": 12,
+    "slot": "WEAPON",
+    "users": ["fighter"],
+    "level": 1,
+    "twoHanded": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 3}]
+  },
+  {
     "id": "iron-blade",
     "name": "Iron Blade",
     "kind": "EQUIPMENT",
     "price": 110,
     "slot": "WEAPON",
-    "users": ["fighter", "thief"],
-    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 5}]
+    "users": ["fighter"],
+    "level": 5,
+    "twoHanded": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 8}]
   },
   {
-    "id": "hunting-bow",
-    "name": "Hunting Bow",
+    "id": "steel-longsword",
+    "name": "Steel Longsword",
     "kind": "EQUIPMENT",
-    "price": 115,
+    "price": 340,
     "slot": "WEAPON",
-    "users": ["archer"],
+    "users": ["fighter"],
+    "level": 10,
+    "twoHanded": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 14}]
+  },
+  {
+    "id": "knight-sword",
+    "name": "Knight Sword",
+    "kind": "EQUIPMENT",
+    "price": 760,
+    "slot": "WEAPON",
+    "users": ["fighter"],
+    "level": 15,
+    "twoHanded": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 21}]
+  },
+  {
+    "id": "rune-sword",
+    "name": "Rune Sword",
+    "kind": "EQUIPMENT",
+    "price": 1400,
+    "slot": "WEAPON",
+    "users": ["fighter"],
+    "level": 20,
+    "twoHanded": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 29}]
+  },
+  {
+    "id": "stonecleaver",
+    "name": "Stonecleaver",
+    "kind": "EQUIPMENT",
+    "price": 3000,
+    "slot": "WEAPON",
+    "users": ["fighter"],
+    "level": 30,
+    "twoHanded": true,
     "abilities": [
-      {"type": "BONUS", "attribute": "ATTACK", "amount": 4},
-      {"type": "BONUS", "attribute": "ACCURACY", "amount": 5}
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 45},
+      {"type": "BONUS", "attribute": "PENETRATION", "amount": 25}
     ]
   },
   {
-    "id": "keen-saber",
-    "name": "Keen Saber",
+    "id": "ash-staff",
+    "name": "Ash Staff",
     "kind": "EQUIPMENT",
-    "price": 280,
+    "price": 12,
     "slot": "WEAPON",
-    "users": ["fighter", "thief"],
-    "abilities": [
-      {"type": "BONUS", "attribute": "ATTACK", "amount": 8},
-      {"type": "BONUS", "attribute": "CRIT_CHANCE", "amount": 6}
-    ]
+    "users": ["mage"],
+    "level": 1,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 2}]
   },
   {
     "id": "ember-rod",
@@ -108,10 +161,270 @@
     "price": 120,
     "slot": "WEAPON",
     "users": ["mage"],
-    "abilities": [{"type": "BONUS", "attribute": "RESOURCE", "amount": 14}],
+    "level": 5,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 4},
+      {"type": "BONUS", "attribute": "RESOURCE", "amount": 14}
+    ],
     "onHit": [
       {"type": "DAMAGE", "element": "FIRE", "amount": 3},
       {"type": "STATUS", "status": "blazing", "chance": 15}
+    ]
+  },
+  {
+    "id": "willow-staff",
+    "name": "Willow Staff",
+    "kind": "EQUIPMENT",
+    "price": 340,
+    "slot": "WEAPON",
+    "users": ["mage"],
+    "level": 10,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 7},
+      {"type": "BONUS", "attribute": "RESOURCE", "amount": 20},
+      {"type": "BONUS", "attribute": "SPELL_DAMAGE", "amount": 8}
+    ]
+  },
+  {
+    "id": "crystal-staff",
+    "name": "Crystal Staff",
+    "kind": "EQUIPMENT",
+    "price": 760,
+    "slot": "WEAPON",
+    "users": ["mage"],
+    "level": 15,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 10},
+      {"type": "BONUS", "attribute": "RESOURCE", "amount": 28},
+      {"type": "BONUS", "attribute": "SPELL_DAMAGE", "amount": 12}
+    ]
+  },
+  {
+    "id": "star-staff",
+    "name": "Star Staff",
+    "kind": "EQUIPMENT",
+    "price": 1400,
+    "slot": "WEAPON",
+    "users": ["mage"],
+    "level": 20,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 14},
+      {"type": "BONUS", "attribute": "RESOURCE", "amount": 36},
+      {"type": "BONUS", "attribute": "SPELL_DAMAGE", "amount": 16}
+    ]
+  },
+  {
+    "id": "stillwater-staff",
+    "name": "Stillwater Staff",
+    "kind": "EQUIPMENT",
+    "price": 3000,
+    "slot": "WEAPON",
+    "users": ["mage"],
+    "level": 30,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 20},
+      {"type": "BONUS", "attribute": "RESOURCE", "amount": 50},
+      {"type": "BONUS", "attribute": "SPELL_DAMAGE", "amount": 22},
+      {"type": "BONUS", "attribute": "SPELL_SAVING", "amount": 25}
+    ]
+  },
+  {
+    "id": "old-knife",
+    "name": "Old Knife",
+    "kind": "EQUIPMENT",
+    "price": 12,
+    "slot": "WEAPON",
+    "users": ["thief"],
+    "level": 1,
+    "eitherHand": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 3}]
+  },
+  {
+    "id": "iron-dagger",
+    "name": "Iron Dagger",
+    "kind": "EQUIPMENT",
+    "price": 100,
+    "slot": "WEAPON",
+    "users": ["thief"],
+    "level": 5,
+    "eitherHand": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 7}]
+  },
+  {
+    "id": "curved-dagger",
+    "name": "Curved Dagger",
+    "kind": "EQUIPMENT",
+    "price": 320,
+    "slot": "WEAPON",
+    "users": ["thief"],
+    "level": 10,
+    "eitherHand": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 12}]
+  },
+  {
+    "id": "night-dagger",
+    "name": "Night Dagger",
+    "kind": "EQUIPMENT",
+    "price": 720,
+    "slot": "WEAPON",
+    "users": ["thief"],
+    "level": 15,
+    "eitherHand": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 18}]
+  },
+  {
+    "id": "silver-dagger",
+    "name": "Silver Dagger",
+    "kind": "EQUIPMENT",
+    "price": 1300,
+    "slot": "WEAPON",
+    "users": ["thief"],
+    "level": 20,
+    "eitherHand": true,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 25}]
+  },
+  {
+    "id": "vipertooth",
+    "name": "Vipertooth",
+    "kind": "EQUIPMENT",
+    "price": 2800,
+    "slot": "WEAPON",
+    "users": ["thief"],
+    "level": 30,
+    "eitherHand": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 38},
+      {"type": "BONUS", "attribute": "CRIT_CHANCE", "amount": 10}
+    ],
+    "onHit": [{"type": "STATUS", "status": "poisoned", "chance": 20}]
+  },
+  {
+    "id": "light-crossbow",
+    "name": "Light Crossbow",
+    "kind": "EQUIPMENT",
+    "price": 12,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "level": 1,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 3}]
+  },
+  {
+    "id": "hunting-crossbow",
+    "name": "Hunting Crossbow",
+    "kind": "EQUIPMENT",
+    "price": 110,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "level": 5,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 7}]
+  },
+  {
+    "id": "steel-crossbow",
+    "name": "Steel Crossbow",
+    "kind": "EQUIPMENT",
+    "price": 340,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "level": 10,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 13}]
+  },
+  {
+    "id": "twin-crossbow",
+    "name": "Twin Crossbow",
+    "kind": "EQUIPMENT",
+    "price": 760,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "level": 15,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 20}]
+  },
+  {
+    "id": "heavy-crossbow",
+    "name": "Heavy Crossbow",
+    "kind": "EQUIPMENT",
+    "price": 1400,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "level": 20,
+    "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 28}]
+  },
+  {
+    "id": "straightshot",
+    "name": "Straightshot",
+    "kind": "EQUIPMENT",
+    "price": 3000,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "level": 30,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 42},
+      {"type": "BONUS", "attribute": "STEADY_AIM", "amount": 100}
+    ]
+  },
+  {
+    "id": "wooden-shield",
+    "name": "Wooden Shield",
+    "kind": "EQUIPMENT",
+    "price": 20,
+    "slot": "OFF_HAND",
+    "users": ["fighter"],
+    "level": 1,
+    "abilities": [
+      {"type": "BONUS", "attribute": "BLOCK", "amount": 15},
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 1}
+    ]
+  },
+  {
+    "id": "iron-shield",
+    "name": "Iron Shield",
+    "kind": "EQUIPMENT",
+    "price": 300,
+    "slot": "OFF_HAND",
+    "users": ["fighter"],
+    "level": 10,
+    "abilities": [
+      {"type": "BONUS", "attribute": "BLOCK", "amount": 20},
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 3}
+    ]
+  },
+  {
+    "id": "knight-shield",
+    "name": "Knight Shield",
+    "kind": "EQUIPMENT",
+    "price": 1200,
+    "slot": "OFF_HAND",
+    "users": ["fighter"],
+    "level": 20,
+    "abilities": [
+      {"type": "BONUS", "attribute": "BLOCK", "amount": 25},
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 5}
+    ]
+  },
+  {
+    "id": "sunlit-shield",
+    "name": "Sunlit Shield",
+    "kind": "EQUIPMENT",
+    "price": 2600,
+    "slot": "OFF_HAND",
+    "users": ["fighter"],
+    "level": 30,
+    "abilities": [
+      {"type": "BONUS", "attribute": "BLOCK", "amount": 30},
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 8}
+    ]
+  },
+  {
+    "id": "keen-saber",
+    "name": "Keen Saber",
+    "kind": "EQUIPMENT",
+    "price": 280,
+    "slot": "WEAPON",
+    "users": ["fighter"],
+    "level": 8,
+    "twoHanded": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 8},
+      {"type": "BONUS", "attribute": "CRIT_CHANCE", "amount": 6}
     ]
   },
   {

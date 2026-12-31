@@ -3,6 +3,7 @@ package dev.rpgengine.editor;
 import dev.rpgengine.core.ability.AbilityPlace;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.Loot;
 import dev.rpgengine.core.rules.Growth;
 import dev.rpgengine.core.rules.KnownSkill;
@@ -76,7 +77,10 @@ final class UnitForm extends EntryForm<UnitDefinition> {
     nodes.add(Fields.labelled("Weak to, besides what the properties bring", weaknesses(unit)));
     nodes.add(Fields.labelled("Damage taken off, by element", resistances(unit)));
     nodes.add(Fields.labelled("Chance to block a status, %", statusResistances(unit)));
-    if (!hero) {
+    if (hero) {
+      nodes.add(Fields.heading("Wears when the game starts"));
+      nodes.add(equipment(unit));
+    } else {
       nodes.add(Fields.heading("Loot"));
       nodes.add(Fields.labelled("Can be stolen", carries(unit)));
       nodes.add(Fields.labelled("May be left behind after the battle", drops(unit)));
@@ -279,6 +283,33 @@ final class UnitForm extends EntryForm<UnitDefinition> {
             from,
             known.fromLevel(),
             number -> edits.apply(from, now -> now.toBuilder().fromLevel(number).build())));
+  }
+
+  /** What the hero starts with in each place, out of all that fits there. */
+  private Node equipment(UnitDefinition unit) {
+    FlowPane places = new FlowPane(14, 12);
+    for (EquipmentSlot slot : EquipmentSlot.values()) {
+      List<Choice> fitting =
+          Choice.withNone(
+              Choice.items(
+                  game().items().stream()
+                      .filter(item -> item.fits(slot) && item.fits(unit.id()))
+                      .toList()));
+      String field = "wears-" + slot;
+      Choice worn = Choice.find(fitting, unit.equipment().getOrDefault(slot, Choice.NONE.id()));
+      places
+          .getChildren()
+          .add(
+              Fields.labelled(
+                  Labels.of(slot),
+                  Fields.choice(
+                      field,
+                      fitting,
+                      worn,
+                      Choice::label,
+                      item -> edit(field, u -> wearing(u, slot, item)))));
+    }
+    return places;
   }
 
   private Node properties(UnitDefinition unit) {
@@ -487,6 +518,16 @@ final class UnitForm extends EntryForm<UnitDefinition> {
 
   private static Loot withChance(Loot loot, int chance) {
     return Loot.builder().item(loot.item()).chance(chance).build();
+  }
+
+  private static UnitDefinition wearing(UnitDefinition unit, EquipmentSlot slot, Choice item) {
+    Map<EquipmentSlot, String> equipment = new HashMap<>(unit.equipment());
+    if (item == Choice.NONE) {
+      equipment.remove(slot);
+    } else {
+      equipment.put(slot, item.id());
+    }
+    return unit.toBuilder().equipment(equipment).build();
   }
 
   private static String describe(Property property) {

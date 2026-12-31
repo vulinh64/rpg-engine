@@ -97,6 +97,15 @@ final class SkillText {
     add(parts, "Regeneration", bonus.regen());
     addPercent(parts, "Spell damage", bonus.spellDamage());
     addPercent(parts, "Spell cost", -bonus.spellSaving());
+    addPercent(parts, "Block", bonus.block());
+    if (bonus.penetration() != 0) {
+      parts.add("Pierces defence by %d%% of Strength".formatted(bonus.penetration()));
+    }
+    if (bonus.steadyAim() >= 100) {
+      parts.add("Never misses");
+    } else {
+      addPercent(parts, "Fewer misses", bonus.steadyAim());
+    }
     bonus
         .resistances()
         .forEach((element, amount) -> add(parts, "Anti-" + element(element), amount));

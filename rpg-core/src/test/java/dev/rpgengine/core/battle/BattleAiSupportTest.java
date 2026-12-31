@@ -44,6 +44,14 @@ class BattleAiSupportTest {
           .build();
   private static final StatusDefinition FROZEN =
       StatusDefinition.builder().id("frozen").name("Frozen").turns(2).preventsAction(true).build();
+  private static final StatusDefinition STRONGER =
+      StatusDefinition.builder()
+          .id("stronger")
+          .name("Stronger")
+          .turns(3)
+          .buff(true)
+          .prevents(Set.of("strong"))
+          .build();
   private static final StatusDefinition ROOTED =
       StatusDefinition.builder().id("rooted").name("Rooted").turns(2).preventsMove(true).build();
   private static final StatusDefinition BLIND =
@@ -89,6 +97,16 @@ class BattleAiSupportTest {
     already.putStatus(STRONG, 1);
     new BattleAi(FIELD, LUCKY).takeTurn(battle(LUCKY, already, foe(5)), already);
     assertEquals(Map.of(STRONG, 1), already.statuses());
+  }
+
+  @Test
+  void doesNotAddABuffThatABetterOneIncludes() {
+    Combatant stronger = caster(1, "cheer");
+    stronger.putStatus(STRONGER, 3);
+
+    new BattleAi(FIELD, LUCKY).takeTurn(battle(LUCKY, stronger, foe(5)), stronger);
+
+    assertEquals(Map.of(STRONGER, 3), stronger.statuses());
   }
 
   @Test

@@ -17,6 +17,7 @@ import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
+import dev.rpgengine.core.rules.Strike;
 import dev.rpgengine.core.rules.UnitDefinition;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Builder;
@@ -189,56 +191,33 @@ public final class Battle {
     attacker.setFacing(Direction.towards(attacker.getPosition(), target.getPosition()));
     attacker.setDone(true);
 
-    AttackAngle angle =
-        AttackAngle.of(attacker.getPosition(), target.getPosition(), target.getFacing());
-    if (angle != AttackAngle.BACK) {
-      int accuracy = Math.clamp(attacker.accuracy(), 0, 100);
-      if (!dice.chance(accuracy)) {
-        return List.of(event(Type.MISSED, attacker, target, 0, null));
-      }
-      // What the target takes off the accuracy, as a share of the attacks that didn't miss.
-      int evaded = accuracy - hitChance(attacker, target);
-      if (dice.chance(evaded * 100 / Math.max(1, accuracy))) {
-        return List.of(event(Type.EVADED, attacker, target, 0, null));
+    List<BattleEvent> events = new ArrayList<>();
+    for (Strike blow : attacker.getDefinition().blows()) {
+      if (target.isAlive()) {
+        strike(attacker, target, blow, events);
       }
     }
-    boolean critical = dice.chance(attacker.getDefinition().critChance());
-    int damage =
-        basicDamage(attacker, target, critical ? attacker.getDefinition().critBonus() : 0);
-    List<BattleEvent> events = new ArrayList<>();
-    events.add(event(critical ? Type.CRITICAL_HIT : Type.HIT, attacker, target, damage, null));
-    hurt(attacker, target, damage, events);
-    List<Ability> onHit = attacker.getDefinition().onHit();
-    inflictAll(
-        attacker,
-        target,
-        Skill.statuses(onHit, 1),
-        Skill.strengths(onHit, 1),
-        attacker.getStats().ailmentTurns(),
-        events);
     return List.copyOf(events);
   }
 
-  /** Damage of a basic attack that connects without a critical hit. */
+  /** Damage of a basic attack if all of its blows connect without a critical hit. */
   public int basicDamage(Combatant attacker, Combatant target) {
-    return basicDamage(attacker, target, 0);
+    return attacker.getDefinition().blows().stream()
+        .mapToInt(blow -> basicDamage(attacker, target, blow, false))
+        .sum();
   }
 
   /**
-   * Percent chance that a basic attack connects from where the attacker stands now. From the front
-   * the target's evasion is taken off the accuracy, so accuracy above 100 makes up for it. Elusion
-   * works from the side as well.
+   * Percent chance that a basic attack, or its first blow, connects from where the attacker stands
+   * now. A shield doesn't help against attacks from behind.
    */
   public int hitChance(Combatant attacker, Combatant target) {
-    int fromTheSide = attacker.accuracy() - target.getStats().elusion();
-    int chance =
-        switch (AttackAngle.of(
-            attacker.getPosition(), target.getPosition(), target.getFacing())) {
-          case BACK -> 100;
-          case SIDE -> fromTheSide;
-          case FRONT -> fromTheSide - Math.max(0, target.evasion());
-        };
-    return Math.clamp(chance, 0, 100);
+    UnitDefinition unit = attacker.getDefinition();
+    AttackAngle angle = angle(attacker, target);
+    int unblocked = angle == AttackAngle.BACK ? 100 : 100 - target.block();
+    return aimChance(attacker, target, unit.during(unit.blows().getFirst()), angle)
+        * unblocked
+        / 100;
   }
 
   /** Damage the skill does to the target, healing that harms it included. Skills never miss. */
@@ -279,7 +258,15 @@ public final class Battle {
 
   /** The same for the statuses a basic attack can cause when it connects. */
   public Map<String, Integer> statusChances(Combatant attacker, Combatant target) {
-    return chances(Skill.statuses(attacker.getDefinition().onHit(), 1), target);
+    UnitDefinition unit = attacker.getDefinition();
+    Map<String, Integer> all = new TreeMap<>();
+    for (Strike blow : unit.blows()) {
+      chances(Skill.statuses(unit.during(blow).onHit(), 1), target)
+          .forEach(
+              (status, chance) ->
+                  all.merge(status, chance, (one, two) -> one + two - one * two / 100));
+    }
+    return all;
   }
 
   public List<BattleEvent> cast(Combatant caster, Skill skill, GridPos aim) {
@@ -452,6 +439,41 @@ public final class Battle {
       case SELF -> !opponent;
       case PASSIVE -> false;
     };
+  }
+
+  /** One blow of a basic attack: unless it's from behind, it can miss, be evaded or be blocked. */
+  private void strike(
+      Combatant attacker, Combatant target, Strike strike, List<BattleEvent> events) {
+    UnitDefinition blow = attacker.getDefinition().during(strike);
+    AttackAngle angle = angle(attacker, target);
+    if (angle != AttackAngle.BACK) {
+      int accuracy = Math.clamp(attacker.accuracy(blow), 0, 100);
+      if (!dice.chance(accuracy)) {
+        events.add(event(Type.MISSED, attacker, target, 0, null));
+        return;
+      }
+      // What the target takes off the accuracy, as a share of the attacks that didn't miss.
+      int evaded = accuracy - aimChance(attacker, target, blow, angle);
+      if (dice.chance(evaded * 100 / Math.max(1, accuracy))) {
+        events.add(event(Type.EVADED, attacker, target, 0, null));
+        return;
+      }
+      if (target.block() > 0 && dice.chance(target.block())) {
+        events.add(event(Type.BLOCKED, attacker, target, 0, null));
+        return;
+      }
+    }
+    boolean critical = dice.chance(blow.critChance());
+    int damage = basicDamage(attacker, target, strike, critical);
+    events.add(event(critical ? Type.CRITICAL_HIT : Type.HIT, attacker, target, damage, null));
+    hurt(attacker, target, damage, events);
+    inflictAll(
+        attacker,
+        target,
+        Skill.statuses(blow.onHit(), 1),
+        Skill.strengths(blow.onHit(), 1),
+        attacker.getStats().ailmentTurns(),
+        events);
   }
 
   private void applySkill(
@@ -634,16 +656,45 @@ public final class Battle {
     return change < 0 ? Math.min(0, change + relief) : change;
   }
 
-  /** A critical hit raises the attack before anything blocks it. */
-  private static int basicDamage(Combatant attacker, Combatant target, int extraPercent) {
-    int attack = attacker.getStats().attack() + attacker.getDefinition().weaponPower();
-    int raw = attack + attack * extraPercent / 100;
+  private static AttackAngle angle(Combatant attacker, Combatant target) {
+    return AttackAngle.of(attacker.getPosition(), target.getPosition(), target.getFacing());
+  }
+
+  /**
+   * Percent chance that a blow neither misses nor is evaded. From the front the target's evasion is
+   * taken off the accuracy, so accuracy above 100 makes up for it. Elusion works from the side as
+   * well.
+   */
+  private static int aimChance(
+      Combatant attacker, Combatant target, UnitDefinition blow, AttackAngle angle) {
+    int fromTheSide = attacker.accuracy(blow) - target.getStats().elusion();
+    int chance =
+        switch (angle) {
+          case BACK -> 100;
+          case SIDE -> fromTheSide;
+          case FRONT -> fromTheSide - Math.max(0, target.evasion());
+        };
+    return Math.clamp(chance, 0, 100);
+  }
+
+  /**
+   * A critical hit raises the attack before anything blocks it. The share of the blow counts after
+   * the defence, which would otherwise weigh more on each of two blows than on a single one.
+   */
+  private static int basicDamage(
+      Combatant attacker, Combatant target, Strike strike, boolean critical) {
+    UnitDefinition blow = attacker.getDefinition().during(strike);
+    int attack = attacker.getStats().attack() + blow.weaponPower();
+    int raw = critical ? attack + attack * blow.critBonus() / 100 : attack;
     int blocked =
         target.getStats().defence()
             + target.getDefinition().armor()
             + target.getDefinition().resistances().getOrDefault(Element.PHYSICAL, 0);
-    return Math.max(MINIMUM_DAMAGE, raw - blocked)
-        + elementalDamage(Skill.damage(attacker.getDefinition().onHit(), 1), target);
+    int pierced = attacker.getStats().strength() * blow.penetration() / 100;
+    int damage =
+        Math.max(MINIMUM_DAMAGE, raw - Math.max(0, blocked - pierced))
+            + elementalDamage(Skill.damage(blow.onHit(), 1), target);
+    return Math.max(MINIMUM_DAMAGE, damage * strike.percent() / 100);
   }
 
   private static int elementalDamage(Map<Element, Integer> damage, Combatant target) {

@@ -1,6 +1,7 @@
 package dev.rpgengine.editor;
 
 import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.SkillDefinition;
 import java.util.List;
 import java.util.stream.Stream;
@@ -25,7 +26,11 @@ record Choice(String id, String label) {
   }
 
   static List<Choice> items(GameContent content) {
-    return content.items().stream()
+    return items(content.items());
+  }
+
+  static List<Choice> items(List<ItemDefinition> items) {
+    return items.stream()
         .map(item -> builder().id(item.id()).label(item.name()).build())
         .toList();
   }

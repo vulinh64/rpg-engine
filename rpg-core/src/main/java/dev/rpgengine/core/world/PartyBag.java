@@ -55,17 +55,22 @@ public final class PartyBag {
   /** What the hero could put on instead of what it wears there now. */
   public List<ItemDefinition> fitting(PartyMember member, EquipmentSlot slot) {
     return items().stream()
-        .filter(item -> item.slot() == slot && item.fits(member.getDefinition().id()))
+        .filter(item -> member.canWear(item, slot))
         .toList();
   }
 
+  /** Puts the item where it belongs. */
   public void equip(ItemDefinition item, PartyMember member) {
-    if (count(item) == 0 || !item.fits(member.getDefinition().id())) {
+    equip(item, member, item.slot());
+  }
+
+  public void equip(ItemDefinition item, PartyMember member, EquipmentSlot slot) {
+    if (count(item) == 0 || !member.canWear(item, slot)) {
       throw new IllegalArgumentException(
           member.getDefinition().id() + " can't wear " + item.id());
     }
     inventory().removeOne(item.id());
-    putBack(member.equip(item));
+    putBack(member.equip(item, slot));
   }
 
   public void unequip(PartyMember member, EquipmentSlot slot) {

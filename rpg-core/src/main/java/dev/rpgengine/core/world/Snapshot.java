@@ -97,7 +97,7 @@ final class Snapshot {
       for (Map.Entry<EquipmentSlot, String> worn : member.equipment().entrySet()) {
         ItemDefinition item = content.itemsById().get(worn.getValue());
         require(
-            item != null && item.slot() == worn.getKey() && item.fits(member.unit()),
+            item != null && item.fits(worn.getKey()) && item.fits(member.unit()),
             member.unit() + " can't wear " + worn.getValue() + " as " + worn.getKey());
       }
     }
@@ -107,7 +107,11 @@ final class Snapshot {
                 new PartyMember(
                     units.get(member.unit()),
                     member,
-                    member.equipment().values().stream().map(content.itemsById()::get).toList(),
+                    member.equipment().entrySet().stream()
+                        .collect(
+                            Collectors.toMap(
+                                Map.Entry::getKey,
+                                worn -> content.itemsById().get(worn.getValue()))),
                     content.skillsById(),
                     content.levelCap(),
                     content.skillPoints()))

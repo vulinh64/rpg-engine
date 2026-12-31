@@ -2,7 +2,7 @@
 {
   "folder": "demo/figures/",
   "shadow": "shadow.png",
-  "impacts": {"HIT": "hit.png", "CRITICAL": "critical.png", "MAGIC": "magic.png"},
+  "impacts": {"HIT": "hit.png", "CRITICAL": "critical.png", "MAGIC": "magic.png", "BLOCK": "block.png"},
   "fallback": "villager",
   "looks": {
     "fighter": {"image": "knight.png"},

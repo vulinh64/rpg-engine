@@ -104,7 +104,9 @@
           ]},
           {"when": {"switchOn": "defeated:beasts"}, "commands": [
             {"do": "say", "speaker": "Merchant", "text": "The road is open again! Have a look at what came in."},
-            {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "might-potion", "iron-blade", "hunting-bow", "leather-cap", "iron-helm", "soft-boots"]},
+            {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "might-potion", "leather-cap", "iron-helm", "soft-boots",
+              "iron-blade", "steel-longsword", "iron-shield", "ember-rod", "willow-staff", "iron-dagger", "curved-dagger",
+              "hunting-crossbow", "steel-crossbow"]},
             {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
           ]}
         ]}
@@ -213,7 +215,10 @@
           {"commands": [
             {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
               {"text": "Back to the field", "then": [{"do": "warp", "map": "field", "pos": {"x": 17, "y": 5}}]},
-              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "might-potion", "great-might-potion", "keen-saber", "ember-rod", "swift-seed"]}]},
+              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "might-potion", "great-might-potion", "swift-seed", "keen-saber",
+                "knight-sword", "rune-sword", "stonecleaver", "knight-shield", "sunlit-shield",
+                "crystal-staff", "star-staff", "stillwater-staff", "night-dagger", "silver-dagger", "vipertooth",
+                "twin-crossbow", "heavy-crossbow", "straightshot"]}]},
               {"text": "Nothing"}
             ]}
           ]}
@@ -310,7 +315,7 @@
         {"id": "swarm", "pos": {"x": 15, "y": 2}, "aggroRadius": 3, "level": 5,
           "units": ["spider", "spider", "spider", "spider", "beast", "beast", "beast"]},
         {"id": "den", "pos": {"x": 3, "y": 8}, "aggroRadius": 3, "level": 7,
-          "units": ["troll", "beast", "beast", "spider", "spider"]},
+          "units": ["troll", "beast", "beast", "spider", "spider", "spider"]},
         {"id": "circle", "pos": {"x": 16, "y": 8}, "aggroRadius": 3, "level": 9,
           "units": ["fire-spirit", "fire-spirit", "shaman", "skeleton", "skeleton", "spider", "spider"]}
       ]
@@ -350,21 +355,21 @@
           "units": ["beast", "beast", "beast", "beast", "spider", "spider", "spider"]},
         {"id": "cabal", "pos": {"x": 17, "y": 6}, "aggroRadius": 3, "level": 13,
           "units": [
-            "shaman", "shaman", "shaman", "skeleton",
-            "skeleton", "skeleton", "skeleton", "fire-spirit"
+            "shaman", "shaman", "shaman", "skeleton", "skeleton",
+            "skeleton", "skeleton", "fire-spirit", "fire-spirit"
           ]},
         {"id": "brood", "pos": {"x": 4, "y": 11}, "aggroRadius": 3, "level": 16,
-          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "shaman"]},
+          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "spider", "shaman"]},
         {"id": "coven", "pos": {"x": 22, "y": 3}, "aggroRadius": 3, "level": 20,
           "units": [
-            "skeleton", "skeleton", "skeleton", "skeleton",
-            "skeleton", "fire-spirit", "fire-spirit", "shaman", "shaman"
+            "skeleton", "skeleton", "skeleton", "skeleton", "skeleton", "skeleton",
+            "fire-spirit", "fire-spirit", "fire-spirit", "shaman", "shaman"
           ]},
         {"id": "horde", "pos": {"x": 22, "y": 11}, "aggroRadius": 3, "level": 30,
-          "units": ["troll", "beast", "beast", "beast", "beast", "spider", "spider", "spider"]},
+          "units": ["troll", "beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"]},
         {"id": "warden", "pos": {"x": 12, "y": 12}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
           "units": [
-            "colossus", "skeleton", "skeleton", "skeleton",
+            "colossus", "troll", "skeleton", "skeleton",
             "skeleton", "fire-spirit", "fire-spirit", "shaman"
           ]}
       ]

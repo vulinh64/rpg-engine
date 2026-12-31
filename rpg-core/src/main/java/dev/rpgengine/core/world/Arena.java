@@ -4,9 +4,12 @@ import dev.rpgengine.core.battle.Battle;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
+import dev.rpgengine.core.item.EquipmentSlot;
+import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -62,6 +65,10 @@ public record Arena(World world, EnemyGroup enemies) {
   }
 
   private static void train(PartyMember member, Training training, GameContent content) {
+    if (training != Training.BEGINNER) {
+      arm(member, EquipmentSlot.WEAPON, content);
+      arm(member, EquipmentSlot.OFF_HAND, content);
+    }
     switch (training) {
       case BEGINNER -> {
         // Nothing to add.
@@ -74,6 +81,15 @@ public record Arena(World world, EnemyGroup enemies) {
         member.master(content.skillsById());
       }
     }
+  }
+
+  /** Gives the hero the latest gear made for it. */
+  private static void arm(PartyMember member, EquipmentSlot slot, GameContent content) {
+    content.items().stream()
+        .filter(item -> item.level() > 0 && !item.users().isEmpty() && member.canWear(item, slot))
+        .max(Comparator.comparingInt(ItemDefinition::level))
+        .ifPresent(item -> member.equip(item, slot));
+    member.rest();
   }
 
   /** A tile as far from the enemies as {@link #DISTANCE} allows. */

@@ -63,16 +63,25 @@ public final class World {
 
   /** The starting heroes at any level, in full health. */
   static List<PartyMember> party(GameContent content, int level) {
-    return content.start().party().stream()
-        .map(
-            id ->
-                new PartyMember(
-                    content.unit(id),
-                    level,
-                    content.skillsById(),
-                    content.levelCap(),
-                    content.skillPoints()))
-        .toList();
+    List<PartyMember> party =
+        content.start().party().stream()
+            .map(
+                id ->
+                    new PartyMember(
+                        content.unit(id),
+                        level,
+                        content.skillsById(),
+                        content.levelCap(),
+                        content.skillPoints()))
+            .toList();
+    for (PartyMember member : party) {
+      member
+          .getDefinition()
+          .equipment()
+          .forEach((slot, item) -> member.equip(content.itemsById().get(item), slot));
+      member.rest();
+    }
+    return party;
   }
 
   /** Takes a beaten group off the map. Scripts can always tell that it was beaten once. */

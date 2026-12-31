@@ -21,13 +21,16 @@ import lombok.Builder;
  * @param regen health gained at the start of each of the hero's turns in battle, and while walking
  * @param spellDamage percent added to the damage of spells
  * @param spellSaving percent taken off the cost of spells
+ * @param block percent chance to stop a basic attack from the front or the side
+ * @param penetration taken off the target's defence, in percent of the attacker's strength
+ * @param steadyAim percent of the attacks that would miss which don't
  * @param resistances element to flat damage reduction
  * @param statusResistances status id to chance of blocking it
  * @param statusRelief status id to health it costs less each turn
  * @param statusTurns status id to turns it lasts less
  * @param weaknesses elements that do extra damage
  */
-@Builder
+@Builder(toBuilder = true)
 public record Bonus(
     int strength,
     @JsonAlias("spirit") int intelligence,
@@ -46,6 +49,9 @@ public record Bonus(
     int regen,
     int spellDamage,
     int spellSaving,
+    int block,
+    int penetration,
+    int steadyAim,
     Map<Element, Integer> resistances,
     Map<String, Integer> statusResistances,
     Map<String, Integer> statusRelief,
@@ -97,11 +103,38 @@ public record Bonus(
         .regen(regen + other.regen)
         .spellDamage(spellDamage + other.spellDamage)
         .spellSaving(spellSaving + other.spellSaving)
+        .block(block + other.block)
+        .penetration(penetration + other.penetration)
+        .steadyAim(steadyAim + other.steadyAim)
         .resistances(sum(resistances, other.resistances))
         .statusResistances(sum(statusResistances, other.statusResistances))
         .statusRelief(sum(statusRelief, other.statusRelief))
         .statusTurns(sum(statusTurns, other.statusTurns))
         .weaknesses(union(weaknesses, other.weaknesses))
+        .build();
+  }
+
+  /** The part that only matters for the blows of the weapon it comes from. */
+  public Bonus ofBlows() {
+    return builder()
+        .attack(attack)
+        .accuracy(accuracy)
+        .critChance(critChance)
+        .critBonus(critBonus)
+        .penetration(penetration)
+        .steadyAim(steadyAim)
+        .build();
+  }
+
+  /** Everything but {@link #ofBlows}. */
+  public Bonus besidesBlows() {
+    return toBuilder()
+        .attack(0)
+        .accuracy(0)
+        .critChance(0)
+        .critBonus(0)
+        .penetration(0)
+        .steadyAim(0)
         .build();
   }
 

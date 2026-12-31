@@ -72,9 +72,17 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 | `CONSUMABLE` | Heals, restores or cures one ally within 2 tiles, or any hero between battles |
 | `BATTLE` | Sets off a skill for free, in battle only |
 | `BOOST` | Makes one hero stronger for good, between battles only |
-| `EQUIPMENT` | Worn as `WEAPON`, `HEAD`, `BODY` or `BOOTS`; `users` limits who can wear it |
+| `EQUIPMENT` | Worn as `WEAPON`, `OFF_HAND`, `HEAD`, `BODY` or `BOOTS`; `users` limits who can wear it, `level` from when |
 
 - Bonuses from all equipment and boosts add up.
+- Shops hide equipment with a `level` until a hero who can use it has reached that level.
+- A `twoHanded` weapon does 150% damage while the other hand is empty.
+- A second weapon marked `eitherHand` can go into the other hand. The first then strikes for 75%, the second for
+  50%. Each has its own chance to hit, critical hits and `onHit`. All these shares count after the target's defence.
+- `BLOCK` is the chance to stop basic attacks from the front and the side. `PENETRATION` takes a percentage of the
+  attacker's strength off the target's defence. `STEADY_AIM` is the share of misses that hit after all; blind units
+  miss anyway.
+- A hero's `equipment` is what it wears when the game starts.
 - Using an item or stealing takes the hero's action. Items run out for good, even in a battle.
 - A unit with `canSteal` can take what an adjacent enemy `carries`, once. The chance is 15 points better
   from the side and 35 from behind.
@@ -210,4 +218,5 @@ sheet is explained in `FigureSet`.
 An encounter's level is the party level it is made for. `DemoContentTest` lets the computer play every
 encounter 300 times at that level and fails when normal fights are won less than 83% or more than 97%
 of the time, or the boss less than 50% or more than 70%. A new encounter needs a target there too.
-The computer fights without items or equipment.
+The computer fights without items. Beginners wear what they start the game with, trained heroes the latest weapons
+and shields of their level.

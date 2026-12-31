@@ -11,6 +11,7 @@ import dev.rpgengine.core.world.PartyMember;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /** The party's items and equipment. The left side picks what the right side shows. */
 final class PartyScreen extends ScreenAdapter {
@@ -134,7 +135,8 @@ final class PartyScreen extends ScreenAdapter {
     choices()
         .get(gearIndex)
         .ifPresentOrElse(
-            item -> bag.equip(item, hero()), () -> bag.unequip(hero(), SLOTS[slotIndex]));
+            item -> bag.equip(item, hero(), SLOTS[slotIndex]),
+            () -> bag.unequip(hero(), SLOTS[slotIndex]));
     focus = Focus.SLOTS;
   }
 
@@ -221,7 +223,7 @@ final class PartyScreen extends ScreenAdapter {
     PartyMember member = hero();
     drawStats(member);
     for (int i = 0; i < SLOTS.length; i++) {
-      float y = 130 + i * 24f;
+      float y = 126 + i * 21f;
       Color color = focus == Focus.TABS ? Color.LIGHT_GRAY : color(i == slotIndex, true);
       Optional<ItemDefinition> worn = Optional.ofNullable(member.equipment().get(SLOTS[i]));
       canvas.text(ItemText.slot(SLOTS[i]), RIGHT, y, color);
@@ -231,8 +233,9 @@ final class PartyScreen extends ScreenAdapter {
       Optional<ItemDefinition> worn =
           Optional.ofNullable(member.equipment().get(SLOTS[slotIndex]));
       canvas.text(worn.map(text::describe).orElse(""), RIGHT, 236, Color.GOLD);
+      canvas.text(worn.map(ItemText::hands).orElse(""), RIGHT, 256, Color.LIGHT_GRAY);
       if (choices().isEmpty()) {
-        canvas.text("Nothing in the bag fits here", RIGHT, 256, Color.GRAY);
+        canvas.text("Nothing in the bag fits here", RIGHT, 276, Color.GRAY);
       }
     } else if (focus == Focus.GEAR) {
       drawChoices();
@@ -250,15 +253,19 @@ final class PartyScreen extends ScreenAdapter {
         TOP,
         Color.WHITE);
     canvas.text(
-        "Attack %d    Defence %d    Move %d"
+        "Attack %s    Defence %d    Move %d"
             .formatted(
-                stats.attack() + unit.weaponPower(), stats.defence() + unit.armor(), stats.move()),
+                attack(stats, unit), stats.defence() + unit.armor(), stats.move()),
         RIGHT,
         TOP + 22f,
         Color.WHITE);
     canvas.text(
-        "Accuracy %d    Evasion %d    Critical %d%%"
-            .formatted(unit.accuracy(), unit.evasion(), unit.critChance()),
+        "Accuracy %d    Evasion %d    Critical %d%%    Block %d%%"
+            .formatted(
+                unit.accuracy(),
+                unit.evasion(),
+                unit.during(unit.blows().getFirst()).critChance(),
+                unit.block()),
         RIGHT,
         TOP + 44f,
         Color.WHITE);
@@ -287,5 +294,16 @@ final class PartyScreen extends ScreenAdapter {
       return Color.WHITE;
     }
     return focused ? Color.GOLD : Color.TAN;
+  }
+
+  /** The attack of each hand, with its share if that isn't all of it, as in "60 x75% + 58 x50%". */
+  private static String attack(Stats stats, UnitDefinition unit) {
+    return unit.blows().stream()
+        .map(
+            blow -> {
+              int attack = stats.attack() + unit.during(blow).weaponPower();
+              return blow.percent() == 100 ? "" + attack : attack + " x" + blow.percent() + "%";
+            })
+        .collect(Collectors.joining(" + "));
   }
 }

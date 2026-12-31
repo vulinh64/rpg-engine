@@ -4,6 +4,7 @@ import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.ability.AbilityPlace;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.grid.AreaShape;
+import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.SkillDefinition;
@@ -87,6 +88,12 @@ final class AbilityCheck {
     all(where, item.abilities(), AbilityPlace.of(item.kind()), 1);
     all(where, item.onHit(), AbilityPlace.ON_HIT, 1);
     noOmni(where, item.onHit());
+    require(
+        item.level() >= 0 && item.level() <= levelCap,
+        where + ": nobody reaches level " + item.level() + " to wear it");
+    require(
+        item.slot() == EquipmentSlot.WEAPON || !(item.twoHanded() || item.eitherHand()),
+        where + ": only a weapon can be twoHanded or for eitherHand");
     switch (item.kind()) {
       case BATTLE ->
           require(item.abilities().size() == 1, where + ": has to cast exactly one skill");

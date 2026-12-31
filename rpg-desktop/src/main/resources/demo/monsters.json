@@ -7,7 +7,7 @@
       "intelligence": {"start": 1, "target": 8, "curve": 100},
       "vitality": {"start": 4, "target": 26, "curve": 100},
       "speed": {"start": 6, "target": 20, "curve": 100},
-      "health": {"start": 28, "target": 440, "curve": 50}
+      "health": {"start": 28, "target": 506, "curve": 50}
     },
     "weaponPower": 23,
     "attackRange": 1,
@@ -31,7 +31,7 @@
       "intelligence": {"start": 4, "target": 18, "curve": 100},
       "vitality": {"start": 3, "target": 22, "curve": 100},
       "speed": {"start": 7, "target": 22, "curve": 100},
-      "health": {"start": 28, "target": 400, "curve": 50}
+      "health": {"start": 28, "target": 460, "curve": 50}
     },
     "weaponPower": 23,
     "attackRange": 1,
@@ -57,7 +57,7 @@
       "intelligence": {"start": 7, "target": 30, "curve": 100},
       "vitality": {"start": 4, "target": 24, "curve": 100},
       "speed": {"start": 5, "target": 16, "curve": 100},
-      "health": {"start": 28, "target": 360, "curve": 50}
+      "health": {"start": 28, "target": 414, "curve": 50}
     },
     "weaponPower": 23,
     "attackRange": 2,
@@ -88,7 +88,7 @@
       "intelligence": {"start": 1, "target": 6, "curve": 100},
       "vitality": {"start": 3, "target": 22, "curve": 100},
       "speed": {"start": 5, "target": 16, "curve": 100},
-      "health": {"start": 28, "target": 380, "curve": 50}
+      "health": {"start": 28, "target": 437, "curve": 50}
     },
     "weaponPower": 24,
     "attackRange": 1,
@@ -112,7 +112,7 @@
       "intelligence": {"start": 1, "target": 6, "curve": 100},
       "vitality": {"start": 6, "target": 32, "curve": 100},
       "speed": {"start": 4, "target": 12, "curve": 100},
-      "health": {"start": 40, "target": 440, "curve": 50}
+      "health": {"start": 40, "target": 506, "curve": 50}
     },
     "weaponPower": 24,
     "attackRange": 1,
@@ -127,7 +127,7 @@
     "slayReward": 10,
     "money": 20,
     "carries": {"item": "might-potion", "chance": 30},
-    "drops": [{"item": "salve", "chance": 30}]
+    "drops": [{"item": "salve", "chance": 30}, {"item": "troll-elixir", "chance": 5}]
   },
   {
     "id": "fire-spirit",
@@ -137,7 +137,7 @@
       "intelligence": {"start": 6, "target": 28, "curve": 100},
       "vitality": {"start": 3, "target": 20, "curve": 100},
       "speed": {"start": 7, "target": 20, "curve": 100},
-      "health": {"start": 24, "target": 340, "curve": 50}
+      "health": {"start": 24, "target": 391, "curve": 50}
     },
     "weaponPower": 20,
     "attackRange": 2,
@@ -159,11 +159,11 @@
     "id": "colossus",
     "name": "Colossus",
     "growth": {
-      "strength": {"start": 11, "target": 34, "curve": 100},
+      "strength": {"start": 12, "target": 40, "curve": 100},
       "intelligence": {"start": 9, "target": 30, "curve": 100},
       "vitality": {"start": 16, "target": 70, "curve": 100},
       "speed": {"start": 5, "target": 16, "curve": 100},
-      "health": {"target": 2200}
+      "health": {"start": 12, "target": 2600}
     },
     "weaponPower": 21,
     "attackRange": 1,

@@ -97,6 +97,7 @@ public final class BattleAi {
         if ((buff.target() == SkillTarget.ALLY || ally == unit)
             && ally.statuses().keySet().stream()
                 .noneMatch(status -> buff.statuses().containsKey(status.id()))
+            && buff.statuses().keySet().stream().noneMatch(ally::isProtectedFrom)
             && castFromReach(battle, unit, buff, ally, events)) {
           return true;
         }

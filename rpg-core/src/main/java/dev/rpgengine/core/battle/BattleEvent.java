@@ -23,6 +23,7 @@ public record BattleEvent(
     SKILL_USED,
     MISSED,
     EVADED,
+    BLOCKED,
     HIT,
     CRITICAL_HIT,
     DAMAGED,

@@ -36,11 +36,15 @@
     "levels": 4
   },
   {
-    "id": "troll-blood",
-    "name": "Troll Blood",
+    "id": "troll",
+    "name": "Troll",
     "turns": 3,
     "buff": true,
+    "prevents": ["mighty", "wild-might"],
     "abilities": [
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": [2, 3, 4, 5]},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": [2, 3, 4, 5]},
+      {"type": "BONUS", "attribute": "SPEED", "amount": 2},
       {"type": "BONUS", "attribute": "REGEN", "amount": [2, 3, 4, 5]},
       {"type": "WEAKNESS", "element": "FIRE"}
     ],
@@ -66,11 +70,15 @@
     ]
   },
   {
-    "id": "wild-blood",
-    "name": "Wild Blood",
+    "id": "wild-rage",
+    "name": "Wild Rage",
     "turns": 3,
     "buff": true,
+    "prevents": ["mighty", "wild-might"],
     "abilities": [
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": 4},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": 3},
+      {"type": "BONUS", "attribute": "SPEED", "amount": 2},
       {"type": "BONUS", "attribute": "REGEN", "amount": 3},
       {"type": "WEAKNESS", "element": "FIRE"}
     ]

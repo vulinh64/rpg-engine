@@ -130,14 +130,23 @@ public final class Combatant {
     return has(status -> status.prevents().contains(statusId));
   }
 
-  /** A blind unit only hits from behind. */
-  int accuracy() {
-    return has(StatusDefinition::missesUnlessBehind) ? 0 : definition.accuracy();
+  /** A blind unit only hits from behind, however steady its aim. */
+  int accuracy(UnitDefinition blow) {
+    if (has(StatusDefinition::missesUnlessBehind)) {
+      return 0;
+    }
+    int misses = Math.clamp(100L - blow.accuracy(), 0, 100);
+    return blow.accuracy() + misses * Math.clamp(blow.steadyAim(), 0, 100) / 100;
   }
 
   /** A unit that can't act can't dodge either. */
   int evasion() {
     return has(StatusDefinition::preventsAction) ? 0 : definition.evasion();
+  }
+
+  /** Nor can it raise its shield. */
+  int block() {
+    return has(StatusDefinition::preventsAction) ? 0 : Math.clamp(definition.block(), 0, 100);
   }
 
   /** Changes health within its limits and returns the amount that really changed. */

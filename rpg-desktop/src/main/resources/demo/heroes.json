@@ -9,7 +9,8 @@
       "speed": {"start": 5, "target": 18, "curve": 100}
     },
     "resourceSource": "SLAYING",
-    "weaponPower": 17,
+    "weaponPower": 14,
+    "equipment": {"WEAPON": "worn-sword", "OFF_HAND": "wooden-shield"},
     "armor": 4,
     "attackRange": 1,
     "accuracy": 80,
@@ -51,7 +52,8 @@
       "speed": {"start": 5, "target": 14, "curve": 100}
     },
     "resourceSource": "SLAYING",
-    "weaponPower": 13,
+    "weaponPower": 11,
+    "equipment": {"WEAPON": "ash-staff"},
     "armor": 1,
     "attackRange": 3,
     "accuracy": 85,
@@ -103,7 +105,8 @@
       "speed": {"start": 8, "target": 26, "curve": 100}
     },
     "resourceSource": "SLAYING",
-    "weaponPower": 15,
+    "weaponPower": 12,
+    "equipment": {"WEAPON": "old-knife"},
     "armor": 2,
     "attackRange": 1,
     "accuracy": 88,
@@ -149,7 +152,8 @@
       "speed": {"start": 6, "target": 19, "curve": 100}
     },
     "resourceSource": "SLAYING",
-    "weaponPower": 15,
+    "weaponPower": 12,
+    "equipment": {"WEAPON": "light-crossbow"},
     "armor": 2,
     "attackRange": 4,
     "accuracy": 90,

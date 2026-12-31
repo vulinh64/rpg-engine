@@ -9,6 +9,7 @@ import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.Strike;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveGame;
 import java.util.Collection;
@@ -28,6 +29,14 @@ public final class PartyMember {
 
   /** Between battles, walking heals only up to this share of the maximum health. */
   private static final int WALKING_HEALTH_PERCENT = 75;
+
+  /** Damage of a weapon held with both hands. */
+  private static final int BOTH_HANDS_PERCENT = 150;
+
+  /** Damage of each of two weapons. */
+  private static final int MAIN_HAND_PERCENT = 75;
+
+  private static final int OFF_HAND_PERCENT = 50;
 
   private final UnitDefinition definition;
   private final int levelCap;
@@ -78,7 +87,7 @@ public final class PartyMember {
   PartyMember(
       UnitDefinition definition,
       SaveGame.Member saved,
-      Collection<ItemDefinition> worn,
+      Map<EquipmentSlot, ItemDefinition> worn,
       Map<String, SkillDefinition> skills,
       int levelCap,
       SkillPoints pointRules) {
@@ -99,7 +108,7 @@ public final class PartyMember {
                 skillLevels.putIfAbsent(
                     entry.getKey(),
                     Math.min(entry.getValue(), skills.get(entry.getKey()).levels())));
-    worn.forEach(item -> equipment.put(item.slot(), item));
+    equipment.putAll(worn);
     recover(saved.health(), saved.resource());
   }
 
@@ -115,12 +124,7 @@ public final class PartyMember {
                 entry ->
                     KnownSkill.builder().skill(entry.getKey()).level(entry.getValue()).build())
             .toList();
-    List<Ability> onHit =
-        Stream.concat(
-                definition.onHit().stream(),
-                equipment.values().stream().flatMap(item -> item.onHit().stream()))
-            .toList();
-    return definition.with(bonus()).toBuilder().skills(known).onHit(onHit).build();
+    return armed().toBuilder().skills(known).build();
   }
 
   /** The level of a skill; 0 if the hero hasn't learned it. */
@@ -196,9 +200,14 @@ public final class PartyMember {
     skillLevels.merge(skill, 1, Integer::sum);
   }
 
+  /** Whether the hero can put the item there now. */
+  public boolean canWear(ItemDefinition item, EquipmentSlot slot) {
+    return item.fits(slot) && item.fits(definition.id()) && level >= item.level();
+  }
+
   /** Puts the item on and returns what was in its place. */
-  Optional<ItemDefinition> equip(ItemDefinition item) {
-    Optional<ItemDefinition> previous = Optional.ofNullable(equipment.put(item.slot(), item));
+  Optional<ItemDefinition> equip(ItemDefinition item, EquipmentSlot slot) {
+    Optional<ItemDefinition> previous = Optional.ofNullable(equipment.put(slot, item));
     recover(health, resource);
     return previous;
   }
@@ -219,8 +228,56 @@ public final class PartyMember {
   }
 
   private Bonus bonus() {
-    return equipment.values().stream()
+    return bonusWith(equipment.values());
+  }
+
+  private Bonus bonusWith(Collection<ItemDefinition> worn) {
+    return worn.stream()
         .map(ItemDefinition::bonus)
         .reduce(boosts.plus(SkillDefinition.passives(skillLevels, skills)), Bonus::plus);
+  }
+
+  /** With two weapons, each blow has only the strength and the effects of its own. */
+  private UnitDefinition armed() {
+    ItemDefinition main = equipment.get(EquipmentSlot.WEAPON);
+    ItemDefinition other = equipment.get(EquipmentSlot.OFF_HAND);
+    if (main == null || other == null || other.slot() != EquipmentSlot.WEAPON) {
+      UnitDefinition unit =
+          definition.with(bonus()).toBuilder().onHit(onHitWith(equipment.values())).build();
+      boolean bothHands = main != null && main.twoHanded() && other == null;
+      return bothHands
+          ? unit.toBuilder()
+              .strikes(List.of(Strike.builder().percent(BOTH_HANDS_PERCENT).build()))
+              .build()
+          : unit;
+    }
+    List<ItemDefinition> rest =
+        equipment.entrySet().stream()
+            .filter(
+                worn ->
+                    worn.getKey() != EquipmentSlot.WEAPON
+                        && worn.getKey() != EquipmentSlot.OFF_HAND)
+            .map(Map.Entry::getValue)
+            .toList();
+    Bonus shared =
+        bonusWith(rest).plus(main.bonus().besidesBlows()).plus(other.bonus().besidesBlows());
+    return definition.with(shared).toBuilder()
+        .onHit(onHitWith(rest))
+        .strikes(List.of(blow(main, MAIN_HAND_PERCENT), blow(other, OFF_HAND_PERCENT)))
+        .build();
+  }
+
+  private List<Ability> onHitWith(Collection<ItemDefinition> worn) {
+    return Stream.concat(
+            definition.onHit().stream(), worn.stream().flatMap(item -> item.onHit().stream()))
+        .toList();
+  }
+
+  private static Strike blow(ItemDefinition weapon, int percent) {
+    return Strike.builder()
+        .percent(percent)
+        .bonus(weapon.bonus().ofBlows())
+        .onHit(weapon.onHit())
+        .build();
   }
 }

@@ -63,7 +63,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static List<String> partyMenu() {
     return List.of(
         "I", "wait*2", "expect:PartyScreen", "Enter", "wait*2", "shot:6a-items",
-        "Escape", "wait*1", "Down", "wait*1", "Enter", "wait*1", "Down", "wait*1",
+        "Escape", "wait*1", "Down", "wait*1", "Enter", "wait*1", "shot:6a-weapon",
+        "Down*1", "wait*1", "Down*1", "wait*1",
         "Enter", "wait*2", "shot:6b-choose-gear", "Enter", "wait*2", "shot:6c-equipped",
         "Escape", "wait*1", "Escape", "wait*2", "expect:WorldScreen");
   }
@@ -160,7 +161,9 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           // Help in the middle of a turn changes nothing.
           "F1", "wait*2", "expect:HelpScreen", "Escape", "wait*2", "expect:BattleScreen",
           "Down", "wait*1", "Enter", "wait*2", "shot:11-aim",
-          "Enter", "wait*30", "shot:12-hit", "wait*90", "Tab", "wait*30", "shot:13-enemies-move");
+          "Enter", "wait*30", "shot:12-hit", "wait*90", "Tab", "wait*30", "shot:13-enemies-move",
+          "wait*15", "shot:13a", "wait*15", "shot:13b", "wait*15", "shot:13c", "wait*15",
+          "shot:13d", "wait*15", "shot:13e", "wait*15", "shot:13f");
   }
 
   private static List<String> idleTurns() {

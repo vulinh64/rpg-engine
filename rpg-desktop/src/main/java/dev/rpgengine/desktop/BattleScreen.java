@@ -423,6 +423,7 @@ final class BattleScreen extends ScreenAdapter {
           case SKILL_USED -> actor + " uses " + event.detail();
           case MISSED -> actor + " misses " + target;
           case EVADED -> target + " evades " + actor;
+          case BLOCKED -> target + " blocks " + actor;
           case CRITICAL_HIT -> actor + " lands a critical hit!";
           case DAMAGED ->
               actor + " takes " + event.amount() + (target.isEmpty() ? "" : " from " + event.detail());

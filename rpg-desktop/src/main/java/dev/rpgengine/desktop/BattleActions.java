@@ -50,6 +50,10 @@ final class BattleActions {
     public String forecast(Combatant target) {
       List<String> effects = new ArrayList<>();
       effects.add(damageText(battle.basicDamage(hero, target), target));
+      int blows = hero.getDefinition().blows().size();
+      if (blows > 1) {
+        effects.add("in " + blows + " hits");
+      }
       effects.add(battle.hitChance(hero, target) + "% to hit");
       battle
           .statusChances(hero, target)

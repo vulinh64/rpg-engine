@@ -30,7 +30,13 @@ public enum Attribute {
   /** How much more damage spells do, in percent, before the target's resistance. */
   SPELL_DAMAGE(Bonus.BonusBuilder::spellDamage),
   /** How much less spells cost, in percent. */
-  SPELL_SAVING(Bonus.BonusBuilder::spellSaving);
+  SPELL_SAVING(Bonus.BonusBuilder::spellSaving),
+  /** Percent chance to stop a basic attack from the front or the side. */
+  BLOCK(Bonus.BonusBuilder::block),
+  /** Taken off the defence of whom one hits, in percent of one's own strength. */
+  PENETRATION(Bonus.BonusBuilder::penetration),
+  /** Percent of the attacks that would miss which don't; they can still be evaded. */
+  STEADY_AIM(Bonus.BonusBuilder::steadyAim);
 
   private final ObjIntConsumer<Bonus.BonusBuilder> setter;
 

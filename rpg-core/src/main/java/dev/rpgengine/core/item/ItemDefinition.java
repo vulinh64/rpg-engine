@@ -13,6 +13,9 @@ import lombok.Builder;
  * @param price what it costs in a shop; 0 if it can't be traded
  * @param slot where equipment is worn
  * @param users ids of the heroes who can wear the equipment; empty for everyone
+ * @param level the level a hero needs to wear it; shops don't show it before
+ * @param twoHanded whether a weapon does more damage while the other hand is empty
+ * @param eitherHand whether a weapon can also be the second one, in the other hand
  * @param onHit what the wearer's basic attacks do besides their usual damage
  */
 @Builder(toBuilder = true)
@@ -23,6 +26,9 @@ public record ItemDefinition(
     int price,
     EquipmentSlot slot,
     List<String> users,
+    int level,
+    boolean twoHanded,
+    boolean eitherHand,
     List<Ability> abilities,
     List<Ability> onHit) {
 
@@ -37,6 +43,10 @@ public record ItemDefinition(
 
   public boolean fits(String hero) {
     return kind == ItemKind.EQUIPMENT && (users.isEmpty() || users.contains(hero));
+  }
+
+  public boolean fits(EquipmentSlot place) {
+    return slot == place || (eitherHand && place == EquipmentSlot.OFF_HAND);
   }
 
   /** Health a consumable gives back. */

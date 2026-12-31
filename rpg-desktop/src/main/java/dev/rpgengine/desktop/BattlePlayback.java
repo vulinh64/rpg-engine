@@ -40,7 +40,7 @@ final class BattlePlayback {
     private Direction pushed;
 
     boolean isFlashing() {
-      return impact != null && impactAge < FLASH_SECONDS;
+      return impact != null && impact != Impact.BLOCK && impactAge < FLASH_SECONDS;
     }
 
     /** How far the unit is out of its place because of the hit, in tiles. */
@@ -234,6 +234,11 @@ final class BattlePlayback {
         strike(event, null);
         popup("Evade", target, Color.LIGHT_GRAY);
       }
+      case BLOCKED -> {
+        strike(event, null);
+        target.hit(Impact.BLOCK, away(actor, target));
+        popup("Block", target, Color.GOLD);
+      }
       case DAMAGED -> damage(actor, event);
       case STOLEN -> {
         strike(event, null);
@@ -325,7 +330,7 @@ final class BattlePlayback {
       case HIT, CRITICAL_HIT, STATUS_ENDED -> 0;
       case DEFEATED, PHASE_STARTED -> 0.25f;
       case SKILL_USED, ITEM_USED, DRAINED, STATUS_APPLIED, STATUS_RESISTED -> 0.35f;
-      case MISSED, EVADED, DAMAGED, HEALED, RESTORED -> 0.45f;
+      case MISSED, EVADED, BLOCKED, DAMAGED, HEALED, RESTORED -> 0.45f;
       case STOLEN, STEAL_FAILED -> 0.6f;
     };
   }
