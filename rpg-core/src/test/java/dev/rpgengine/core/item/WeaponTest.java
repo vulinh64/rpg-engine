@@ -24,6 +24,9 @@ import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveException;
+import dev.rpgengine.core.world.Arena;
+import dev.rpgengine.core.world.EnemyGroup;
+import dev.rpgengine.core.world.Gear;
 import dev.rpgengine.core.world.PartyMember;
 import dev.rpgengine.core.world.World;
 import java.util.List;
@@ -193,6 +196,41 @@ class WeaponTest {
           world.bag().equip(item, hero(world), slot);
         });
     return hero(world);
+  }
+
+  /** The party's first hero can use both, and starts with nothing. */
+  @ParameterizedTest
+  @CsvSource({"STARTING,4,'',''", "BOTH_HANDS,4,a,a", "BOTH_HANDS,5,b,a", "ONE_WEAPON,5,b,''"})
+  void theArenaHandsOutTheLatestGear(Gear gear, int level, String weapon, String other) {
+    List<String> users = List.of("drainer");
+    ItemDefinition early = KNIFE.toBuilder().id("a").level(1).users(users).build();
+    ItemDefinition late = SWORD.toBuilder().id("b").level(5).users(users).build();
+    EnemyGroup group =
+        EnemyGroup.builder().id("g").pos(GridPos.of(3, 0)).level(1).units(List.of("foe")).build();
+    GameContent content =
+        Fixtures.content(List.of("........"), List.of(), List.of(group)).toBuilder()
+            .items(List.of(early, late))
+            .build();
+
+    Arena arena =
+        Arena.prepare(
+            content,
+            Arena.Setup.builder()
+                .map("m")
+                .partyLevel(level)
+                .enemyLevel(1)
+                .units(List.of("foe"))
+                .gear(gear)
+                .build(),
+            UNLUCKY);
+
+    Map<EquipmentSlot, ItemDefinition> held = hero(arena.world()).equipment();
+    assertEquals(weapon, id(held.get(EquipmentSlot.WEAPON)));
+    assertEquals(other, id(held.get(EquipmentSlot.OFF_HAND)));
+  }
+
+  private static String id(ItemDefinition item) {
+    return item == null ? "" : item.id();
   }
 
   private static PartyMember hero(World world) {

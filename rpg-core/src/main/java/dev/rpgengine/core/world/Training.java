@@ -4,14 +4,8 @@ package dev.rpgengine.core.world;
 public enum Training {
   /** The way they start the game, whatever their level. */
   BEGINNER,
-  /**
-   * With their level's skill points spent, on the skills listed first before the others, and with
-   * the weapons of their level.
-   */
+  /** With their level's skill points spent, on the skills listed first before the others. */
   POINTS_SPENT,
-  /**
-   * Every skill at its highest level, the ultimate one included, and with the weapons of their
-   * level.
-   */
+  /** Everything at its highest level, the ultimate skill included. */
   MASTER
 }

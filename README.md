@@ -136,7 +136,8 @@ Heroes get skill points for levelling up (`skillPoints`): 1 each, but 10 for rea
 A spell's `points` say what each level costs, 1 if left out. A hero's spell at level 0 has to be learned.
 
 The `ultimateSkill` is only for heroes. Points can't buy it: the script command `teach` gives it to them.
-To try it before that, set "Skills" in the test arena to everything.
+To try it before that, set "Skills" in the test arena to everything. "Weapons" there picks what the heroes hold: a
+shield or a second dagger, or nothing in the other hand.
 
 A skill with the target `PASSIVE` isn't cast: it always works once learned, for monsters too. `fromLevel` on a
 hero's skill says which level the hero needs before points can buy it. A monster has the skill only from that
