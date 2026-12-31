@@ -96,7 +96,21 @@ class ScriptRunnerTest {
                 .build());
 
     ScriptRunner poor = new ScriptRunner(inn, guests);
-    assertEquals("1,135 a night", offer(poor));
+    Command.Choice offer = (Command.Choice) poor.next().orElseThrow();
+    assertEquals("1,135 a night", offer.text());
+    assertEquals(
+        List.of(
+            "NIGHT 1 x 1000 = 1000",
+            "LEVEL 2 x 30 = 60",
+            "HEALTH 65 x 1 = 65",
+            "RESOURCE 5 x 2 = 10",
+            "AILMENT 0 x 500 = 0"),
+        offer.bill().stream()
+            .map(
+                charge ->
+                    "%s %d x %d = %d"
+                        .formatted(charge.kind(), charge.count(), charge.each(), charge.amount()))
+            .toList());
     poor.choose(0);
     assertEquals(Optional.of(say("Too expensive")), poor.next());
     assertEquals(1, other.getHealth());

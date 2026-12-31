@@ -138,7 +138,7 @@
       "npcs": [
         {"id": "innkeeper", "name": "Innkeeper", "pos": {"x": 6, "y": 3}, "pages": [
           {"commands": [
-            {"do": "inn", "text": "Welcome! For the whole party, as you look now, a night is {price} Coins. Will you stay?",
+            {"do": "inn", "text": "Welcome! A night for the whole party is {price} Coins. Here is the bill. Will you stay?",
               "stay": "Stay the night", "leave": "Not now",
               "base": 20, "perLevel": 30, "perHealth": 1, "perResource": 1, "ailment": 500,
               "then": [

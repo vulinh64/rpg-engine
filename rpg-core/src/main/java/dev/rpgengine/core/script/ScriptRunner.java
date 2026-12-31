@@ -39,7 +39,7 @@ public final class ScriptRunner {
         case Command.Give give -> state.getInventory().add(give.item(), give.count());
         case Command.Pay pay -> state.addMoney(-pay.amount());
         case Command.Heal _ -> state.getParty().forEach(PartyMember::rest);
-        case Command.Inn inn -> push(List.of(offer(inn, price(inn, state.getParty()))));
+        case Command.Inn inn -> push(List.of(offer(inn, bill(inn, state.getParty()))));
         case Command.Teach teach ->
             state.getParty().stream()
                 .filter(
@@ -67,7 +67,8 @@ public final class ScriptRunner {
   }
 
   /** The choice whether to stay, with the price settled. */
-  private static Command.Choice offer(Command.Inn inn, int price) {
+  private static Command.Choice offer(Command.Inn inn, List<Charge> bill) {
+    int price = bill.stream().mapToInt(Charge::amount).sum();
     Command night =
         Command.Branch.builder()
             .when(Condition.builder().moneyAtLeast(price).build())
@@ -83,17 +84,32 @@ public final class ScriptRunner {
             List.of(
                 Command.Option.builder().text(inn.stay()).then(List.of(night)).build(),
                 Command.Option.builder().text(inn.leave()).build()))
+        .bill(bill)
         .build();
   }
 
-  private static int price(Command.Inn inn, List<PartyMember> party) {
-    int price = inn.base();
-    price += inn.perLevel() * party.stream().mapToInt(PartyMember::getLevel).max().orElse(0);
+  /** Everything the inn asks money for, also what there is none of. */
+  private static List<Charge> bill(Command.Inn inn, List<PartyMember> party) {
+    int level = party.stream().mapToInt(PartyMember::getLevel).max().orElse(0);
+    int health = 0;
+    int resource = 0;
     for (PartyMember member : party) {
       Stats stats = member.stats();
-      price += inn.perHealth() * (stats.maxHealth() - member.getHealth());
-      price += inn.perResource() * (stats.maxResource() - member.getResource());
+      health += stats.maxHealth() - member.getHealth();
+      resource += stats.maxResource() - member.getResource();
     }
-    return party.stream().anyMatch(PartyMember::isAiling) ? price + inn.ailment() : price;
+    int ailing = party.stream().anyMatch(PartyMember::isAiling) ? 1 : 0;
+    return Stream.of(
+            charge(Charge.Kind.NIGHT, 1, inn.base()),
+            charge(Charge.Kind.LEVEL, level, inn.perLevel()),
+            charge(Charge.Kind.HEALTH, health, inn.perHealth()),
+            charge(Charge.Kind.RESOURCE, resource, inn.perResource()),
+            charge(Charge.Kind.AILMENT, ailing, inn.ailment()))
+        .filter(charge -> charge.each() > 0)
+        .toList();
+  }
+
+  private static Charge charge(Charge.Kind kind, int count, int each) {
+    return Charge.builder().kind(kind).count(count).each(each).build();
   }
 }

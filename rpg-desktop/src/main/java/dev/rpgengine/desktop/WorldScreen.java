@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.rules.ResourceSource;
+import dev.rpgengine.core.script.Charge;
 import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.script.ScriptRunner;
 import dev.rpgengine.core.world.EnemyGroup;
@@ -12,6 +13,7 @@ import dev.rpgengine.core.world.GameState;
 import dev.rpgengine.core.world.Npc;
 import dev.rpgengine.core.world.PartyMember;
 import dev.rpgengine.core.world.World;
+import java.util.List;
 import java.util.Optional;
 
 /** Walking around and talking. */
@@ -24,6 +26,7 @@ final class WorldScreen extends ScreenAdapter {
   private final RpgGame game;
   private final World world;
   private final Canvas canvas;
+  private final ItemText text;
   private MapView view;
 
   /** The tile the party is walking away from, and how long the step has taken so far. */
@@ -51,6 +54,7 @@ final class WorldScreen extends ScreenAdapter {
     this.notice = notice;
     this.world = game.getWorld();
     this.canvas = game.getCanvas();
+    this.text = new ItemText(world.getContent());
     this.view = new MapView(game, world.map(), 0, 0);
     this.from = world.getState().getPosition();
   }
@@ -224,8 +228,35 @@ final class WorldScreen extends ScreenAdapter {
           option,
           20,
           Canvas.HEIGHT - 110);
+      if (!choice.bill().isEmpty()) {
+        drawBill(choice.bill());
+      }
     }
     canvas.end();
+  }
+
+  /** What a night at the inn costs, line by line, and whether the party can pay for it. */
+  private void drawBill(List<Charge> bill) {
+    float left = 416;
+    float right = Canvas.WIDTH - 18f;
+    float height = (bill.size() + 3) * 20f + 22;
+    float top = Canvas.HEIGHT - 110 - height;
+    canvas.panel(left - 12, top, right - left + 24, height);
+    canvas.text("Bill", left, top + 9, Color.GOLD);
+    float y = top + 29;
+    for (Charge charge : bill) {
+      Color color = charge.amount() == 0 ? Color.GRAY : Color.WHITE;
+      canvas.text(describe(charge), left, y, color);
+      canvas.right("%,d".formatted(charge.amount()), right, y, color);
+      y += 20;
+    }
+    int total = bill.stream().mapToInt(Charge::amount).sum();
+    int money = world.getState().getMoney();
+    canvas.text("Total", left, y + 4, Color.GOLD);
+    canvas.right(text.money(total), right, y + 4, Color.GOLD);
+    Color enough = money < total ? Color.SALMON : Color.LIGHT_GRAY;
+    canvas.text("You have", left, y + 24, enough);
+    canvas.right(text.money(money), right, y + 24, enough);
   }
 
   private void drawStatus(GameState state) {
@@ -265,5 +296,15 @@ final class WorldScreen extends ScreenAdapter {
       return FigureSheets.STANDING;
     }
     return (from.x() + from.y()) % 2 == 0 ? 1 : 3;
+  }
+
+  private static String describe(Charge charge) {
+    return switch (charge.kind()) {
+      case NIGHT -> "The night";
+      case LEVEL -> "Level %d x %d".formatted(charge.count(), charge.each());
+      case HEALTH -> "%,d missing HP x %d".formatted(charge.count(), charge.each());
+      case RESOURCE -> "%,d missing RP x %d".formatted(charge.count(), charge.each());
+      case AILMENT -> charge.count() == 0 ? "No ailments" : "Curing ailments";
+    };
   }
 }

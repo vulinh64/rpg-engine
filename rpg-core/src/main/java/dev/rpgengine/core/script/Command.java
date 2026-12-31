@@ -1,5 +1,6 @@
 package dev.rpgengine.core.script;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import dev.rpgengine.core.grid.GridPos;
@@ -32,10 +33,17 @@ public sealed interface Command {
   @Builder
   record Say(String speaker, String text) implements Prompt {}
 
+  /**
+   * Lets the player pick an answer.
+   *
+   * @param bill what the first answer costs in detail; only inns have one
+   */
   @Builder
-  record Choice(String text, List<Option> options) implements Prompt {
+  record Choice(String text, List<Option> options, @JsonIgnore List<Charge> bill)
+      implements Prompt {
     public Choice {
       options = options == null ? Collections.emptyList() : List.copyOf(options);
+      bill = bill == null ? Collections.emptyList() : List.copyOf(bill);
     }
   }
 
