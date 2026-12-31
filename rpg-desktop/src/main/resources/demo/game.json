@@ -369,8 +369,8 @@
           "units": ["troll", "beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"]},
         {"id": "warden", "pos": {"x": 12, "y": 12}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
           "units": [
-            "colossus", "troll", "skeleton", "skeleton",
-            "skeleton", "fire-spirit", "fire-spirit", "shaman"
+            "colossus", "troll", "skeleton", "skeleton", "skeleton",
+            "fire-spirit", "fire-spirit", "shaman", "shaman"
           ]}
       ]
     }

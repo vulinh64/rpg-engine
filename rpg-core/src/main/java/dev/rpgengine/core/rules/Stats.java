@@ -33,6 +33,9 @@ public record Stats(
     Map<String, Integer> statusRelief,
     Map<String, Integer> statusTurns) {
 
+  /** Nobody has more health, however strong. Hard fights come from more opponents instead. */
+  private static final int MAX_HEALTH = 1000;
+
   private static final int MAX_MOVE = 8;
 
   public Stats {
@@ -46,7 +49,7 @@ public record Stats(
   }
 
   public int maxHealth() {
-    return 10 + vitality * 8 + strength * 3 + healthBonus;
+    return Math.min(MAX_HEALTH, 10 + vitality * 8 + strength * 3 + healthBonus);
   }
 
   public int maxResource() {

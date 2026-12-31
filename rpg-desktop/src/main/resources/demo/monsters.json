@@ -163,7 +163,7 @@
       "intelligence": {"start": 9, "target": 30, "curve": 100},
       "vitality": {"start": 16, "target": 70, "curve": 100},
       "speed": {"start": 5, "target": 16, "curve": 100},
-      "health": {"start": 12, "target": 2600}
+      "health": {"start": 18, "target": 310}
     },
     "weaponPower": 21,
     "attackRange": 1,

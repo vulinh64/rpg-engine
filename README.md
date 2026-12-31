@@ -118,7 +118,7 @@ and, unless told otherwise, have spent their level's skill points on the spells 
 ## Abilities
 
 Monsters get harder with their level mostly through `health` in their `growth`, which is extra HP without the
-defence that vitality brings, and by coming in bigger groups.
+defence that vitality brings, and by coming in bigger groups. Nobody has more than 1000 HP, bosses included.
 
 Spells and items are lists of `abilities`. Each has a `type` and a value per level, such as
 `"amount": [16, 26, 38, 52]`; a single number is the same at every level. The types are explained in

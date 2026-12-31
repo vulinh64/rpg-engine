@@ -159,6 +159,13 @@ class ItemTest {
   }
 
   @Test
+  void healthNeverGoesBeyondAThousand() {
+    Bonus huge = Bonus.builder().health(5000).build();
+
+    assertEquals(1000, unit("giant").build().growth().at(1, 10).with(huge).maxHealth());
+  }
+
+  @Test
   void consumablesAreNotWastedOnTheHealthy() {
     World world = worldWith(Map.of("potion", 2));
     PartyMember hero = hero(world);
