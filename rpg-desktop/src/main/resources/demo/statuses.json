@@ -1,22 +1,22 @@
 [
-  {"id": "blazing", "name": "Blazing", "turns": 2, "mostTurns": 5, "healthPercentPerTurn": -6},
-  {"id": "poisoned", "name": "Poisoned", "turns": 2, "mostTurns": 5, "healthPercentPerTurn": -4},
-  {"id": "frozen", "name": "Frozen", "turns": 2, "mostTurns": 5, "healthPercentPerTurn": -3, "preventsAction": true},
-  {"id": "blind", "name": "Blind", "turns": 2, "mostTurns": 5, "missesUnlessBehind": true},
+  {"id": "blazing", "name": "Blazing", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "healthPercentPerTurn": -6},
+  {"id": "poisoned", "name": "Poisoned", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "healthPercentPerTurn": -4},
+  {"id": "frozen", "name": "Frozen", "turns": 1, "mostTurns": 2, "healthPercentPerTurn": -3, "preventsAction": true},
+  {"id": "blind", "name": "Blind", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "missesUnlessBehind": true},
   {
     "id": "enfeebled",
     "name": "Enfeeble",
-    "turns": 2, "mostTurns": 5,
+    "turns": 2, "mostTurns": 5, "longerWithIntelligence": true,
     "abilities": [
       {"type": "BONUS", "attribute": "STRENGTH", "amount": -3},
       {"type": "BONUS", "attribute": "VITALITY", "amount": -3}
     ]
   },
-  {"id": "silenced", "name": "Silenced", "turns": 2, "mostTurns": 5, "preventsCasting": true},
+  {"id": "silenced", "name": "Silenced", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "preventsCasting": true},
   {
     "id": "brittle",
     "name": "Brittle",
-    "turns": 2, "mostTurns": 5,
+    "turns": 2, "mostTurns": 5, "longerWithIntelligence": true,
     "abilities": [
       {"type": "BONUS", "attribute": "STRENGTH", "amount": [-2, -3, -4, -5]},
       {"type": "BONUS", "attribute": "VITALITY", "amount": [-2, -3, -4, -5]}
@@ -55,6 +55,34 @@
     "levels": 4
   },
   {
+    "id": "wild-might",
+    "name": "Wild Might",
+    "turns": 3,
+    "buff": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": 4},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": 3},
+      {"type": "BONUS", "attribute": "SPEED", "amount": 2}
+    ]
+  },
+  {
+    "id": "wild-blood",
+    "name": "Wild Blood",
+    "turns": 3,
+    "buff": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "REGEN", "amount": 3},
+      {"type": "WEAKNESS", "element": "FIRE"}
+    ]
+  },
+  {
+    "id": "haze",
+    "name": "Haze",
+    "turns": 3,
+    "buff": true,
+    "abilities": [{"type": "BONUS", "attribute": "ELUSION", "amount": 13}]
+  },
+  {
     "id": "enlightened",
     "name": "Enlightened",
     "turns": 3,
@@ -78,6 +106,6 @@
     "prevents": ["blind"]
   },
   {"id": "null-ice", "name": "Null-ice", "turns": 3, "buff": true, "nullifies": "ICE", "prevents": ["frozen"]},
-  {"id": "stunned", "name": "Stunned", "turns": 2, "mostTurns": 5, "endsOnHitPercent": 50, "preventsAction": true},
-  {"id": "rooted", "name": "Rooted", "turns": 2, "mostTurns": 5, "preventsMove": true}
+  {"id": "stunned", "name": "Stunned", "turns": 1, "mostTurns": 2, "endsOnHitPercent": 50, "preventsAction": true},
+  {"id": "rooted", "name": "Rooted", "turns": 2, "mostTurns": 5, "longerWithIntelligence": true, "preventsMove": true}
 ]

@@ -396,6 +396,70 @@
     ]
   },
   {
+    "id": "wild-mend",
+    "name": "Wild Mend",
+    "target": "ALLY",
+    "levels": 1,
+    "cost": 12,
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "HEAL", "amount": 45}]
+  },
+  {
+    "id": "wild-mist",
+    "name": "Wild Mist",
+    "target": "ALLY",
+    "levels": 1,
+    "cost": 20,
+    "range": 4,
+    "shape": "BOX",
+    "size": 2,
+    "abilities": [{"type": "HEAL", "amount": 25}]
+  },
+  {
+    "id": "shake-off",
+    "name": "Shake Off",
+    "target": "ALLY",
+    "levels": 1,
+    "cost": 9,
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "CURE_ALL"}]
+  },
+  {
+    "id": "haze",
+    "name": "Haze",
+    "target": "ALLY",
+    "levels": 1,
+    "cost": 11,
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "STATUS", "status": "haze", "chance": 100}]
+  },
+  {
+    "id": "war-cry",
+    "name": "War Cry",
+    "target": "ALLY",
+    "levels": 1,
+    "cost": 11,
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "STATUS", "status": "wild-might", "chance": 100}]
+  },
+  {
+    "id": "wild-rage",
+    "name": "Wild Rage",
+    "target": "SELF",
+    "levels": 1,
+    "cost": 14,
+    "range": 0,
+    "shape": "SINGLE",
+    "abilities": [
+      {"type": "STATUS", "status": "wild-might", "chance": 100},
+      {"type": "STATUS", "status": "wild-blood", "chance": 100}
+    ]
+  },
+  {
     "id": "heal",
     "name": "Heal",
     "target": "ALLY",

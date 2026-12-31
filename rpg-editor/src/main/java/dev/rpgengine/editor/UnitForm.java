@@ -270,14 +270,11 @@ final class UnitForm extends EntryForm<UnitDefinition> {
             known.level(),
             number -> "Level " + number,
             number -> edits.apply(id, now -> now.toBuilder().level(number).build()));
-    if (!hero) {
-      return List.of(name, level);
-    }
     String from = field + "-from";
     return List.of(
         name,
         level,
-        new Label("learned from hero level"),
+        new Label(hero ? "learned from hero level" : "used from monster level"),
         Fields.number(
             from,
             known.fromLevel(),

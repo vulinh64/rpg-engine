@@ -266,6 +266,11 @@ public final class Battle {
     return resists(skill, target) ? Collections.emptyMap() : chances(skill.statuses(), target);
   }
 
+  /** The statuses the skill can cause. */
+  public List<StatusDefinition> statusesOf(Skill skill) {
+    return skill.statuses().keySet().stream().map(statuses::get).toList();
+  }
+
   /** Percent chance that the skill kills the target at once. */
   public int deathChance(Skill skill, Combatant target) {
     UnitDefinition unit = target.getDefinition();
@@ -525,10 +530,10 @@ public final class Battle {
       events.add(event(Type.STATUS_RESISTED, caster, target, 0, status.name()));
       return;
     }
-    int usual =
-        status.mostTurns() > 0
-            ? dice.between(status.turns(), status.mostTurns()) + extraTurns
-            : status.turns();
+    int usual = dice.between(status.turns(), Math.max(status.turns(), status.mostTurns()));
+    if (status.longerWithIntelligence()) {
+      usual += extraTurns;
+    }
     int turns =
         Math.max(1, usual - target.getStats().statusTurns().getOrDefault(status.id(), 0));
     target.putStatus(status, turns);

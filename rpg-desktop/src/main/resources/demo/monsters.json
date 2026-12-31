@@ -65,7 +65,14 @@
     "evasion": 5,
     "critChance": 0,
     "critBonus": 50,
-    "skills": [{"skill": "heal", "level": 1}, {"skill": "dust", "level": 1}],
+    "skills": [
+      {"skill": "heal", "level": 1},
+      {"skill": "dust", "level": 1},
+      {"skill": "wild-mend", "level": 1, "fromLevel": 9},
+      {"skill": "shake-off", "level": 1, "fromLevel": 9},
+      {"skill": "war-cry", "level": 1, "fromLevel": 13},
+      {"skill": "wild-mist", "level": 1, "fromLevel": 16}
+    ],
     "weaknesses": ["HOLY"],
     "experience": 26,
     "slayReward": 12,
@@ -101,11 +108,11 @@
     "id": "troll",
     "name": "Troll",
     "growth": {
-      "strength": {"start": 7, "target": 22, "curve": 100},
+      "strength": {"start": 7, "target": 20, "curve": 100},
       "intelligence": {"start": 1, "target": 6, "curve": 100},
       "vitality": {"start": 6, "target": 32, "curve": 100},
       "speed": {"start": 4, "target": 12, "curve": 100},
-      "health": {"start": 40, "target": 600, "curve": 50}
+      "health": {"start": 40, "target": 440, "curve": 50}
     },
     "weaponPower": 24,
     "attackRange": 1,
@@ -113,6 +120,7 @@
     "evasion": 2,
     "critChance": 0,
     "critBonus": 50,
+    "skills": [{"skill": "wild-rage", "level": 1, "fromLevel": 7}],
     "properties": ["REGEN"],
     "regenPercent": 5,
     "experience": 24,
@@ -139,7 +147,7 @@
     "critBonus": 50,
     "resistances": {"FIRE": 8},
     "statusResistances": {"blazing": 100},
-    "skills": [{"skill": "fireball", "level": 1}],
+    "skills": [{"skill": "fireball", "level": 1}, {"skill": "haze", "level": 1, "fromLevel": 9}],
     "properties": ["FIERY"],
     "experience": 20,
     "slayReward": 9,
@@ -151,7 +159,7 @@
     "id": "colossus",
     "name": "Colossus",
     "growth": {
-      "strength": {"start": 10, "target": 44, "curve": 100},
+      "strength": {"start": 11, "target": 34, "curve": 100},
       "intelligence": {"start": 9, "target": 30, "curve": 100},
       "vitality": {"start": 16, "target": 70, "curve": 100},
       "speed": {"start": 5, "target": 16, "curve": 100},

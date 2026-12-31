@@ -13,8 +13,9 @@ import lombok.Builder;
  * A status effect. It can have several levels, for spells that make it stronger.
  *
  * @param turns how many of its own phases the effect lasts
- * @param mostTurns if set, the effect lasts a random number of turns up to this many, and longer
- *     with the intelligence of who causes it; 0 for always the same
+ * @param mostTurns if set, the effect lasts a random number of turns up to this many; 0 for always
+ *     the same
+ * @param longerWithIntelligence whether it lasts longer the more intelligence its causer has
  * @param healthPercentPerTurn change of max health per turn; negative hurts, positive heals
  * @param endsOnHitPercent chance that taking a hit ends the effect
  * @param buff whether the effect is a good one
@@ -30,6 +31,7 @@ public record StatusDefinition(
     String name,
     int turns,
     int mostTurns,
+    boolean longerWithIntelligence,
     int healthPercentPerTurn,
     int endsOnHitPercent,
     boolean buff,

@@ -67,6 +67,13 @@ final class StatusForm extends EntryForm<StatusDefinition> {
                 status.mostTurns(),
                 turns -> edit("most-turns", s -> s.toBuilder().mostTurns(turns).build()))),
         Fields.labelled(
+            "Longer",
+            Fields.check(
+                "longer",
+                "+1 turn per 10 intelligence",
+                status.longerWithIntelligence(),
+                on -> edit("longer", s -> s.toBuilder().longerWithIntelligence(on).build()))),
+        Fields.labelled(
             "HP per turn, %",
             Fields.number(
                 "health",

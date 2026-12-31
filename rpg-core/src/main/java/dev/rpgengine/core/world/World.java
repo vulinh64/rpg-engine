@@ -212,7 +212,7 @@ public final class World {
               .build());
     }
     for (int i = 0; i < group.units().size(); i++) {
-      UnitDefinition definition = content.unit(group.units().get(i));
+      UnitDefinition definition = content.unit(group.units().get(i)).atLevel(group.level());
       Bonus passives = SkillDefinition.passives(levels(definition), content.skillsById());
       String id = unitId(group, i);
       GridPos pos = place(group.pos(), taken);

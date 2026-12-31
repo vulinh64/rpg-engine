@@ -131,7 +131,8 @@ The `ultimateSkill` is only for heroes. Points can't buy it: the script command 
 To try it before that, set "Skills" in the test arena to everything.
 
 A skill with the target `PASSIVE` isn't cast: it always works once learned, for monsters too. `fromLevel` on a
-hero's skill says which level the hero needs before points can buy it.
+hero's skill says which level the hero needs before points can buy it. A monster has the skill only from that
+level on.
 
 ### Shapes
 
@@ -180,7 +181,8 @@ away. `buff` marks the good ones. All of them end with the battle.
 
 A spell causes a status with a `chance` per level; 0 means not yet at that level. A status can have `levels` of
 its own, with one value each in its abilities; the spell's `strength` picks one. With `mostTurns`, a status lasts
-a random number of turns from `turns` to that, plus 1 for every 10 intelligence of who causes it. `DEATH` kills
+a random number of turns from `turns` to that; with `longerWithIntelligence`, plus 1 for every 10 intelligence of
+who causes it. `DEATH` kills
 at once, except
 units that are `BLANK` or `deathless`.
 

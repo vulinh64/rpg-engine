@@ -23,6 +23,7 @@ import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillTarget;
+import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.List;
 import java.util.Map;
@@ -161,6 +162,15 @@ class PassiveSkillTest {
         .target(SkillTarget.PASSIVE)
         .abilities(List.of(abilities))
         .build();
+  }
+
+  @Test
+  void monstersHaveSomeSkillsOnlyFromALevelOn() {
+    KnownSkill known = KnownSkill.builder().skill("spark").level(1).fromLevel(5).build();
+    UnitDefinition foe = unit("foe").skills(List.of(known)).build();
+
+    assertEquals(List.of(), foe.atLevel(4).skills());
+    assertEquals(List.of(known), foe.atLevel(5).skills());
   }
 
   /** The monster has learned the skill, the hero can learn it from a level on. */

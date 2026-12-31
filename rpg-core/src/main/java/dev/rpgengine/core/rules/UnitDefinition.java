@@ -74,6 +74,13 @@ public record UnitDefinition(
     return properties.contains(property);
   }
 
+  /** The unit with only the skills it has at a level. */
+  public UnitDefinition atLevel(int level) {
+    return toBuilder()
+        .skills(skills.stream().filter(known -> known.fromLevel() <= level).toList())
+        .build();
+  }
+
   /** Whether the element does extra damage. Any weakness counts as one to {@link Element#OMNI}. */
   public boolean weakTo(Element element) {
     return Stream.concat(

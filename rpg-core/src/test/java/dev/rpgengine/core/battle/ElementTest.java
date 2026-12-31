@@ -301,11 +301,20 @@ class ElementTest {
 
   /** The lucky dice stop at the lowest number, the unlucky ones go up to the highest. */
   @ParameterizedTest
-  @CsvSource({"true,5,2", "false,5,5", "true,9,2", "false,34,8", "true,10,3"})
+  @CsvSource({
+    "true,true,5,2", "false,true,5,5", "true,true,9,2", "false,true,34,8", "true,true,10,3",
+    "true,false,34,2", "false,false,34,5"
+  })
   void ailmentsLastRandomTurnsAndLongerWithIntelligence(
-      boolean lucky, int intelligence, int expected) {
+      boolean lucky, boolean longer, int intelligence, int expected) {
     StatusDefinition cold =
-        StatusDefinition.builder().id("cold").name("Cold").turns(2).mostTurns(5).build();
+        StatusDefinition.builder()
+            .id("cold")
+            .name("Cold")
+            .turns(2)
+            .mostTurns(5)
+            .longerWithIntelligence(longer)
+            .build();
     KnownSkill known = KnownSkill.builder().skill("chill").level(1).build();
     UnitDefinition definition = unit("hero").skills(List.of(known)).build();
     Combatant hero =

@@ -20,13 +20,22 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Plays one computer-controlled unit at a time: heal a badly hurt ally, otherwise go for the most
- * threatening opponent, with a skill or from behind when possible.
+ * Plays one computer-controlled unit at a time: heal a badly hurt ally, cure a badly afflicted one,
+ * sometimes strengthen one that is about to fight, otherwise go for the most threatening opponent,
+ * with a skill or from behind when possible.
  */
 @RequiredArgsConstructor
 public final class BattleAi {
 
   private static final int SKILL_CHANCE = 50;
+  private static final int BUFF_CHANCE = 50;
+
+  /** An opponent this close to a unit makes strengthening it worthwhile. */
+  private static final int BUFF_DISTANCE = 6;
+
+  /** So many ailments at once are worth a cure, even if the unit can still act. */
+  private static final int MANY_AILMENTS = 2;
+
   private static final int HEAL_BELOW_PERCENT = 40;
   private static final int BASE_THREAT = 10;
   private static final int DISTANCE_STEP = 3;
@@ -42,7 +51,10 @@ public final class BattleAi {
       return List.of();
     }
     List<BattleEvent> events = new ArrayList<>();
-    if (!tryHeal(battle, unit, events) && !tryAttackAny(battle, unit, events)) {
+    if (!tryHeal(battle, unit, events)
+        && !tryCleanse(battle, unit, events)
+        && !tryBuff(battle, unit, events)
+        && !tryAttackAny(battle, unit, events)) {
       approach(battle, unit, events);
     }
     if (battle.outcome() == Outcome.ONGOING && unit.canAct()) {
@@ -57,14 +69,40 @@ public final class BattleAi {
             .filter(ally -> healthPercent(ally) < HEAL_BELOW_PERCENT)
             .filter(ally -> !ally.getDefinition().is(Property.UNDEAD))
             .min(Comparator.comparingInt(BattleAi::healthPercent));
+    if (hurt.isEmpty()) {
+      return false;
+    }
     Optional<Skill> heal =
         usable(battle, unit).stream()
             .filter(skill -> skill.heal() > 0 && skill.target() == SkillTarget.ALLY)
-            .max(Comparator.comparingInt(Skill::heal));
-    if (hurt.isEmpty() || heal.isEmpty()) {
+            .max(
+                Comparator.comparingInt((Skill skill) -> healed(battle, unit, skill, hurt.get()))
+                    .thenComparingInt(Skill::heal));
+    return heal.isPresent() && castFromReach(battle, unit, heal.get(), hurt.get(), events);
+  }
+
+  private boolean tryBuff(Battle battle, Combatant unit, List<BattleEvent> events) {
+    List<Skill> buffs =
+        usable(battle, unit).stream().filter(skill -> strengthens(battle, unit, skill)).toList();
+    if (buffs.isEmpty() || !dice.chance(BUFF_CHANCE)) {
       return false;
     }
-    return castFromReach(battle, unit, heal.get(), hurt.get(), events);
+    List<Combatant> fighting =
+        battle.living(unit.getTeam()).stream()
+            .filter(ally -> nearestOpponent(battle, ally) <= BUFF_DISTANCE)
+            .sorted(Comparator.comparingInt(ally -> nearestOpponent(battle, ally)))
+            .toList();
+    for (Skill buff : buffs) {
+      for (Combatant ally : fighting) {
+        if ((buff.target() == SkillTarget.ALLY || ally == unit)
+            && ally.statuses().keySet().stream()
+                .noneMatch(status -> buff.statuses().containsKey(status.id()))
+            && castFromReach(battle, unit, buff, ally, events)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /** Attacks the most threatening opponent within reach. */
@@ -122,6 +160,22 @@ public final class BattleAi {
     }
   }
 
+  private static boolean tryCleanse(Battle battle, Combatant unit, List<BattleEvent> events) {
+    Optional<Skill> cleanse =
+        usable(battle, unit).stream()
+            .filter(skill -> skill.cleanses() && skill.target() == SkillTarget.ALLY)
+            .findFirst();
+    Optional<Combatant> afflicted =
+        battle.living(unit.getTeam()).stream()
+            .filter(ally -> helpless(ally) || ailments(ally).size() >= MANY_AILMENTS)
+            .max(
+                Comparator.comparing(BattleAi::helpless)
+                    .thenComparingInt(ally -> ailments(ally).size()));
+    return cleanse.isPresent()
+        && afflicted.isPresent()
+        && castFromReach(battle, unit, cleanse.get(), afflicted.get(), events);
+  }
+
   private static boolean castFromReach(
       Battle battle,
       Combatant unit,
@@ -143,6 +197,47 @@ public final class BattleAi {
           events.addAll(battle.cast(unit, skill, aim(skill, pos, target.getPosition())));
         });
     return spot.isPresent();
+  }
+
+  /** Whether the skill does nothing but give buffs that are of use in this battle. */
+  private static boolean strengthens(Battle battle, Combatant unit, Skill skill) {
+    boolean friendly = skill.target() == SkillTarget.ALLY || skill.target() == SkillTarget.SELF;
+    return friendly
+        && skill.heal() == 0
+        && !skill.statuses().isEmpty()
+        && battle.statusesOf(skill).stream()
+            .allMatch(status -> status.buff() && isOfUse(battle, unit, status));
+  }
+
+  /** Protection against an element is only of use if an opponent has a skill of that element. */
+  private static boolean isOfUse(Battle battle, Combatant unit, StatusDefinition buff) {
+    return buff.nullifies() == null
+        || battle.living(unit.getTeam().opponent()).stream()
+            .flatMap(opponent -> battle.skillsOf(opponent).stream())
+            .anyMatch(skill -> skill.damage().containsKey(buff.nullifies()));
+  }
+
+  /** The health all allies would get back if the skill was aimed at one of them. */
+  private static int healed(Battle battle, Combatant unit, Skill skill, Combatant target) {
+    return battle.targetsOf(unit, skill, target.getPosition()).stream()
+        .filter(ally -> ally.getTeam() == unit.getTeam() && !battle.healingHarms(skill, ally))
+        .mapToInt(ally -> Math.min(skill.heal(), ally.getMaxHealth() - ally.getHealth()))
+        .sum();
+  }
+
+  private static List<StatusDefinition> ailments(Combatant unit) {
+    return unit.statuses().keySet().stream().filter(status -> !status.buff()).toList();
+  }
+
+  private static boolean helpless(Combatant unit) {
+    return ailments(unit).stream().anyMatch(StatusDefinition::preventsAction);
+  }
+
+  private static int nearestOpponent(Battle battle, Combatant unit) {
+    return battle.living(unit.getTeam().opponent()).stream()
+        .mapToInt(opponent -> opponent.getPosition().distanceTo(unit.getPosition()))
+        .min()
+        .orElse(Integer.MAX_VALUE);
   }
 
   private static Collection<Skill> usable(Battle battle, Combatant unit) {

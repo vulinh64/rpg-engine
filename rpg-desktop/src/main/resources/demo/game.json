@@ -354,21 +354,18 @@
             "skeleton", "skeleton", "skeleton", "fire-spirit"
           ]},
         {"id": "brood", "pos": {"x": 4, "y": 11}, "aggroRadius": 3, "level": 16,
-          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "spider", "shaman"]},
+          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "shaman"]},
         {"id": "coven", "pos": {"x": 22, "y": 3}, "aggroRadius": 3, "level": 20,
           "units": [
-            "skeleton", "skeleton", "skeleton", "skeleton", "skeleton",
-            "fire-spirit", "fire-spirit", "fire-spirit", "shaman", "shaman"
+            "skeleton", "skeleton", "skeleton", "skeleton",
+            "skeleton", "fire-spirit", "fire-spirit", "shaman", "shaman"
           ]},
         {"id": "horde", "pos": {"x": 22, "y": 11}, "aggroRadius": 3, "level": 30,
-          "units": [
-            "troll", "troll", "beast", "beast", "beast",
-            "beast", "spider", "spider", "shaman", "shaman"
-          ]},
+          "units": ["troll", "beast", "beast", "beast", "beast", "spider", "spider", "spider"]},
         {"id": "warden", "pos": {"x": 12, "y": 12}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
           "units": [
-            "colossus", "troll", "skeleton", "skeleton",
-            "skeleton", "fire-spirit", "shaman", "shaman"
+            "colossus", "skeleton", "skeleton", "skeleton",
+            "skeleton", "fire-spirit", "fire-spirit", "shaman"
           ]}
       ]
     }
