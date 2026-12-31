@@ -94,8 +94,8 @@ jq 'if index("hardmode") then . else . + ["hardmode"] end' mods.json > mods.json
 
 | In the mod | Result |
 |---|---|
-| An entry with a known `id` | Only the fields it names change |
-| An entry with a new `id` | Added at the end |
+| An entry with a known `id` | Only the fields it names change; the others keep the value they had |
+| An entry with a new `id` | Added at the end; fields left out get the engine's default, as in the game's own files |
 | `"replace": true` | The whole entry is replaced |
 | `"remove": true` | The entry is removed; a mistake if there is none |
 
@@ -108,13 +108,18 @@ jq 'if index("hardmode") then . else . + ["hardmode"] end' mods.json > mods.json
 
 (The second line only shows the form. The party starts with healing vials, so removing them alone would be refused.)
 
+"The value they had" is that of the vanilla game or of a mod loaded before. It is not the engine's default: the first
+line above must not leave the Tonic without its name and effect.
+
 Rules, the same at every depth:
 
 1. Object onto object: field by field.
 2. List onto list, if every entry on both sides is an object with an `id`: entry by entry, as in the table. This covers
    the characters (`npcs`) and monster groups (`enemies`) of a map. An empty list in the game counts as such a list.
-3. Everything else replaces the old value: numbers, texts, map `rows`, `exits`, `pages`, `abilities`, a hero's `skills`.
-4. An explicit `null` removes the field, which gives it its default.
+3. The `stock` of a shop: items that aren't in it yet are added at the end, the others stay as they are. A mod that wants
+   to sell less uses `"replace": true` on the shop.
+4. Everything else replaces the old value: numbers, texts, map `rows`, `exits`, `pages`, `abilities`, a hero's `skills`.
+5. An explicit `null` removes the field, which gives it its default.
 
 Special cases:
 
@@ -124,6 +129,29 @@ Special cases:
   `maps` in a mod's `game.json` is a mistake.
 - A map file has no `id` inside: the map is called like its file.
 - `"remove": true` at the top of a map file removes the map.
+
+### Shops
+
+Today the goods are part of the shopkeeper's conversation, `{"do": "shop", "stock": [...]}` in a map file, where a mod
+can't reach them without repeating the conversation. So shops get a file of their own first, `shops.json`:
+
+```json
+[
+  {"id": "merchant", "stock": ["healing-vial", "healing-potion", "tonic"]}
+]
+```
+
+The script then says `{"do": "shop", "shop": "merchant"}`. A mod that sells one more item needs only this in its
+`shops.json`, and several such mods can be combined:
+
+```json
+[
+  {"id": "merchant", "stock": ["crypt-key"]}
+]
+```
+
+The demo needs three shops: the merchant before and after the road is free (two different stocks), and the trader in
+the cave.
 
 ## Mistakes in a mod
 
@@ -141,14 +169,16 @@ the player only sees "Loading failed". Unknown effects and ailments are dropped.
 
 - `SaveGame` gets `List<String> mods`: the `id`s of the mods in use, in order. Null (older saves) becomes empty, so
   `FORMAT` stays 1.
-- Before loading, compare it with the mods in use. If any is missing, name it and ask for a second Enter, as
-  `TitleScreen` does for unsaved progress. Extra mods need no warning.
+- There is one save for everything, and it warns (decided by the owner): before loading, compare it with the mods in use.
+  If any is missing, name it and ask for a second Enter, as `TitleScreen` does for unsaved progress. Extra mods need no warning.
 - If loading then fails, show the reason from the `SaveException`. The save file isn't changed by trying.
 
 ## Steps
 
 ### 1. Loading, merging, checking
 
+- First, without any mods: `shops.json` as a new `ContentFile`, the `shop` command with a shop's `id`, checks for both in
+  `ContentValidator`, and the demo's three shops moved there. Nothing may change for the player.
 - `core/content/ModMerge`: the merge rules on Jackson trees, without files. Must not change its inputs.
 - `core/content/ModList`: reads and writes `mods.json`, with the rules above.
 - `core/content/ModInfo`: a record with `id` and `description`, read from `mod-info.json`.
@@ -189,11 +219,7 @@ and without `mods`; the warning. Add the page and a skipped mod to `PlaythroughS
 
 ## Open questions
 
-- Is changing only the named fields the right default? The first idea was "replace or add"; replacing whole entries by
-  default would be simpler, but every mod would undo the changes of the mods before it.
-- Should the lists without ids (`pages`, `exits`, shop `stock`) get a way to add to them? Common for shops: without it,
-  a mod that sells one new item has to repeat the shopkeeper's `pages`, and two such mods can't be combined.
-- One save for everything, or one for each set of mods?
+- Should `exits` and `pages` get a way to add to them too? For now they are replaced as a whole.
 
 ## Working on this project
 
