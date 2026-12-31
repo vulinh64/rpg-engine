@@ -35,6 +35,11 @@ public final class RpgGame extends Game {
   @Getter private World world;
   private GameContent content;
   private ArenaScreen arena;
+  private TitleScreen title;
+  private DebugScreen debug;
+
+  /** Whether the current game is only for trying things out, which must not replace the save. */
+  @Getter private boolean debugging;
 
   /** The opponents picked last in the colosseum. */
   private final Map<String, Integer> opponents = new HashMap<>();
@@ -55,7 +60,7 @@ public final class RpgGame extends Game {
     canvas = new Canvas();
     tiles = new TileSheet(tileSet);
     figures = new FigureSheets(figureSet);
-    newGame();
+    openTitle(null);
   }
 
   @Override
@@ -96,11 +101,36 @@ public final class RpgGame extends Game {
 
   void newGame() {
     world = World.newGame(content, Dice.random());
+    debugging = false;
     setScreen(new WorldScreen(this, "F1 shows the keys"));
   }
 
   void explore() {
     setScreen(new WorldScreen(this, ""));
+  }
+
+  /** The main menu; Escape there leads back to the given screen, unless it is null. */
+  void openTitle(Screen back) {
+    openTitle(back, "");
+  }
+
+  /** Back to the main menu as it was left. */
+  void returnToTitle() {
+    setScreen(title);
+  }
+
+  void openDebug() {
+    if (debug == null) {
+      debug = new DebugScreen(this, content);
+    }
+    setScreen(debug);
+  }
+
+  /** Leaves the current game for one to try things out in. */
+  void debug(World trial) {
+    world = trial;
+    debugging = true;
+    setScreen(new WorldScreen(this, "Debug mode"));
   }
 
   void fight(EnemyGroup enemies) {
@@ -149,6 +179,9 @@ public final class RpgGame extends Game {
 
   /** Saves the game and returns what to tell the player. */
   String save() {
+    if (debugging) {
+      return "Debug mode can't be saved";
+    }
     try {
       saveFile.write(world.save());
       return "Game saved";
@@ -164,22 +197,40 @@ public final class RpgGame extends Game {
     if (hasSave()) {
       try {
         world = World.restore(content, saveFile.read(), Dice.random());
+        debugging = false;
         notice = "Game loaded";
       } catch (IOException e) {
         Gdx.app.error("save", "Can't load", e);
         notice = "Loading failed";
       }
     }
+    if (world == null) {
+      openTitle(null, notice);
+      return;
+    }
     setScreen(new WorldScreen(this, notice));
   }
 
-  /** After a defeat: back to the last save, or a new game without a usable one. */
+  /**
+   * After a defeat: back to the last save, or a new game without a usable one. In debug mode, back
+   * to its settings.
+   */
   void retry() {
+    if (debugging) {
+      openTitle(null);
+      openDebug();
+      return;
+    }
     world = World.newGame(content, Dice.random());
     if (hasSave()) {
       load();
     } else {
       explore();
     }
+  }
+
+  private void openTitle(Screen back, String notice) {
+    title = new TitleScreen(this, content.title(), back, notice);
+    setScreen(title);
   }
 }

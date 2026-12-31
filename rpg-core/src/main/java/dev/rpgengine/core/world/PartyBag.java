@@ -4,7 +4,9 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.Inventory;
 import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ public final class PartyBag {
 
   private final GameContent content;
   private final GameState state;
+  private final Dice dice;
 
   /** What the party carries, in the order of the game data. Worn equipment is not included. */
   public List<ItemDefinition> items() {
@@ -32,7 +35,8 @@ public final class PartyBag {
         && switch (item.kind()) {
           case CONSUMABLE ->
               (item.heal() > 0 && member.getHealth() < stats.maxHealth())
-                  || (item.restore() > 0 && member.getResource() < stats.maxResource());
+                  || (item.restore() > 0 && member.getResource() < stats.maxResource())
+                  || !effects(item).stream().allMatch(member::isUnder);
           case BOOST -> true;
           case BATTLE, EQUIPMENT -> false;
         };
@@ -44,9 +48,12 @@ public final class PartyBag {
     }
     inventory().removeOne(item.id());
     switch (item.kind()) {
-      case CONSUMABLE ->
-          member.recover(
-              member.getHealth() + item.heal(), member.getResource() + item.restore());
+      case CONSUMABLE -> {
+        member.recover(
+            member.getHealth() + dice.between(item.heal(), item.heal() + item.healExtra()),
+            member.getResource() + item.restore());
+        effects(item).forEach(member::take);
+      }
       case BOOST -> member.boost(item.bonus());
       case BATTLE, EQUIPMENT -> throw new IllegalStateException("Already refused");
     }
@@ -79,6 +86,10 @@ public final class PartyBag {
 
   private void putBack(Optional<ItemDefinition> item) {
     item.ifPresent(old -> inventory().add(old.id(), 1));
+  }
+
+  private List<StatusDefinition> effects(ItemDefinition item) {
+    return item.effects().stream().map(content.statusesById()::get).toList();
   }
 
   private Inventory inventory() {

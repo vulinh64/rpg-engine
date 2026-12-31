@@ -94,7 +94,11 @@ final class SkillText {
     addPercent(parts, "Critical", bonus.critChance());
     addPercent(parts, "Critical damage", bonus.critBonus());
     add(parts, "Move", bonus.move());
-    add(parts, "Regeneration", bonus.regen());
+    if (bonus.regenExtra() > 0) {
+      parts.add("Regeneration +" + ItemText.range(bonus.regen(), bonus.regenExtra()));
+    } else {
+      add(parts, "Regeneration", bonus.regen());
+    }
     addPercent(parts, "Spell damage", bonus.spellDamage());
     addPercent(parts, "Spell cost", -bonus.spellSaving());
     addPercent(parts, "Block", bonus.block());

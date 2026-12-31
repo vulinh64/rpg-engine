@@ -31,7 +31,8 @@ final class HelpScreen extends ScreenAdapter {
           line("I", "Items and equipment"),
           line("K", "Skills: spend skill points"),
           line("F5 / F9", "Save / load"),
-          line("F2", "Test arena"));
+          line("F2", "Test arena"),
+          line("Escape", "Main menu"));
   private static final List<Line> BATTLE =
       List.of(
           line("Enter", "Pick a hero, a blue tile, then an action"),

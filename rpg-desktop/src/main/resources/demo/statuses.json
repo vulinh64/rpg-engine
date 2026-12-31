@@ -84,6 +84,17 @@
     ]
   },
   {
+    "id": "refreshed",
+    "name": "Refreshed",
+    "turns": 5,
+    "buff": true,
+    "outlastsBattle": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "REGEN", "amount": 10},
+      {"type": "BONUS", "attribute": "REGEN_RANDOM", "amount": 10}
+    ]
+  },
+  {
     "id": "haze",
     "name": "Haze",
     "turns": 3,

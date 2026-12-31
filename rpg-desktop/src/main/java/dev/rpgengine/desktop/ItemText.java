@@ -4,6 +4,8 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
+import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -77,7 +79,7 @@ final class ItemText {
   private String consumable(ItemDefinition item) {
     List<String> parts = new ArrayList<>();
     if (item.heal() > 0) {
-      parts.add("Heals " + item.heal());
+      parts.add(heal(item));
     }
     if (item.restore() > 0) {
       parts.add("Restores " + item.restore() + " RP");
@@ -85,7 +87,26 @@ final class ItemText {
     if (!item.cures().isEmpty()) {
       parts.add("Cures " + String.join(", ", item.cures().stream().map(this::status).toList()));
     }
+    if (item.cleanses()) {
+      parts.add("Cures all ailments");
+    }
+    for (String id : item.effects()) {
+      StatusDefinition effect = content.statusesById().get(id);
+      parts.add("%s for %d turns".formatted(skillText.bonus(effect.bonus()), effect.turns()));
+    }
     return String.join(", ", parts);
+  }
+
+  static String heal(ItemDefinition item) {
+    if (item.heal() >= Stats.MAX_HEALTH) {
+      return "Heals fully";
+    }
+    return "Heals " + range(item.heal(), item.healExtra());
+  }
+
+  /** As in "20-40", or a single number if nothing is left to chance. */
+  static String range(int least, int extra) {
+    return extra == 0 ? String.valueOf(least) : least + "-" + (least + extra);
   }
 
   private String status(String id) {

@@ -7,5 +7,7 @@ public enum Gear {
   /** The latest weapons of their level, with a shield or a second weapon where they can use one. */
   BOTH_HANDS,
   /** The latest weapon of their level and nothing in the other hand. */
-  ONE_WEAPON
+  ONE_WEAPON,
+  /** The latest weapons, shields and armor of their level, which takes much money to have. */
+  EVERYTHING
 }

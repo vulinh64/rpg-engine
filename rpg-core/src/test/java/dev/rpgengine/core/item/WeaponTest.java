@@ -200,16 +200,21 @@ class WeaponTest {
 
   /** The party's first hero can use both, and starts with nothing. */
   @ParameterizedTest
-  @CsvSource({"STARTING,4,'',''", "BOTH_HANDS,4,a,a", "BOTH_HANDS,5,b,a", "ONE_WEAPON,5,b,''"})
-  void theArenaHandsOutTheLatestGear(Gear gear, int level, String weapon, String other) {
+  @CsvSource({
+    "STARTING,4,'','',''", "BOTH_HANDS,4,a,a,''", "BOTH_HANDS,5,b,a,''", "ONE_WEAPON,5,b,'',''",
+    "EVERYTHING,5,b,a,c"
+  })
+  void theArenaHandsOutTheLatestGear(
+      Gear gear, int level, String weapon, String other, String cap) {
     List<String> users = List.of("drainer");
     ItemDefinition early = KNIFE.toBuilder().id("a").level(1).users(users).build();
     ItemDefinition late = SWORD.toBuilder().id("b").level(5).users(users).build();
+    ItemDefinition armor = weapon("c").slot(EquipmentSlot.HEAD).level(2).build();
     EnemyGroup group =
         EnemyGroup.builder().id("g").pos(GridPos.of(3, 0)).level(1).units(List.of("foe")).build();
     GameContent content =
         Fixtures.content(List.of("........"), List.of(), List.of(group)).toBuilder()
-            .items(List.of(early, late))
+            .items(List.of(early, late, armor))
             .build();
 
     Arena arena =
@@ -227,6 +232,7 @@ class WeaponTest {
     Map<EquipmentSlot, ItemDefinition> held = hero(arena.world()).equipment();
     assertEquals(weapon, id(held.get(EquipmentSlot.WEAPON)));
     assertEquals(other, id(held.get(EquipmentSlot.OFF_HAND)));
+    assertEquals(cap, id(held.get(EquipmentSlot.HEAD)));
   }
 
   private static String id(ItemDefinition item) {

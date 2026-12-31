@@ -1,10 +1,44 @@
 [
   {
-    "id": "salve",
-    "name": "Salve",
+    "id": "healing-vial",
+    "name": "Healing Vial",
     "kind": "CONSUMABLE",
-    "price": 18,
-    "abilities": [{"type": "HEAL", "amount": 35}]
+    "price": 20,
+    "abilities": [
+      {"type": "HEAL", "amount": 20},
+      {"type": "HEAL_RANDOM", "most": 20}
+    ]
+  },
+  {
+    "id": "healing-potion",
+    "name": "Healing Potion",
+    "kind": "CONSUMABLE",
+    "price": 150,
+    "abilities": [
+      {"type": "HEAL", "amount": 80},
+      {"type": "HEAL_RANDOM", "most": 40}
+    ]
+  },
+  {
+    "id": "healing-salve",
+    "name": "Healing Salve",
+    "kind": "CONSUMABLE",
+    "price": 500,
+    "abilities": [
+      {"type": "HEAL", "amount": 160},
+      {"type": "HEAL_RANDOM", "most": 40}
+    ]
+  },
+  {
+    "id": "healing-elixir",
+    "name": "Healing Elixir",
+    "kind": "CONSUMABLE",
+    "price": 5000,
+    "abilities": [
+      {"type": "HEAL", "amount": 1000},
+      {"type": "CURE_ALL"},
+      {"type": "STATUS", "status": "refreshed", "chance": 100}
+    ]
   },
   {
     "id": "tonic",
@@ -433,6 +467,7 @@
     "kind": "EQUIPMENT",
     "price": 28,
     "slot": "HEAD",
+    "level": 1,
     "abilities": [
       {"type": "BONUS", "attribute": "ARMOR", "amount": 1},
       {"type": "STATUS_RESISTANCE", "status": "stunned", "chance": 25}
@@ -442,9 +477,37 @@
     "id": "iron-helm",
     "name": "Iron Helm",
     "kind": "EQUIPMENT",
-    "price": 95,
+    "price": 500,
     "slot": "HEAD",
-    "abilities": [{"type": "BONUS", "attribute": "ARMOR", "amount": 3}]
+    "level": 10,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 2},
+      {"type": "STATUS_RESISTANCE", "status": "stunned", "chance": 25}
+    ]
+  },
+  {
+    "id": "knight-helm",
+    "name": "Knight Helm",
+    "kind": "EQUIPMENT",
+    "price": 3000,
+    "slot": "HEAD",
+    "level": 20,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 3},
+      {"type": "STATUS_RESISTANCE", "status": "stunned", "chance": 30}
+    ]
+  },
+  {
+    "id": "sunlit-helm",
+    "name": "Sunlit Helm",
+    "kind": "EQUIPMENT",
+    "price": 12000,
+    "slot": "HEAD",
+    "level": 30,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 4},
+      {"type": "STATUS_RESISTANCE", "status": "stunned", "chance": 40}
+    ]
   },
   {
     "id": "padded-coat",
@@ -452,9 +515,94 @@
     "kind": "EQUIPMENT",
     "price": 130,
     "slot": "BODY",
+    "level": 1,
     "abilities": [
       {"type": "BONUS", "attribute": "ARMOR", "amount": 3},
       {"type": "BONUS", "attribute": "HEALTH", "amount": 10}
+    ]
+  },
+  {
+    "id": "chain-coat",
+    "name": "Chain Coat",
+    "kind": "EQUIPMENT",
+    "price": 800,
+    "slot": "BODY",
+    "level": 10,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 4},
+      {"type": "BONUS", "attribute": "HEALTH", "amount": 20}
+    ]
+  },
+  {
+    "id": "plate-coat",
+    "name": "Plate Coat",
+    "kind": "EQUIPMENT",
+    "price": 5000,
+    "slot": "BODY",
+    "level": 20,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 5},
+      {"type": "BONUS", "attribute": "HEALTH", "amount": 30}
+    ]
+  },
+  {
+    "id": "sunlit-mail",
+    "name": "Sunlit Mail",
+    "kind": "EQUIPMENT",
+    "price": 20000,
+    "slot": "BODY",
+    "level": 30,
+    "abilities": [
+      {"type": "BONUS", "attribute": "ARMOR", "amount": 6},
+      {"type": "BONUS", "attribute": "HEALTH", "amount": 40}
+    ]
+  },
+  {
+    "id": "soft-boots",
+    "name": "Soft Boots",
+    "kind": "EQUIPMENT",
+    "price": 85,
+    "slot": "BOOTS",
+    "level": 1,
+    "abilities": [
+      {"type": "BONUS", "attribute": "MOVE", "amount": 1},
+      {"type": "BONUS", "attribute": "EVASION", "amount": 3}
+    ]
+  },
+  {
+    "id": "marching-boots",
+    "name": "Marching Boots",
+    "kind": "EQUIPMENT",
+    "price": 600,
+    "slot": "BOOTS",
+    "level": 10,
+    "abilities": [
+      {"type": "BONUS", "attribute": "MOVE", "amount": 1},
+      {"type": "BONUS", "attribute": "EVASION", "amount": 4}
+    ]
+  },
+  {
+    "id": "knight-boots",
+    "name": "Knight Boots",
+    "kind": "EQUIPMENT",
+    "price": 3500,
+    "slot": "BOOTS",
+    "level": 20,
+    "abilities": [
+      {"type": "BONUS", "attribute": "MOVE", "amount": 1},
+      {"type": "BONUS", "attribute": "EVASION", "amount": 5}
+    ]
+  },
+  {
+    "id": "wind-boots",
+    "name": "Wind Boots",
+    "kind": "EQUIPMENT",
+    "price": 14000,
+    "slot": "BOOTS",
+    "level": 30,
+    "abilities": [
+      {"type": "BONUS", "attribute": "MOVE", "amount": 1},
+      {"type": "BONUS", "attribute": "EVASION", "amount": 6}
     ]
   },
   {
@@ -466,17 +614,6 @@
     "abilities": [
       {"type": "BONUS", "attribute": "ARMOR", "amount": 1},
       {"type": "BONUS", "attribute": "REGEN", "amount": 4}
-    ]
-  },
-  {
-    "id": "soft-boots",
-    "name": "Soft Boots",
-    "kind": "EQUIPMENT",
-    "price": 85,
-    "slot": "BOOTS",
-    "abilities": [
-      {"type": "BONUS", "attribute": "MOVE", "amount": 1},
-      {"type": "BONUS", "attribute": "EVASION", "amount": 3}
     ]
   }
 ]

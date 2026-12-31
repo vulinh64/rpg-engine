@@ -275,6 +275,13 @@ final class PartyScreen extends ScreenAdapter {
         RIGHT,
         TOP + 66f,
         Color.LIGHT_GRAY);
+    if (member.getEffect() != null) {
+      canvas.text(
+          "%s for %d more steps".formatted(member.getEffect().name(), member.getEffectSteps()),
+          RIGHT,
+          TOP + 84f,
+          Color.LIME);
+    }
   }
 
   private void drawChoices() {

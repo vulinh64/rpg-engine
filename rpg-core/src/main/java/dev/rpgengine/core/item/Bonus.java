@@ -19,6 +19,7 @@ import lombok.Builder;
  * @param health added to the maximum
  * @param resource added to the maximum
  * @param regen health gained at the start of each of the hero's turns in battle, and while walking
+ * @param regenExtra up to this much more with each regeneration, at random
  * @param spellDamage percent added to the damage of spells
  * @param spellSaving percent taken off the cost of spells
  * @param block percent chance to stop a basic attack from the front or the side
@@ -47,6 +48,7 @@ public record Bonus(
     int critBonus,
     int move,
     int regen,
+    int regenExtra,
     int spellDamage,
     int spellSaving,
     int block,
@@ -101,6 +103,7 @@ public record Bonus(
         .critBonus(critBonus + other.critBonus)
         .move(move + other.move)
         .regen(regen + other.regen)
+        .regenExtra(regenExtra + other.regenExtra)
         .spellDamage(spellDamage + other.spellDamage)
         .spellSaving(spellSaving + other.spellSaving)
         .block(block + other.block)

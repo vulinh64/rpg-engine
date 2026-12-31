@@ -22,6 +22,7 @@ final class Abilities {
     return switch (type.getSimpleName()) {
       case "Damage" -> "Damage";
       case "Heal" -> "Heal HP";
+      case "HealMore" -> "Heal up to more HP";
       case "Restore" -> "Restore RP";
       case "Inflict" -> "Cause status, %";
       case "Cure" -> "Cure status";
@@ -48,6 +49,7 @@ final class Abilities {
         switch (type.getSimpleName()) {
           case "Damage" -> Ability.Damage.builder().amount(amount).build();
           case "Heal" -> new Ability.Heal(amount);
+          case "HealMore" -> new Ability.HealMore(amount);
           case "Restore" -> new Ability.Restore(amount);
           case "Inflict" -> Ability.Inflict.builder().chance(amount).build();
           case "Cure" -> new Ability.Cure(null);
@@ -88,6 +90,7 @@ final class Abilities {
           Choice.statuses(content);
       case Ability.Cast _ -> Choice.spells(content);
       case Ability.Heal _,
+          Ability.HealMore _,
           Ability.Restore _,
           Ability.Drain _,
           Ability.Leech _,
@@ -111,6 +114,7 @@ final class Abilities {
       case Ability.Shorten shorten -> shorten.status();
       case Ability.Cast cast -> cast.skill();
       case Ability.Heal _,
+          Ability.HealMore _,
           Ability.Restore _,
           Ability.Drain _,
           Ability.Leech _,
@@ -143,6 +147,7 @@ final class Abilities {
           Ability.Shorten.builder().status(id).turns(shorten.turns()).build();
       case Ability.Cast cast -> Ability.Cast.builder().skill(id).level(cast.level()).build();
       case Ability.Heal _,
+          Ability.HealMore _,
           Ability.Restore _,
           Ability.Drain _,
           Ability.Leech _,
@@ -164,6 +169,7 @@ final class Abilities {
     return switch (ability) {
       case Ability.Damage damage -> damage.amount();
       case Ability.Heal heal -> heal.amount();
+      case Ability.HealMore heal -> heal.most();
       case Ability.Restore restore -> restore.amount();
       case Ability.Drain drain -> drain.percent();
       case Ability.Leech leech -> leech.percent();
@@ -185,6 +191,7 @@ final class Abilities {
       case Ability.Damage damage ->
           Ability.Damage.builder().element(damage.element()).amount(values).build();
       case Ability.Heal _ -> new Ability.Heal(values);
+      case Ability.HealMore _ -> new Ability.HealMore(values);
       case Ability.Restore _ -> new Ability.Restore(values);
       case Ability.Drain _ -> new Ability.Drain(values);
       case Ability.Leech _ -> new Ability.Leech(values);

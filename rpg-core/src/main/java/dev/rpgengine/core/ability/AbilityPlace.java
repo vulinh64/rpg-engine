@@ -22,7 +22,14 @@ public enum AbilityPlace {
           Ability.Kill.class,
           Ability.Leech.class,
           Ability.Cleanse.class)),
-  CONSUMABLE(List.of(Ability.Heal.class, Ability.Restore.class, Ability.Cure.class)),
+  CONSUMABLE(
+      List.of(
+          Ability.Heal.class,
+          Ability.Restore.class,
+          Ability.Cure.class,
+          Ability.HealMore.class,
+          Ability.Cleanse.class,
+          Ability.Inflict.class)),
   BATTLE_ITEM(List.of(Ability.Cast.class)),
   /** Equipment while it is worn, boosts and passive skills for good, statuses while they last. */
   LASTING(

@@ -16,6 +16,7 @@ import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillTarget;
+import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.Strike;
 import dev.rpgengine.core.rules.UnitDefinition;
@@ -645,15 +646,22 @@ public final class Battle {
     }
   }
 
-  private static void consume(
+  private void consume(
       Combatant user, ItemDefinition item, Combatant target, List<BattleEvent> events) {
     if (item.heal() > 0) {
-      events.add(event(Type.HEALED, user, target, target.changeHealth(item.heal()), null));
+      int amount = dice.between(item.heal(), item.heal() + item.healExtra());
+      events.add(event(Type.HEALED, user, target, target.changeHealth(amount), null));
     }
     if (item.restore() > 0) {
       events.add(event(Type.RESTORED, user, target, target.changeResource(item.restore()), null));
     }
     cure(target, item.cures(), events);
+    if (item.cleanses()) {
+      List.copyOf(target.statuses().keySet()).stream()
+          .filter(status -> !status.buff())
+          .forEach(status -> endStatus(target, status, events));
+    }
+    item.effects().forEach(id -> inflict(user, target, statuses.get(id), 100, 0, events));
   }
 
   private static void cure(
@@ -741,11 +749,19 @@ public final class Battle {
   private static boolean helps(ItemDefinition item, Combatant unit) {
     return (item.heal() > 0 && unit.getHealth() < unit.getMaxHealth())
         || (item.restore() > 0 && unit.getResource() < unit.getMaxResource())
-        || unit.statuses().keySet().stream().anyMatch(status -> item.cures().contains(status.id()));
+        || unit.statuses().keySet().stream()
+            .anyMatch(
+                status ->
+                    item.cures().contains(status.id()) || (item.cleanses() && !status.buff()))
+        || !unit.statuses().keySet().stream()
+            .map(StatusDefinition::id)
+            .toList()
+            .containsAll(item.effects());
   }
 
-  private static void regenerate(Combatant unit, List<BattleEvent> events) {
-    int regen = unit.getStats().regen();
+  private void regenerate(Combatant unit, List<BattleEvent> events) {
+    Stats stats = unit.getStats();
+    int regen = dice.between(stats.regen(), stats.regen() + stats.regenExtra());
     int percent = unit.getDefinition().regenPercent();
     if (percent > 0) {
       regen += Math.max(1, unit.getMaxHealth() * percent / 100);

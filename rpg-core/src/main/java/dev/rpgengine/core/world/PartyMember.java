@@ -4,11 +4,13 @@ import dev.rpgengine.core.ability.Ability;
 import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.ExperienceCurve;
 import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.rules.Stats;
+import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.Strike;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveGame;
@@ -26,6 +28,9 @@ import lombok.Getter;
 /** A hero between battles. */
 @Getter
 public final class PartyMember {
+
+  /** How many tiles of walking are worth one turn in battle. */
+  static final int STEPS_PER_TURN = 10;
 
   /** Between battles, walking heals only up to this share of the maximum health. */
   private static final int WALKING_HEALTH_PERCENT = 75;
@@ -63,6 +68,12 @@ public final class PartyMember {
   /** Skill points the hero has not spent yet. */
   private int skillPoints;
 
+  /** What an item does to the hero for a while, or null. */
+  private StatusDefinition effect;
+
+  /** How many tiles the effect lasts. */
+  private int effectSteps;
+
   public PartyMember(
       UnitDefinition definition,
       int level,
@@ -88,6 +99,7 @@ public final class PartyMember {
       UnitDefinition definition,
       SaveGame.Member saved,
       Map<EquipmentSlot, ItemDefinition> worn,
+      StatusDefinition effect,
       Map<String, SkillDefinition> skills,
       int levelCap,
       SkillPoints pointRules) {
@@ -109,6 +121,8 @@ public final class PartyMember {
                     entry.getKey(),
                     Math.min(entry.getValue(), skills.get(entry.getKey()).levels())));
     equipment.putAll(worn);
+    this.effect = effect;
+    this.effectSteps = effect == null ? 0 : saved.effectSteps();
     recover(saved.health(), saved.resource());
   }
 
@@ -225,6 +239,53 @@ public final class PartyMember {
     recover(
         health + stats().maxHealth() - before.maxHealth(),
         resource + stats().maxResource() - before.maxResource());
+  }
+
+  /** Whether the item's effect wouldn't be worth renewing. */
+  boolean isUnder(StatusDefinition status) {
+    return effect != null && effect.id().equals(status.id());
+  }
+
+  void take(StatusDefinition status) {
+    effect = status;
+    effectSteps = status.turns() * STEPS_PER_TURN;
+  }
+
+  /** One tile: the effect heals each time, up to full health, until it wears off. */
+  void walk(Dice dice) {
+    if (effect == null) {
+      return;
+    }
+    Bonus bonus = effect.bonus();
+    recover(
+        health + dice.between(bonus.regen(), bonus.regen() + bonus.regenExtra()), resource);
+    keepEffect(effectSteps - 1);
+  }
+
+  /** The effect as the hero takes it into a battle, with the turns left. */
+  Map<StatusDefinition, Integer> statusesInBattle() {
+    return effect == null
+        ? Collections.emptyMap()
+        : Map.of(effect, Math.ceilDiv(effectSteps, STEPS_PER_TURN));
+  }
+
+  /** Only effects of items outlast a battle; the hero may have taken one in it. */
+  void leaveBattle(Map<StatusDefinition, Integer> statuses) {
+    effect = null;
+    statuses.forEach(
+        (status, turns) -> {
+          if (status.outlastsBattle()) {
+            effect = status;
+            keepEffect(turns * STEPS_PER_TURN);
+          }
+        });
+  }
+
+  private void keepEffect(int steps) {
+    effectSteps = Math.max(0, steps);
+    if (effectSteps == 0) {
+      effect = null;
+    }
   }
 
   private Bonus bonus() {

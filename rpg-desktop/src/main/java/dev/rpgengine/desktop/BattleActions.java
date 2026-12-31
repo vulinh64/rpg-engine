@@ -219,7 +219,10 @@ final class BattleActions {
         return effect.shortForecast(target);
       }
       if (item.heal() > 0) {
-        return "+" + Math.min(item.heal(), target.getMaxHealth() - target.getHealth());
+        int missing = target.getMaxHealth() - target.getHealth();
+        int least = Math.min(item.heal(), missing);
+        int most = Math.min(item.heal() + item.healExtra(), missing);
+        return "+" + ItemText.range(least, most - least);
       }
       return item.restore() > 0
           ? "+" + Math.min(item.restore(), target.getMaxResource() - target.getResource()) + " RP"

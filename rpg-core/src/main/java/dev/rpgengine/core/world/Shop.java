@@ -14,8 +14,8 @@ public final class Shop {
   private final GameState state;
   private final List<ItemDefinition> stock;
 
-  Shop(GameContent content, GameState state, List<String> stock) {
-    this.bag = new PartyBag(content, state);
+  Shop(GameContent content, GameState state, PartyBag bag, List<String> stock) {
+    this.bag = bag;
     this.state = state;
     this.stock = stock.stream().map(content.itemsById()::get).toList();
   }

@@ -4,6 +4,7 @@ import static dev.rpgengine.core.Fixtures.UNLUCKY;
 import static dev.rpgengine.core.Fixtures.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,6 +46,15 @@ class ItemTest {
           .build();
   private static final ItemDefinition ROOT =
       item("root", ItemKind.BOOST).abilities(List.of(improve(Attribute.HEALTH, 5))).build();
+  private static final ItemDefinition ELIXIR =
+      item("elixir", ItemKind.CONSUMABLE)
+          .abilities(
+              List.of(
+                  new Ability.Heal(List.of(20)),
+                  new Ability.HealMore(List.of(10)),
+                  new Ability.Cleanse(),
+                  Ability.Inflict.builder().status("fresh").chance(List.of(100)).build()))
+          .build();
   private static final ItemDefinition SWORD =
       item("sword", ItemKind.EQUIPMENT)
           .slot(EquipmentSlot.WEAPON)
@@ -77,9 +87,19 @@ class ItemTest {
                       .units(List.of("foe"))
                       .build()))
           .toBuilder()
-          .items(List.of(POTION, BOMB, ROOT, SWORD, CAP, COAT))
+          .items(List.of(POTION, BOMB, ROOT, SWORD, CAP, COAT, ELIXIR))
           .statuses(
               List.of(
+                  StatusDefinition.builder()
+                      .id("fresh")
+                      .name("Fresh")
+                      .turns(2)
+                      .buff(true)
+                      .outlastsBattle(true)
+                      .abilities(
+                          List.of(
+                              improve(Attribute.REGEN, 1), improve(Attribute.REGEN_RANDOM, 2)))
+                      .build(),
                   StatusDefinition.builder()
                       .id("burn")
                       .name("Burn")
@@ -188,6 +208,54 @@ class ItemTest {
 
     assertEquals(75, hero(loaded).stats().maxHealth());
     assertEquals(75, hero(loaded).getHealth());
+  }
+
+  /** The unlucky dice give the most of a random amount, the lucky ones the least. */
+  @Test
+  void anElixirHealsWithEveryStepUntilItWearsOff() throws SaveException {
+    World world = worldWith(Map.of("elixir", 2));
+    PartyMember hero = hero(world);
+    hero.recover(5, 0);
+    world.bag().use(ELIXIR, hero);
+    assertEquals(35, hero.getHealth());
+    assertEquals(20, hero.getEffectSteps());
+
+    world.step(Direction.DOWN);
+    world.step(Direction.UP);
+    assertEquals(41, hero.getHealth());
+
+    World loaded = World.restore(CONTENT, world.save(), UNLUCKY);
+    assertEquals(18, hero(loaded).getEffectSteps());
+    for (int i = 0; i < 9; i++) {
+      loaded.step(Direction.DOWN);
+      loaded.step(Direction.UP);
+    }
+    assertEquals(65, hero(loaded).getHealth());
+    assertNull(hero(loaded).getEffect());
+    // Even in full health another one is of use now.
+    assertTrue(loaded.bag().canUse(ELIXIR, hero(loaded)));
+  }
+
+  @Test
+  void anElixirWorksInBattleAndFromOneIntoTheNext() {
+    World world = worldWith(Map.of("elixir", 1, "bomb", 1));
+    EnemyGroup group = world.enemies().getFirst();
+    hero(world).recover(5, 0);
+    Battle battle = world.startBattle(group);
+    Combatant hero = battle.living(Team.HEROES).getFirst();
+    battle.useItem(hero, ELIXIR, hero.getPosition());
+    assertEquals(35, hero.getHealth());
+    battle.endPhase();
+    battle.endPhase();
+    assertEquals(38, hero.getHealth());
+    battle.useItem(hero, BOMB, battle.living(Team.ENEMIES).getFirst().getPosition());
+
+    world.finishBattle(battle, group);
+
+    assertEquals(10, hero(world).getEffectSteps());
+    Combatant again = world.startBattle(group).living(Team.HEROES).getFirst();
+    assertEquals(
+        List.of("fresh"), again.statuses().keySet().stream().map(StatusDefinition::id).toList());
   }
 
   @Test

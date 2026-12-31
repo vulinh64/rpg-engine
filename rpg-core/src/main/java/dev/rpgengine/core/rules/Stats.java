@@ -12,6 +12,7 @@ import lombok.Builder;
  * @param resourceBonus added to the maximum
  * @param elusion taken off the chance of attacks from the front and the side
  * @param regen health gained each turn, and while walking
+ * @param regenExtra up to this much more each time, at random
  * @param spellDamage percent added to the damage of spells
  * @param spellSaving percent taken off the cost of spells
  * @param statusRelief status id to health it costs less each turn
@@ -28,13 +29,14 @@ public record Stats(
     int moveBonus,
     int elusion,
     int regen,
+    int regenExtra,
     int spellDamage,
     int spellSaving,
     Map<String, Integer> statusRelief,
     Map<String, Integer> statusTurns) {
 
   /** Nobody has more health, however strong. Hard fights come from more opponents instead. */
-  private static final int MAX_HEALTH = 1000;
+  public static final int MAX_HEALTH = 1000;
 
   private static final int MAX_MOVE = 8;
 
@@ -95,6 +97,7 @@ public record Stats(
         .moveBonus(moveBonus + bonus.move())
         .elusion(elusion + bonus.elusion())
         .regen(regen + bonus.regen())
+        .regenExtra(regenExtra + bonus.regenExtra())
         .spellDamage(spellDamage + bonus.spellDamage())
         .spellSaving(spellSaving + bonus.spellSaving())
         .statusRelief(Bonus.sum(statusRelief, bonus.statusRelief()))

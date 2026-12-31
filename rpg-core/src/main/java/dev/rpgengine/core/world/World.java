@@ -34,9 +34,6 @@ public final class World {
 
   private static final int PLACEMENT_STEPS = 12;
 
-  /** How many tiles the party walks for one turn's worth of regeneration. */
-  private static final int REGENERATION_STEPS = 10;
-
   @Getter private final GameContent content;
   @Getter private final GameState state;
   private final Dice dice;
@@ -119,7 +116,8 @@ public final class World {
     retreat = state.getPosition();
     state.setPosition(next);
     steps++;
-    if (steps == REGENERATION_STEPS) {
+    state.getParty().forEach(member -> member.walk(dice));
+    if (steps == PartyMember.STEPS_PER_TURN) {
       steps = 0;
       state.getParty().forEach(PartyMember::regenerate);
     }
@@ -144,7 +142,7 @@ public final class World {
   }
 
   public PartyBag bag() {
-    return new PartyBag(content, state);
+    return new PartyBag(content, state, dice);
   }
 
   public PartySkills skills() {
@@ -152,7 +150,7 @@ public final class World {
   }
 
   public Shop shop(List<String> stock) {
-    return new Shop(content, state, stock);
+    return new Shop(content, state, bag(), stock);
   }
 
   public Colosseum colosseum(Command.Colosseum rules) {
@@ -222,6 +220,7 @@ public final class World {
               .facing(Direction.towards(pos, group.pos()))
               .health(member.getHealth())
               .resource(member.getResource())
+              .statuses(member.statusesInBattle())
               .build());
     }
     for (int i = 0; i < group.units().size(); i++) {
@@ -344,6 +343,7 @@ public final class World {
   private static void keepCondition(PartyMember member, Battle battle) {
     Combatant unit = battle.unit(member.getDefinition().id());
     member.recover(unit.getHealth(), unit.getResource());
+    member.leaveBattle(unit.statuses());
   }
 
   /** The group is there again, with everything it can be robbed of. */

@@ -19,6 +19,8 @@ import lombok.Builder;
  * @param healthPercentPerTurn change of max health per turn; negative hurts, positive heals
  * @param endsOnHitPercent chance that taking a hit ends the effect
  * @param buff whether the effect is a good one
+ * @param outlastsBattle whether it goes on after the battle, ten tiles of walking for each turn,
+ *     and then heals with every tile
  * @param missesUnlessBehind makes basic attacks from the front and the side miss
  * @param nullifies an element that does no damage meanwhile, or null
  * @param prevents ids of statuses that end and can't be caught meanwhile
@@ -35,6 +37,7 @@ public record StatusDefinition(
     int healthPercentPerTurn,
     int endsOnHitPercent,
     boolean buff,
+    boolean outlastsBattle,
     boolean missesUnlessBehind,
     boolean preventsAction,
     boolean preventsMove,

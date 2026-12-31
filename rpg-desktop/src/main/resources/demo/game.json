@@ -7,7 +7,7 @@
   "start": {
     "map": "town", "pos": {"x": 11, "y": 8}, "level": 1,
     "party": ["fighter", "mage", "thief", "archer"],
-    "items": {"salve": 3, "leather-cap": 1}, "money": 60
+    "items": {"healing-vial": 3, "leather-cap": 1}, "money": 60
   },
   // Only heroes can have it, and only the script command "teach" gives it to them.
   "ultimateSkill": "aeternum-ultima",
@@ -106,11 +106,12 @@
         {"id": "merchant", "name": "Merchant", "pos": {"x": 4, "y": 3}, "pages": [
           {"commands": [
             {"do": "say", "speaker": "Merchant", "text": "Not much on the shelves. The beasts by the road keep my deliveries away."},
-            {"do": "shop", "stock": ["salve", "clear-drops", "leather-cap"]}
+            {"do": "shop", "stock": ["healing-vial", "clear-drops", "leather-cap"]}
           ]},
           {"when": {"switchOn": "defeated:beasts"}, "commands": [
             {"do": "say", "speaker": "Merchant", "text": "The road is open again! Have a look at what came in."},
-            {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "might-potion", "leather-cap", "iron-helm", "soft-boots",
+            {"do": "shop", "stock": ["healing-vial", "healing-potion", "tonic", "clear-drops", "fire-flask", "might-potion",
+              "leather-cap", "padded-coat", "soft-boots", "iron-helm", "chain-coat", "marching-boots",
               "iron-blade", "steel-longsword", "iron-shield", "ember-rod", "willow-staff", "iron-dagger", "curved-dagger",
               "hunting-crossbow", "steel-crossbow"]},
             {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
@@ -250,10 +251,11 @@
           {"commands": [
             {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
               {"text": "Back to the field", "then": [{"do": "warp", "map": "field", "pos": {"x": 17, "y": 5}}]},
-              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "might-potion", "great-might-potion", "keen-saber",
+              {"text": "Trade", "then": [{"do": "shop", "stock": ["healing-vial", "healing-potion", "healing-salve", "healing-elixir", "tonic", "dust-pouch", "might-potion", "great-might-potion", "keen-saber",
                 "knight-sword", "rune-sword", "stonecleaver", "knight-shield", "sunlit-shield",
                 "crystal-staff", "star-staff", "stillwater-staff", "night-dagger", "silver-dagger", "vipertooth",
-                "twin-crossbow", "heavy-crossbow", "straightshot"]}]},
+                "twin-crossbow", "heavy-crossbow", "straightshot",
+                "knight-helm", "sunlit-helm", "plate-coat", "sunlit-mail", "knight-boots", "wind-boots"]}]},
               {"text": "Nothing"}
             ]}
           ]}

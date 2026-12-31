@@ -136,7 +136,7 @@ final class ArenaScreen extends ScreenAdapter {
         .collect(Collectors.joining(", "));
   }
 
-  private static String describe(Training training) {
+  static String describe(Training training) {
     return switch (training) {
       case BEGINNER -> "as at the start";
       case POINTS_SPENT -> "skill points spent";
@@ -144,11 +144,12 @@ final class ArenaScreen extends ScreenAdapter {
     };
   }
 
-  private static String describe(Gear gear) {
+  static String describe(Gear gear) {
     return switch (gear) {
       case STARTING -> "as at the start";
       case BOTH_HANDS -> "of their level, with shield and second dagger";
       case ONE_WEAPON -> "of their level, other hand empty";
+      case EVERYTHING -> "everything of their level, armor too";
     };
   }
 }

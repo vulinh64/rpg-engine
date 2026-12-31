@@ -148,6 +148,7 @@ final class AbilityCheck {
         needed(where, damage.amount(), levels);
       }
       case Ability.Heal heal -> needed(where, heal.amount(), levels);
+      case Ability.HealMore heal -> needed(where, heal.most(), levels);
       case Ability.Restore restore -> needed(where, restore.amount(), levels);
       case Ability.Drain drain -> needed(where, drain.percent(), levels);
       case Ability.Leech leech -> needed(where, leech.percent(), levels);

@@ -20,8 +20,8 @@
     "experience": 14,
     "slayReward": 6,
     "money": 13,
-    "carries": {"item": "salve", "chance": 45},
-    "drops": [{"item": "salve", "chance": 20}]
+    "carries": {"item": "healing-vial", "chance": 45},
+    "drops": [{"item": "healing-vial", "chance": 20}]
   },
   {
     "id": "spider",
@@ -127,7 +127,7 @@
     "slayReward": 10,
     "money": 20,
     "carries": {"item": "might-potion", "chance": 30},
-    "drops": [{"item": "salve", "chance": 30}, {"item": "troll-elixir", "chance": 5}]
+    "drops": [{"item": "healing-potion", "chance": 30}, {"item": "troll-elixir", "chance": 5}]
   },
   {
     "id": "fire-spirit",

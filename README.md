@@ -25,6 +25,8 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
   dev.rpgengine.desktop.PlaythroughSmoke /absolute/output/folder
 ```
 
+A `1` or `2` after the folder plays only that half; with separate folders both can run at the same time.
+
 ## Controls
 
 | Key | Where | What it does |
@@ -37,6 +39,7 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
 | K | Walking | Skills: spend skill points |
 | F5 / F9 | Walking | Save / load |
 | F2 | Walking | Test arena |
+| Escape | Walking | Main menu; Escape again goes back to the game |
 | Tab | Battle | End your turn |
 | Enter on empty ground | Battle | Go to the next hero who can act, or escape the battle |
 | Hold Enter or Space | Battle | Speed up the animations |
@@ -44,6 +47,10 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
 
 There is one save, in `~/.local/share/rpg-engine/save.json` (or under `$XDG_DATA_HOME`). After a defeat
 the game goes back to it. Arena battles don't touch the current game; Escape leaves them.
+
+The game opens with a main menu: start the game, debug mode, exit. Debug mode starts a game with the level, money,
+skills, equipment, map and items you set. It can't be saved, so your save stays as it is; after a defeat it goes back
+to its settings.
 
 ## Rules
 
@@ -77,6 +84,9 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 
 - Bonuses from all equipment and boosts add up.
 - Shops hide equipment with a `level` until a hero who can use it has reached that level.
+- `HEAL_RANDOM` heals up to `most` more HP than the item's `HEAL`. A consumable can also have `CURE_ALL`, and cause a
+  `STATUS`. If that status has `outlastsBattle`, it goes on while walking: ten tiles for each turn, and it heals with
+  every tile. `REGEN_RANDOM` makes a regeneration random in the same way.
 - A `twoHanded` weapon does 150% damage while the other hand is empty.
 - A second weapon marked `eitherHand` can go into the other hand. The first then strikes for 75%, the second for
   50%. Each has its own chance to hit, critical hits and `onHit`. All these shares count after the target's defence.

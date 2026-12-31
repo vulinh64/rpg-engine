@@ -94,6 +94,13 @@ final class StatusForm extends EntryForm<StatusDefinition> {
                 status.buff(),
                 buff -> edit("buff", s -> s.toBuilder().buff(buff).build()))),
         Fields.labelled(
+            "After the battle",
+            Fields.check(
+                "outlasts",
+                "Goes on, and heals with every step",
+                status.outlastsBattle(),
+                on -> edit("outlasts", s -> s.toBuilder().outlastsBattle(on).build()))),
+        Fields.labelled(
             "Levels, for stronger spells",
             Fields.choice(
                 "levels",

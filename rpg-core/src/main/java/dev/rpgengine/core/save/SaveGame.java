@@ -32,6 +32,8 @@ public record SaveGame(
    * @param boosts what permanent boosts have added up to
    * @param skills skill id to the level the hero has it at
    * @param skillPoints points not spent yet, or null in saves from before there were any
+   * @param effect id of the status an item has given the hero for a while, or null
+   * @param effectSteps how many tiles it still lasts
    */
   @Builder
   public record Member(
@@ -43,7 +45,9 @@ public record SaveGame(
       Map<EquipmentSlot, String> equipment,
       Bonus boosts,
       Map<String, Integer> skills,
-      Integer skillPoints) {
+      Integer skillPoints,
+      String effect,
+      int effectSteps) {
     public Member {
       equipment = equipment == null ? Collections.emptyMap() : Map.copyOf(equipment);
       boosts = boosts == null ? Bonus.NONE : boosts;

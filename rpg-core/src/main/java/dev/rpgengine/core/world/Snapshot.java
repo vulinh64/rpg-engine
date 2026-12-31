@@ -74,6 +74,8 @@ final class Snapshot {
         .boosts(member.getBoosts())
         .skills(member.skillLevels())
         .skillPoints(member.getSkillPoints())
+        .effect(member.getEffect() == null ? null : member.getEffect().id())
+        .effectSteps(member.getEffectSteps())
         .build();
   }
 
@@ -112,6 +114,7 @@ final class Snapshot {
                             Collectors.toMap(
                                 Map.Entry::getKey,
                                 worn -> content.itemsById().get(worn.getValue()))),
+                    member.effect() == null ? null : content.statusesById().get(member.effect()),
                     content.skillsById(),
                     content.levelCap(),
                     content.skillPoints()))

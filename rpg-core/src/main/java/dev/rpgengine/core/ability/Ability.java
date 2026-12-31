@@ -28,7 +28,8 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Ability.ResistStatus.class, name = "STATUS_RESISTANCE"),
   @JsonSubTypes.Type(value = Ability.Relieve.class, name = "STATUS_RELIEF"),
   @JsonSubTypes.Type(value = Ability.Shorten.class, name = "STATUS_TURNS"),
-  @JsonSubTypes.Type(value = Ability.Expose.class, name = "WEAKNESS")
+  @JsonSubTypes.Type(value = Ability.Expose.class, name = "WEAKNESS"),
+  @JsonSubTypes.Type(value = Ability.HealMore.class, name = "HEAL_RANDOM")
 })
 public sealed interface Ability {
 
@@ -70,6 +71,13 @@ public sealed interface Ability {
 
   /** Ends a status. */
   record Cure(String status) implements Ability {}
+
+  /** Gives back a random amount of health up to this, on top of {@link Heal}. */
+  record HealMore(List<Integer> most) implements Ability {
+    public HealMore {
+      most = most == null ? Collections.emptyList() : List.copyOf(most);
+    }
+  }
 
   /** Ends all statuses that aren't buffs. */
   record Cleanse() implements Ability {}

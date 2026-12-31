@@ -18,7 +18,7 @@ import lombok.Setter;
 @Setter(AccessLevel.PACKAGE)
 public final class GameState {
 
-  private static final int MOST_MONEY = 999_999;
+  public static final int MOST_MONEY = 999_999;
 
   @Getter(AccessLevel.NONE)
   private final Set<String> switches = new HashSet<>();

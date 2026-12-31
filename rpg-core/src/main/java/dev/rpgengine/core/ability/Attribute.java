@@ -36,7 +36,9 @@ public enum Attribute {
   /** Taken off the defence of whom one hits, in percent of one's own strength. */
   PENETRATION(Bonus.BonusBuilder::penetration),
   /** Percent of the attacks that would miss which don't; they can still be evaded. */
-  STEADY_AIM(Bonus.BonusBuilder::steadyAim);
+  STEADY_AIM(Bonus.BonusBuilder::steadyAim),
+  /** Up to this much more health with each regeneration, at random. */
+  REGEN_RANDOM(Bonus.BonusBuilder::regenExtra);
 
   private final ObjIntConsumer<Bonus.BonusBuilder> setter;
 

@@ -19,11 +19,16 @@ public interface Dice {
 
   /** A number from low to high, each about equally likely. */
   default int between(int low, int high) {
-    for (int number = low; number < high; number++) {
-      if (chance(100 / (high - number + 1))) {
-        return number;
+    int least = low;
+    int most = high;
+    while (least < most) {
+      int middle = least + (most - least) / 2;
+      if (chance((middle - least + 1) * 100 / (most - least + 1))) {
+        most = middle;
+      } else {
+        least = middle + 1;
       }
     }
-    return high;
+    return least;
   }
 }

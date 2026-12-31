@@ -609,6 +609,8 @@ final class BattleScreen extends ScreenAdapter {
         next = "Enter goes back to the arena";
       } else if (enemies.exhibition()) {
         next = "Enter leaves the ring";
+      } else if (game.isDebugging()) {
+        next = "Enter goes back to debug mode";
       } else if (game.hasSave()) {
         next = "Enter loads your last save";
       }

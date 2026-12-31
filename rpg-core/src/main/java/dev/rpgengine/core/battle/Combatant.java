@@ -63,7 +63,11 @@ public final class Combatant {
   /** Whether what the unit carried has been stolen. */
   private boolean robbed;
 
-  /** Null health or resource means full. */
+  /**
+   * Null health or resource means full.
+   *
+   * @param statuses what the unit brings into the battle, with the turns left; can be null
+   */
   @Builder
   private Combatant(
       String id,
@@ -74,7 +78,8 @@ public final class Combatant {
       Direction facing,
       Integer health,
       Integer resource,
-      boolean robbed) {
+      boolean robbed,
+      Map<StatusDefinition, Integer> statuses) {
     this.id = id;
     this.usualDefinition = definition;
     this.usualStats = stats;
@@ -89,6 +94,9 @@ public final class Combatant {
     this.maxResource = stats.maxResource();
     this.health = health == null ? maxHealth : Math.clamp(health, 0, maxHealth);
     this.resource = resource == null ? maxResource : Math.clamp(resource, 0, maxResource);
+    if (statuses != null) {
+      statuses.forEach(this::putStatus);
+    }
   }
 
   public String name() {

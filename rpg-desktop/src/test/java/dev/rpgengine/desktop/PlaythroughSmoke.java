@@ -20,7 +20,8 @@ import java.util.stream.Stream;
 
 /**
  * Plays the real client in a hidden window with scripted key presses and saves screenshots. Needs a
- * display, so it is run by hand and not as a unit test. Argument: the output folder.
+ * display, so it is run by hand and not as a unit test. Arguments: the output folder, and 1 or 2 to
+ * play only that half, so both can run at the same time in folders of their own.
  *
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
@@ -33,7 +34,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   /** Enough turns for the enemies to defeat heroes who do nothing. */
   private static final int IDLE_TURNS = 40;
 
-  private static final List<String> STEPS =
+  private static final List<String> FIRST_HALF =
       Stream.of(
               talkAndSave(),
               partyMenu(),
@@ -44,13 +45,24 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
               shapes(),
               storyBattle(),
               idleTurns(),
-              reload(),
-              colosseum())
+              reload())
+          .flatMap(List::stream)
+          .toList();
+
+  private static final List<String> SECOND_HALF =
+      Stream.of(
+              // Where the first half ends: next to the villager, with a save.
+              List.of(
+                  "wait*2", "Enter", "wait*2", "Right*2", "wait*15", "at:12,8", "F5", "wait*2"),
+              colosseum(),
+              debugMode())
           .flatMap(List::stream)
           .toList();
 
   private static List<String> talkAndSave() {
     return List.of(
+          "wait*2", "expect:TitleScreen", "shot:0-title", "Escape", "wait*2", "expect:TitleScreen",
+          "Enter", "wait*2", "expect:WorldScreen",
           "wait*5", "shot:1-town", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",
           "F1", "wait*2", "expect:WorldScreen",
           "Right*2", "wait*15", "Enter", "wait*2", "shot:2-dialogue",
@@ -203,16 +215,43 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     return Stream.of(enter, idleTurns(), lose).flatMap(List::stream).toList();
   }
 
+  /**
+   * Sets up a rich party of the highest level from the main menu, drinks an elixir, can't replace
+   * the save, and starts once more from another map.
+   */
+  private static List<String> debugMode() {
+    return List.of(
+        "Escape", "wait*2", "expect:TitleScreen", "Escape", "wait*2", "map:colosseum",
+        "expect:WorldScreen", "Escape", "wait*2", "Down", "wait*1", "Enter", "wait*2",
+        "expect:TitleScreen", "shot:17-warned", "Enter", "wait*2", "expect:DebugScreen",
+        "shot:17a-as-new", "Left", "wait*1", "Down", "wait*1", "Left", "wait*1", "Left", "wait*1",
+        "Down", "wait*1", "Left", "wait*1", "Down", "wait*1", "Left", "wait*1",
+        "Down", "wait*1", "Down", "wait*1", "Right", "wait*1", "Right", "wait*1", "Up", "wait*1",
+        "shot:17b-settings", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1",
+        "Up", "wait*1", "Right", "wait*1", "shot:17c-last-item",
+        "Enter", "wait*2", "expect:WorldScreen", "map:town", "money:999999",
+        "F5", "wait*2", "shot:17d-not-saved",
+        "I", "wait*2", "Enter", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "Down*1",
+        "wait*1", "shot:17e-elixir", "Enter", "wait*1", "Enter", "wait*1", "Escape", "wait*1",
+        "Escape", "wait*1", "Down", "wait*2", "shot:17f-refreshed", "Escape", "wait*2",
+        "Escape", "wait*2", "Down", "wait*1", "Enter", "wait*2", "expect:DebugScreen",
+        "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
+        "Right", "wait*1", "Enter", "wait*2", "expect:WorldScreen", "map:shop",
+        "shot:17g-other-map", "F9", "wait*2", "map:town", "money:60");
+  }
+
   private final RpgGame game;
   private final String folder;
+  private final List<String> steps;
 
   private int step;
   private int framesLeft;
   private int key = -1;
   private boolean justPressed;
 
-  private PlaythroughSmoke(String folder) {
+  private PlaythroughSmoke(String folder, List<String> steps) {
     this.folder = folder;
+    this.steps = steps;
     this.game = new RpgGame(new SaveFile(Path.of(folder, "save.json")));
   }
 
@@ -223,7 +262,12 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     // The time step is fixed, so running flat out changes nothing but the duration.
     config.useVsync(false);
     config.setForegroundFPS(0);
-    new Lwjgl3Application(new PlaythroughSmoke(args[0]), config);
+    if (args.length < 2 || args[1].equals("1")) {
+      new Lwjgl3Application(new PlaythroughSmoke(args[0], FIRST_HALF), config);
+    }
+    if (args.length < 2 || args[1].equals("2")) {
+      new Lwjgl3Application(new PlaythroughSmoke(args[0], SECOND_HALF), config);
+    }
   }
 
   @Override
@@ -260,11 +304,11 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     justPressed = false;
     if (framesLeft == 0) {
       key = -1;
-      if (step == STEPS.size()) {
+      if (step == steps.size()) {
         Gdx.app.exit();
         return;
       }
-      begin(STEPS.get(step++));
+      begin(steps.get(step++));
     }
     framesLeft = Math.max(0, framesLeft - 1);
     // A fixed time step keeps the walk the same on every machine.

@@ -49,11 +49,28 @@ public record ItemDefinition(
     return slot == place || (eitherHand && place == EquipmentSlot.OFF_HAND);
   }
 
-  /** Health a consumable gives back. */
+  /** Health a consumable gives back at least. */
   public int heal() {
     return only(Ability.Heal.class).stream()
         .mapToInt(heal -> Levels.at(heal.amount(), LEVEL))
         .sum();
+  }
+
+  /** Up to how much more health it gives back, at random. */
+  public int healExtra() {
+    return only(Ability.HealMore.class).stream()
+        .mapToInt(heal -> Levels.at(heal.most(), LEVEL))
+        .sum();
+  }
+
+  /** Whether a consumable ends everything that isn't a buff. */
+  public boolean cleanses() {
+    return !only(Ability.Cleanse.class).isEmpty();
+  }
+
+  /** Ids of the statuses a consumable causes for certain. */
+  public List<String> effects() {
+    return only(Ability.Inflict.class).stream().map(Ability.Inflict::status).toList();
   }
 
   /** Resource a consumable gives back. */

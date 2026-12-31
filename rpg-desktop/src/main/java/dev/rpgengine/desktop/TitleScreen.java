@@ -1,0 +1,93 @@
+package dev.rpgengine.desktop;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.graphics.Color;
+import java.util.List;
+
+/** The main menu, shown first and with Escape while walking. */
+final class TitleScreen extends ScreenAdapter {
+
+  private static final List<String> ENTRIES = List.of("Start the game", "Debug mode", "Exit");
+
+  private final RpgGame game;
+  private final Canvas canvas;
+
+  /** The game in progress, or null if there is none. */
+  private final Screen back;
+
+  private final String title;
+  private String notice;
+  private int chosen;
+
+  /** Whether the player knows that going on ends the game in progress. */
+  private boolean warned;
+
+  /**
+   * @param back where Escape leads, or null if no game is in progress
+   * @param notice a message to the player; empty for none
+   */
+  TitleScreen(RpgGame game, String title, Screen back, String notice) {
+    this.game = game;
+    this.canvas = game.getCanvas();
+    this.title = title;
+    this.back = back;
+    this.notice = notice;
+  }
+
+  @Override
+  public void render(float delta) {
+    if (Keys.cancel() && back != null) {
+      game.setScreen(back);
+      return;
+    }
+    if (Keys.load() && game.hasSave()) {
+      game.load();
+      return;
+    }
+    int before = chosen;
+    chosen = Keys.select(chosen, ENTRIES.size());
+    if (chosen != before) {
+      warned = false;
+      notice = "";
+    }
+    if (Keys.confirm()) {
+      confirm();
+    }
+    if (game.getScreen() == this) {
+      draw();
+    }
+  }
+
+  private void confirm() {
+    if (back != null && !game.isDebugging() && !warned) {
+      warned = true;
+      notice = "What you haven't saved will be lost. Enter again to go on";
+      return;
+    }
+    switch (chosen) {
+      case 0 -> game.newGame();
+      case 1 -> game.openDebug();
+      default -> Gdx.app.exit();
+    }
+  }
+
+  private void draw() {
+    canvas.begin();
+    canvas.centered(title, 320, 120, Color.GOLD);
+    canvas.panel(210, 170, 220, 120);
+    for (int i = 0; i < ENTRIES.size(); i++) {
+      canvas.centered(ENTRIES.get(i), 320, 190 + i * 32f, i == chosen ? Color.GOLD : Color.WHITE);
+    }
+    canvas.centered(notice, 320, 310, Color.SALMON);
+    canvas.centered("Arrows choose, Enter confirms, F1 shows the keys", 320, 390, Color.GRAY);
+    if (game.hasSave()) {
+      canvas.centered("F9 loads your save", 320, 412, Color.GRAY);
+    }
+    if (back != null) {
+      canvas.centered("Escape goes back to the game", 320, 434, Color.GRAY);
+    }
+    canvas.end();
+  }
+}

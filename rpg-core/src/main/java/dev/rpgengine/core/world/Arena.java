@@ -55,14 +55,14 @@ public record Arena(World world, EnemyGroup enemies) {
     GridPos center = map.enemies().getFirst().pos();
     GameState state =
         new GameState(
-            World.party(content, setup.partyLevel()), map.id(), partyPosition(map, center));
-    state.getParty().forEach(member -> train(member, setup.training(), content));
-    state.getParty().forEach(member -> arm(member, setup.gear(), content));
-    // The map's own enemies would only stand in the way.
-    map.enemies().forEach(group -> World.remove(group, state));
+            party(content, setup.partyLevel(), setup.training(), setup.gear()),
+            map.id(),
+            partyPosition(map, center));
     content.items().stream()
         .filter(item -> item.kind() == ItemKind.CONSUMABLE || item.kind() == ItemKind.BATTLE)
         .forEach(item -> state.getInventory().add(item.id(), ITEMS_OF_EACH));
+    // The map's own enemies would only stand in the way.
+    map.enemies().forEach(group -> World.remove(group, state));
     EnemyGroup enemies =
         EnemyGroup.builder()
             .id("arena")
@@ -75,6 +75,14 @@ public record Arena(World world, EnemyGroup enemies) {
 
   public Battle startBattle() {
     return world.startBattle(enemies);
+  }
+
+  /** The heroes at a level, trained and equipped, in full health. */
+  static List<PartyMember> party(GameContent content, int level, Training training, Gear gear) {
+    List<PartyMember> party = World.party(content, level);
+    party.forEach(member -> train(member, training, content));
+    party.forEach(member -> arm(member, gear, content));
+    return party;
   }
 
   private static void train(PartyMember member, Training training, GameContent content) {
@@ -98,21 +106,23 @@ public record Arena(World world, EnemyGroup enemies) {
         // The party comes with it.
       }
       case BOTH_HANDS -> {
-        arm(member, EquipmentSlot.WEAPON, content);
-        arm(member, EquipmentSlot.OFF_HAND, content);
+        equip(member, EquipmentSlot.WEAPON, content);
+        equip(member, EquipmentSlot.OFF_HAND, content);
       }
       case ONE_WEAPON -> {
-        arm(member, EquipmentSlot.WEAPON, content);
+        equip(member, EquipmentSlot.WEAPON, content);
         member.unequip(EquipmentSlot.OFF_HAND);
       }
+      case EVERYTHING ->
+          List.of(EquipmentSlot.values()).forEach(slot -> equip(member, slot, content));
     }
     member.rest();
   }
 
-  /** Gives the hero the latest gear made for it. */
-  private static void arm(PartyMember member, EquipmentSlot slot, GameContent content) {
+  /** Gives the hero the latest there is for this place. */
+  private static void equip(PartyMember member, EquipmentSlot slot, GameContent content) {
     content.items().stream()
-        .filter(item -> item.level() > 0 && !item.users().isEmpty() && member.canWear(item, slot))
+        .filter(item -> item.level() > 0 && member.canWear(item, slot))
         .max(Comparator.comparingInt(ItemDefinition::level))
         .ifPresent(item -> member.equip(item, slot));
   }

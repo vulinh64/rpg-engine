@@ -91,6 +91,10 @@ final class WorldScreen extends ScreenAdapter {
       game.openArena();
       return;
     }
+    if (Keys.cancel()) {
+      game.openTitle(this);
+      return;
+    }
     if (Keys.party()) {
       game.openParty();
       return;
@@ -208,7 +212,7 @@ final class WorldScreen extends ScreenAdapter {
     view.figure(leader, x, y, state.getFacing(), walkFrame(progress), Color.WHITE);
     drawStatus(state);
     if (noticeLeft > 0 && !notice.isEmpty()) {
-      canvas.panel(240, 6, 160, 30);
+      canvas.panel(200, 6, 240, 30);
       canvas.centered(notice, 320, 14, Color.GOLD);
     }
     if (prompt instanceof Command.Say say) {
@@ -229,11 +233,12 @@ final class WorldScreen extends ScreenAdapter {
     float y = 14;
     for (PartyMember member : state.getParty()) {
       boolean drains = member.getDefinition().resourceSource() == ResourceSource.DRAINING;
+      Color usual = drains ? MapView.DRAINER : MapView.SLAYER;
       canvas.text(
           member.getDefinition().name() + "  L" + member.getLevel(),
           14,
           y,
-          drains ? MapView.DRAINER : MapView.SLAYER);
+          member.getEffect() == null ? usual : Color.LIME);
       y += 17;
       canvas.bar(14, y, 70, member.getHealth(), member.stats().maxHealth(), Color.SCARLET);
       canvas.bar(92, y, 70, member.getResource(), member.stats().maxResource(), Color.SKY);
