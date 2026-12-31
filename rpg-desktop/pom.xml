@@ -54,13 +54,14 @@
                                 </transformer>
                             </transformers>
                             <filters>
-                                <!-- Linux only for now: remove these excludes to support other systems. -->
+                                <!-- The same jar runs on Linux and 64-bit Windows; nothing else is supported yet. -->
                                 <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>
-                                        <exclude>windows/**</exclude>
+                                        <exclude>windows/x86/**</exclude>
+                                        <exclude>windows/arm64/**</exclude>
                                         <exclude>macos/**</exclude>
-                                        <exclude>*.dll</exclude>
+                                        <exclude>gdx.dll</exclude>
                                         <exclude>*.dylib</exclude>
                                         <exclude>module-info.class</exclude>
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
