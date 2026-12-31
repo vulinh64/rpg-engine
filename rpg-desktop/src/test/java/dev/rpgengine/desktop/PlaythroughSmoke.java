@@ -86,8 +86,12 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static List<String> skills() {
     return List.of(
         "experience:280", "K", "wait*2", "expect:SkillScreen", "points:4", "shot:6k-skills",
-        "Up", "wait*1", "shot:6k-last-skill", "Down", "wait*1",
-        "Down", "wait*1", "Enter", "wait*1", "Enter", "wait*1", "points:2", "shot:6l-raised",
+        "Up", "wait*1", "shot:6k-last-skill", "Up*1", "wait*1", "Up*1", "wait*1", "Up*1", "wait*1",
+        "shot:6k-passive", "Down*1", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1",
+        "Down", "wait*1",
+        "Down", "wait*1", "Enter", "wait*1", "Enter", "wait*1", "points:1", "shot:6l-raised",
+        "Down*1", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1",
+        "Down*1", "wait*1", "shot:6l-support",
         "Left", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "shot:6m-learnable",
         "K", "wait*2", "expect:WorldScreen", "F9", "wait*2", "points:0");
   }
@@ -120,7 +124,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "at:12,8");
   }
 
-  /** Aims a line and a box in an arena battle where the heroes have mastered everything. */
+  /** Aims a line and a cross in an arena battle where the heroes have mastered everything. */
   private static List<String> shapes() {
     return List.of(
         "F2", "wait*2", "expect:ArenaScreen", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
@@ -132,10 +136,9 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Enter", "wait*3", "expect:BattleScreen", "Enter", "wait*2", "Enter", "wait*2",
-        "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down",
-        "wait*1", "Enter", "wait*2", "shot:8j-line", "Escape", "wait*2",
-        "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1",
-        "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Enter", "wait*2", "shot:8k-box",
+        "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1",
+        "Enter", "wait*2", "shot:8j-line", "Escape", "wait*2",
+        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8k-cross",
         "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2",
         "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen", "at:12,8");
   }
@@ -156,7 +159,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Enter", "wait*2", "shot:10-menu",
           // Help in the middle of a turn changes nothing.
           "F1", "wait*2", "expect:HelpScreen", "Escape", "wait*2", "expect:BattleScreen",
-          "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:11-aim",
+          "Down", "wait*1", "Enter", "wait*2", "shot:11-aim",
           "Enter", "wait*30", "shot:12-hit", "wait*90", "Tab", "wait*30", "shot:13-enemies-move");
   }
 

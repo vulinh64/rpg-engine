@@ -11,6 +11,7 @@ import dev.rpgengine.core.item.Inventory;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
@@ -38,6 +39,9 @@ public final class Battle {
 
   private static final int MINIMUM_DAMAGE = 1;
   private static final int WEAKNESS_PERCENT = 50;
+
+  /** How much less damage spells do to {@link Property#HERO}. */
+  private static final int HERO_PERCENT = 10;
 
   /** What events call being killed at once. */
   private static final String DEATH = "Death";
@@ -127,12 +131,14 @@ public final class Battle {
     return unit.getDefinition().skills().stream()
         .filter(known -> known.level() > 0)
         .map(known -> skills.get(known.skill()).at(known.level()))
-        .map(skill -> skill.withPower(unit.getStats().spellPower()))
+        .filter(skill -> skill.target() != SkillTarget.PASSIVE)
+        .map(skill -> skill.castBy(unit.getStats()))
         .toList();
   }
 
   public boolean canUse(Combatant caster, Skill skill) {
     return caster.canCast()
+        && skill.target() != SkillTarget.PASSIVE
         && caster.getDefinition().skills().stream()
             .anyMatch(
                 known -> known.skill().equals(skill.id()) && known.level() == skill.level())
@@ -141,11 +147,10 @@ public final class Battle {
 
   /** Units the skill would affect when aimed at the tile. */
   public List<Combatant> targetsOf(Combatant caster, Skill skill, GridPos aim) {
-    Team side =
-        skill.target() == SkillTarget.ENEMY ? caster.getTeam().opponent() : caster.getTeam();
     Set<GridPos> area = skill.area(caster.getPosition(), aim);
-    return living(side).stream()
-        .filter(unit -> area.contains(unit.getPosition()))
+    return units.stream()
+        .filter(Combatant::isAlive)
+        .filter(unit -> area.contains(unit.getPosition()) && affects(caster, skill, unit))
         .toList();
   }
 
@@ -186,62 +191,85 @@ public final class Battle {
 
     AttackAngle angle =
         AttackAngle.of(attacker.getPosition(), target.getPosition(), target.getFacing());
-    if (angle != AttackAngle.BACK && !dice.chance(attacker.accuracy())) {
-      return List.of(event(Type.MISSED, attacker, target, 0, null));
+    if (angle != AttackAngle.BACK) {
+      int accuracy = Math.clamp(attacker.accuracy(), 0, 100);
+      if (!dice.chance(accuracy)) {
+        return List.of(event(Type.MISSED, attacker, target, 0, null));
+      }
+      // What the target takes off the accuracy, as a share of the attacks that didn't miss.
+      int evaded = accuracy - hitChance(attacker, target);
+      if (dice.chance(evaded * 100 / Math.max(1, accuracy))) {
+        return List.of(event(Type.EVADED, attacker, target, 0, null));
+      }
     }
-    if (angle == AttackAngle.FRONT && dice.chance(target.evasion())) {
-      return List.of(event(Type.EVADED, attacker, target, 0, null));
-    }
-    int damage = basicDamage(attacker, target);
     boolean critical = dice.chance(attacker.getDefinition().critChance());
-    if (critical) {
-      damage += damage * attacker.getDefinition().critBonus() / 100;
-    }
+    int damage =
+        basicDamage(attacker, target, critical ? attacker.getDefinition().critBonus() : 0);
     List<BattleEvent> events = new ArrayList<>();
     events.add(event(critical ? Type.CRITICAL_HIT : Type.HIT, attacker, target, damage, null));
     hurt(attacker, target, damage, events);
     List<Ability> onHit = attacker.getDefinition().onHit();
-    inflictAll(attacker, target, Skill.statuses(onHit, 1), Skill.strengths(onHit, 1), events);
+    inflictAll(
+        attacker,
+        target,
+        Skill.statuses(onHit, 1),
+        Skill.strengths(onHit, 1),
+        attacker.getStats().ailmentTurns(),
+        events);
     return List.copyOf(events);
   }
 
   /** Damage of a basic attack that connects without a critical hit. */
   public int basicDamage(Combatant attacker, Combatant target) {
-    int raw = attacker.getStats().attack() + attacker.getDefinition().weaponPower();
-    int blocked =
-        target.getStats().defence()
-            + target.getDefinition().armor()
-            + target.getDefinition().resistances().getOrDefault(Element.PHYSICAL, 0);
-    return Math.max(MINIMUM_DAMAGE, raw - blocked)
-        + elementalDamage(Skill.damage(attacker.getDefinition().onHit(), 1), target);
+    return basicDamage(attacker, target, 0);
   }
 
-  /** Percent chance that a basic attack connects from where the attacker stands now. */
+  /**
+   * Percent chance that a basic attack connects from where the attacker stands now. From the front
+   * the target's evasion is taken off the accuracy, so accuracy above 100 makes up for it. Elusion
+   * works from the side as well.
+   */
   public int hitChance(Combatant attacker, Combatant target) {
-    int accuracy = Math.clamp(attacker.accuracy(), 0, 100);
-    int evasion = Math.clamp(target.evasion(), 0, 100);
-    return switch (AttackAngle.of(
-        attacker.getPosition(), target.getPosition(), target.getFacing())) {
-      case BACK -> 100;
-      case SIDE -> accuracy;
-      case FRONT -> accuracy * (100 - evasion) / 100;
-    };
+    int fromTheSide = attacker.accuracy() - target.getStats().elusion();
+    int chance =
+        switch (AttackAngle.of(
+            attacker.getPosition(), target.getPosition(), target.getFacing())) {
+          case BACK -> 100;
+          case SIDE -> fromTheSide;
+          case FRONT -> fromTheSide - Math.max(0, target.evasion());
+        };
+    return Math.clamp(chance, 0, 100);
   }
 
-  /** Damage the skill does to the target. Skills never miss. */
+  /** Damage the skill does to the target, healing that harms it included. Skills never miss. */
   public int skillDamage(Skill skill, Combatant target) {
-    return elementalDamage(skill.damage(), target);
+    int damage = elementalDamage(skill.damage(), target);
+    if (target.getDefinition().is(Property.HERO)) {
+      int life = elementalDamage(Element.LIFE, skill.damage().getOrDefault(Element.LIFE, 0), target);
+      damage -= (damage - life) * HERO_PERCENT / 100;
+    }
+    return healingHarms(skill, target) ? damage + skill.heal() : damage;
+  }
+
+  /** Whether what the skill heals is damage to the target instead. */
+  public boolean healingHarms(Skill skill, Combatant target) {
+    return skill.heal() > 0 && target.getDefinition().is(Property.UNDEAD);
+  }
+
+  /** Whether the skill does nothing at all to the target. */
+  public boolean resists(Skill skill, Combatant target) {
+    return skill.element() == Element.LIFE && target.getDefinition().is(Property.BLANK);
   }
 
   /** Names of the statuses the skill can cause, with the percent chance after resistances. */
   public Map<String, Integer> statusChances(Skill skill, Combatant target) {
-    return chances(skill.statuses(), target);
+    return resists(skill, target) ? Collections.emptyMap() : chances(skill.statuses(), target);
   }
 
   /** Percent chance that the skill kills the target at once. */
   public int deathChance(Skill skill, Combatant target) {
     UnitDefinition unit = target.getDefinition();
-    return unit.blank() || unit.deathless() ? 0 : skill.deathChance();
+    return unit.is(Property.BLANK) || unit.deathless() ? 0 : skill.deathChance();
   }
 
   /** The same for the statuses a basic attack can cause when it connects. */
@@ -411,13 +439,32 @@ public final class Battle {
     unit.setDone(true);
   }
 
+  private boolean affects(Combatant caster, Skill skill, Combatant unit) {
+    boolean opponent = unit.getTeam() != caster.getTeam();
+    return switch (skill.target()) {
+      case ENEMY -> opponent;
+      case ALLY -> !opponent || healingHarms(skill, unit);
+      case SELF -> !opponent;
+      case PASSIVE -> false;
+    };
+  }
+
   private void applySkill(
       Combatant caster, Skill skill, Combatant target, List<BattleEvent> events) {
-    if (!skill.damage().isEmpty()) {
+    if (resists(skill, target)) {
+      events.add(event(Type.STATUS_RESISTED, caster, target, 0, skill.name()));
+      return;
+    }
+    boolean harmed = healingHarms(skill, target);
+    if (!skill.damage().isEmpty() || harmed) {
       int dealt = hurt(caster, target, skillDamage(skill, target), events);
       drain(caster, skill, target, dealt, events);
     }
-    if (skill.heal() > 0 && target.isAlive()) {
+    if (harmed && target.getTeam() != caster.getTeam()) {
+      // The rest of a healing spell is meant for allies.
+      return;
+    }
+    if (skill.heal() > 0 && !harmed && target.isAlive()) {
       int healed = target.changeHealth(skill.heal());
       events.add(event(Type.HEALED, caster, target, healed, null));
     }
@@ -426,12 +473,11 @@ public final class Battle {
       events.add(event(Type.RESTORED, caster, target, restored, null));
     }
     cure(target, skill.cures(), events);
-    if (skill.dispels()) {
-      List.copyOf(target.statuses().keySet()).stream()
-          .filter(StatusDefinition::buff)
-          .forEach(status -> endStatus(target, status, events));
-    }
-    inflictAll(caster, target, skill.statuses(), skill.strengths(), events);
+    List.copyOf(target.statuses().keySet()).stream()
+        .filter(status -> status.buff() ? skill.dispels() : skill.cleanses())
+        .forEach(status -> endStatus(target, status, events));
+    inflictAll(
+        caster, target, skill.statuses(), skill.strengths(), skill.ailmentTurns(), events);
     if (skill.deathChance() > 0 && target.isAlive()) {
       kill(caster, target, deathChance(skill, target), events);
     }
@@ -451,6 +497,7 @@ public final class Battle {
       Combatant target,
       Map<String, Integer> statusIds,
       Map<String, Integer> strengths,
+      int extraTurns,
       List<BattleEvent> events) {
     statusIds.entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
@@ -459,7 +506,7 @@ public final class Battle {
             entry -> {
               StatusDefinition status =
                   statuses.get(entry.getKey()).at(strengths.getOrDefault(entry.getKey(), 1));
-              inflict(caster, target, status, entry.getValue(), events);
+              inflict(caster, target, status, entry.getValue(), extraTurns, events);
             });
   }
 
@@ -468,6 +515,7 @@ public final class Battle {
       Combatant target,
       StatusDefinition status,
       int chance,
+      int extraTurns,
       List<BattleEvent> events) {
     if (!dice.chance(chance)) {
       return;
@@ -477,8 +525,14 @@ public final class Battle {
       events.add(event(Type.STATUS_RESISTED, caster, target, 0, status.name()));
       return;
     }
-    target.putStatus(status, status.turns());
-    events.add(event(Type.STATUS_APPLIED, caster, target, status.turns(), status.name()));
+    int usual =
+        status.mostTurns() > 0
+            ? dice.between(status.turns(), status.mostTurns()) + extraTurns
+            : status.turns();
+    int turns =
+        Math.max(1, usual - target.getStats().statusTurns().getOrDefault(status.id(), 0));
+    target.putStatus(status, turns);
+    events.add(event(Type.STATUS_APPLIED, caster, target, turns, status.name()));
     cure(target, status.prevents(), events);
   }
 
@@ -515,11 +569,10 @@ public final class Battle {
         continue;
       }
       unit.putStatus(status, entry.getValue() - 1);
-      int percent = status.healthPercentPerTurn();
-      if (percent != 0) {
-        int change = unit.getMaxHealth() * percent / 100;
-        int amount = unit.changeHealth(change == 0 ? Integer.signum(percent) : change);
-        Type type = percent > 0 ? Type.HEALED : Type.DAMAGED;
+      int change = healthChange(status, unit);
+      if (change != 0) {
+        int amount = unit.changeHealth(change);
+        Type type = change > 0 ? Type.HEALED : Type.DAMAGED;
         events.add(event(type, unit, unit, Math.abs(amount), status.name()));
       }
       if (!unit.isAlive()) {
@@ -565,6 +618,29 @@ public final class Battle {
         .forEach(status -> endStatus(target, status, events));
   }
 
+  /** What the status does to the unit's health this turn. Relief can take away all of a loss. */
+  private static int healthChange(StatusDefinition status, Combatant unit) {
+    int percent = status.healthPercentPerTurn();
+    int change = unit.getMaxHealth() * percent / 100;
+    if (change == 0) {
+      change = Integer.signum(percent);
+    }
+    int relief = unit.getStats().statusRelief().getOrDefault(status.id(), 0);
+    return change < 0 ? Math.min(0, change + relief) : change;
+  }
+
+  /** A critical hit raises the attack before anything blocks it. */
+  private static int basicDamage(Combatant attacker, Combatant target, int extraPercent) {
+    int attack = attacker.getStats().attack() + attacker.getDefinition().weaponPower();
+    int raw = attack + attack * extraPercent / 100;
+    int blocked =
+        target.getStats().defence()
+            + target.getDefinition().armor()
+            + target.getDefinition().resistances().getOrDefault(Element.PHYSICAL, 0);
+    return Math.max(MINIMUM_DAMAGE, raw - blocked)
+        + elementalDamage(Skill.damage(attacker.getDefinition().onHit(), 1), target);
+  }
+
   private static int elementalDamage(Map<Element, Integer> damage, Combatant target) {
     return damage.entrySet().stream()
         .mapToInt(entry -> elementalDamage(entry.getKey(), entry.getValue(), target))
@@ -574,18 +650,14 @@ public final class Battle {
   /** A weakness adds half of the damage as it was before the resistance. */
   private static int elementalDamage(Element element, int amount, Combatant target) {
     UnitDefinition unit = target.getDefinition();
-    if (target.nullifies(element) || (element == Element.LIFE && unit.blank())) {
+    if (target.nullifies(element) || (element == Element.LIFE && unit.is(Property.BLANK))) {
       return 0;
     }
     if (element == Element.LIFE) {
       return amount;
     }
     int passed = Math.max(0, amount - unit.resistances().getOrDefault(element, 0));
-    boolean weak =
-        element == Element.OMNI
-            ? !unit.weaknesses().isEmpty()
-            : unit.weaknesses().contains(element);
-    return weak ? passed + amount * WEAKNESS_PERCENT / 100 : passed;
+    return unit.weakTo(element) ? passed + amount * WEAKNESS_PERCENT / 100 : passed;
   }
 
   private static boolean helps(ItemDefinition item, Combatant unit) {
@@ -596,6 +668,10 @@ public final class Battle {
 
   private static void regenerate(Combatant unit, List<BattleEvent> events) {
     int regen = unit.getStats().regen();
+    int percent = unit.getDefinition().regenPercent();
+    if (percent > 0) {
+      regen += Math.max(1, unit.getMaxHealth() * percent / 100);
+    }
     if (regen > 0 && unit.isAlive() && unit.getHealth() < unit.getMaxHealth()) {
       events.add(event(Type.HEALED, unit, unit, unit.changeHealth(regen), null));
     }
@@ -607,7 +683,7 @@ public final class Battle {
       Combatant target,
       int dealt,
       List<BattleEvent> events) {
-    if (target.getDefinition().blank()) {
+    if (target.getDefinition().is(Property.BLANK)) {
       return;
     }
     if (skill.drainPercent() > 0) {

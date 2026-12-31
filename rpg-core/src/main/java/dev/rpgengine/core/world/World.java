@@ -8,7 +8,10 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
+import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.KnownSkill;
+import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveException;
@@ -21,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -30,12 +34,18 @@ public final class World {
 
   private static final int PLACEMENT_STEPS = 12;
 
+  /** How many tiles the party walks for one turn's worth of regeneration. */
+  private static final int REGENERATION_STEPS = 10;
+
   @Getter private final GameContent content;
   @Getter private final GameState state;
   private final Dice dice;
 
   /** Where the party was before its last step on this map, or null. No enemy reaches it there. */
   private GridPos retreat;
+
+  /** Tiles walked since the party last regenerated. */
+  private int steps;
 
   public static World newGame(GameContent content, Dice dice) {
     GameContent.Start start = content.start();
@@ -57,7 +67,11 @@ public final class World {
         .map(
             id ->
                 new PartyMember(
-                    content.unit(id), level, content.levelCap(), content.skillPoints()))
+                    content.unit(id),
+                    level,
+                    content.skillsById(),
+                    content.levelCap(),
+                    content.skillPoints()))
         .toList();
   }
 
@@ -95,6 +109,11 @@ public final class World {
     }
     retreat = state.getPosition();
     state.setPosition(next);
+    steps++;
+    if (steps == REGENERATION_STEPS) {
+      steps = 0;
+      state.getParty().forEach(PartyMember::regenerate);
+    }
     return true;
   }
 
@@ -194,14 +213,15 @@ public final class World {
     }
     for (int i = 0; i < group.units().size(); i++) {
       UnitDefinition definition = content.unit(group.units().get(i));
+      Bonus passives = SkillDefinition.passives(levels(definition), content.skillsById());
       String id = unitId(group, i);
       GridPos pos = place(group.pos(), taken);
       units.add(
           Combatant.builder()
               .id(id)
-              .definition(definition)
+              .definition(definition.with(passives))
               .team(Team.ENEMIES)
-              .stats(definition.growth().at(group.level(), content.levelCap()))
+              .stats(definition.growth().at(group.level(), content.levelCap()).with(passives))
               .position(pos)
               .facing(Direction.towards(pos, state.getPosition()))
               .robbed(state.isOn(robbedKey(id)))
@@ -310,6 +330,11 @@ public final class World {
     for (int i = 0; i < group.units().size(); i++) {
       state.setSwitch(robbedKey(unitId(group, i)), false);
     }
+  }
+
+  private static Map<String, Integer> levels(UnitDefinition unit) {
+    return unit.skills().stream()
+        .collect(Collectors.toMap(KnownSkill::skill, KnownSkill::level));
   }
 
   private static String unitId(EnemyGroup group, int index) {

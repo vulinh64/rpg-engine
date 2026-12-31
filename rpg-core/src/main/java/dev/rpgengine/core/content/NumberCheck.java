@@ -34,6 +34,7 @@ final class NumberCheck {
     percent(where, "evasion", unit.evasion());
     percent(where, "critChance", unit.critChance());
     notNegative(where, "critBonus", unit.critBonus());
+    percent(where, "regenPercent", unit.regenPercent());
     notNegative(where, "experience", unit.experience());
     notNegative(where, "slayReward", unit.slayReward());
     notNegative(where, "money", unit.money());

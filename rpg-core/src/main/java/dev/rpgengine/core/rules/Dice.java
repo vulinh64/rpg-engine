@@ -16,4 +16,14 @@ public interface Dice {
 
   /** True with the given percent probability: never at 0 or below, always at 100 or above. */
   boolean chance(int percent);
+
+  /** A number from low to high, each about equally likely. */
+  default int between(int low, int high) {
+    for (int number = low; number < high; number++) {
+      if (chance(100 / (high - number + 1))) {
+        return number;
+      }
+    }
+    return high;
+  }
 }

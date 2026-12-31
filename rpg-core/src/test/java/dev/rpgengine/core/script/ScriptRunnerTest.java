@@ -10,6 +10,7 @@ import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.world.GameState;
 import dev.rpgengine.core.world.PartyMember;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class ScriptRunnerTest {
   }
 
   private static PartyMember member(String id) {
-    return new PartyMember(Fixtures.unit(id).build(), 1, 10, SkillPoints.DEFAULT);
+    return new PartyMember(Fixtures.unit(id).build(), 1, Map.of(), 10, SkillPoints.DEFAULT);
   }
 
   private static Command.Say say(String text) {

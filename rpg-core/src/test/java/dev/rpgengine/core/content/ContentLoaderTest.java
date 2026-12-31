@@ -50,7 +50,7 @@ class ContentLoaderTest {
             {"id": "ultima", "target": "ENEMY", "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]},
             {"id": "copy", "target": "ENEMY", "shape": "LINE", "size": 6, "abilities": [{"type": "DAMAGE", "element": "OMNI", "amount": 9}]}
           ],
-          "monsters": [{"id": "dragon", "name": " ", "accuracy": 300, "skills": [{"skill": "ultima", "level": 1}]}],
+          "monsters": [{"id": "dragon", "name": " ", "accuracy": 300, "properties": ["HERO"], "skills": [{"skill": "ultima", "level": 1}]}],
           "items": [{"id": "scroll", "kind": "BATTLE", "abilities": [{"type": "CAST", "skill": "ultima"}]}]
         }
         """;
@@ -59,6 +59,7 @@ class ContentLoaderTest {
     String message =
         assertThrows(ContentException.class, () -> ContentLoader.load(input)).getMessage();
 
+    assertTrue(message.contains("unit dragon: only heroes can be HERO"), message);
     assertTrue(message.contains("skill copy: only the ultimateSkill can do OMNI"), message);
     assertTrue(message.contains("skill copy: the size of a LINE goes from 1 to 5"), message);
     assertFalse(message.contains("skill ultima: only"), message);

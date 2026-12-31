@@ -6,7 +6,7 @@
   "skillPoints": {"perLevel": 1, "strong": 10, "strongLevels": [10, 20, 30]},
   "start": {
     "map": "town", "pos": {"x": 11, "y": 8}, "level": 1,
-    "party": ["drainer-caster", "drainer-fighter", "slayer-fighter", "slayer-caster"],
+    "party": ["fighter", "mage", "thief", "archer"],
     "items": {"salve": 3, "leather-cap": 1}, "money": 60
   },
   // Only heroes can have it, and only the script command "teach" gives it to them.
@@ -104,7 +104,7 @@
           ]},
           {"when": {"switchOn": "defeated:beasts"}, "commands": [
             {"do": "say", "speaker": "Merchant", "text": "The road is open again! Have a look at what came in."},
-            {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "iron-blade", "leather-cap", "iron-helm", "soft-boots"]},
+            {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "might-potion", "iron-blade", "hunting-bow", "leather-cap", "iron-helm", "soft-boots"]},
             {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
           ]}
         ]}
@@ -190,7 +190,7 @@
         ]}
       ],
       "enemies": [
-        {"id": "beasts", "pos": {"x": 13, "y": 11}, "aggroRadius": 3, "level": 1, "units": ["beast", "beast", "beast"]}
+        {"id": "beasts", "pos": {"x": 13, "y": 11}, "aggroRadius": 3, "level": 1, "units": ["beast", "beast", "beast", "beast"]}
       ]
     },
     {
@@ -213,7 +213,7 @@
           {"commands": [
             {"do": "choice", "text": "Going back? Or a look at what I carry?", "options": [
               {"text": "Back to the field", "then": [{"do": "warp", "map": "field", "pos": {"x": 17, "y": 5}}]},
-              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "keen-saber", "ember-rod", "swift-seed"]}]},
+              {"text": "Trade", "then": [{"do": "shop", "stock": ["salve", "tonic", "dust-pouch", "might-potion", "great-might-potion", "keen-saber", "ember-rod", "swift-seed"]}]},
               {"text": "Nothing"}
             ]}
           ]}
@@ -308,11 +308,11 @@
       ],
       "enemies": [
         {"id": "swarm", "pos": {"x": 15, "y": 2}, "aggroRadius": 3, "level": 5,
-          "units": ["spider", "spider", "spider", "beast", "beast"]},
+          "units": ["spider", "spider", "spider", "spider", "beast", "beast", "beast"]},
         {"id": "den", "pos": {"x": 3, "y": 8}, "aggroRadius": 3, "level": 7,
-          "units": ["beast", "beast", "beast", "beast", "spider"]},
+          "units": ["beast", "beast", "beast", "beast", "spider", "spider"]},
         {"id": "circle", "pos": {"x": 16, "y": 8}, "aggroRadius": 3, "level": 9,
-          "units": ["shaman", "shaman", "beast", "beast", "spider", "spider"]}
+          "units": ["shaman", "shaman", "beast", "beast", "spider", "spider", "spider"]}
       ]
     },
     // Late game: many opponents with a lot of health.
@@ -347,17 +347,23 @@
       ],
       "enemies": [
         {"id": "pack", "pos": {"x": 11, "y": 4}, "aggroRadius": 3, "level": 10,
-          "units": ["beast", "beast", "beast", "beast", "spider", "spider"]},
+          "units": ["beast", "beast", "beast", "beast", "spider", "spider", "spider"]},
         {"id": "cabal", "pos": {"x": 17, "y": 6}, "aggroRadius": 3, "level": 13,
-          "units": ["shaman", "shaman", "shaman", "beast", "beast", "beast", "spider"]},
+          "units": ["shaman", "shaman", "shaman", "beast", "beast", "beast", "beast", "spider"]},
         {"id": "brood", "pos": {"x": 4, "y": 11}, "aggroRadius": 3, "level": 16,
-          "units": ["beast", "beast", "spider", "spider", "spider", "spider", "shaman"]},
+          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "spider", "shaman"]},
         {"id": "coven", "pos": {"x": 22, "y": 3}, "aggroRadius": 3, "level": 20,
-          "units": ["beast", "beast", "beast", "spider", "spider", "spider", "shaman", "shaman"]},
+          "units": [
+            "beast", "beast", "beast", "beast", "beast", "spider", "spider", "spider", "shaman", "shaman"
+          ]},
         {"id": "horde", "pos": {"x": 22, "y": 11}, "aggroRadius": 3, "level": 30,
-          "units": ["beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"]},
+          "units": [
+            "beast", "beast", "beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman"
+          ]},
         {"id": "warden", "pos": {"x": 12, "y": 12}, "aggroRadius": 3, "level": 30, "inescapable": true, "once": true,
-          "units": ["colossus", "beast", "beast", "spider", "spider", "shaman", "shaman"]}
+          "units": [
+            "colossus", "beast", "beast", "beast", "beast", "spider", "spider", "shaman", "shaman", "shaman"
+          ]}
       ]
     }
   ],

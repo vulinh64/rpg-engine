@@ -7,6 +7,7 @@ import dev.rpgengine.core.grid.AreaShape;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.KnownSkill;
 import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import java.util.List;
@@ -25,6 +26,7 @@ final class AbilityCheck {
   private final Map<String, SkillDefinition> skills;
   private final Map<String, Integer> statusLevels;
   private final String ultimateSkill;
+  private final int levelCap;
   private final Set<String> statuses;
   private final Consumer<String> problems;
 
@@ -33,6 +35,7 @@ final class AbilityCheck {
         content.skills().stream()
             .collect(Collectors.toMap(SkillDefinition::id, Function.identity(), (one, _) -> one));
     this.ultimateSkill = content.ultimateSkill();
+    this.levelCap = content.levelCap();
     this.statusLevels =
         content.statuses().stream()
             .collect(
@@ -58,7 +61,7 @@ final class AbilityCheck {
             .allMatch(size -> size >= shape.getSmallest() && size <= shape.getLargest()),
         "%s: the size of a %s goes from %d to %d"
             .formatted(where, shape, shape.getSmallest(), shape.getLargest()));
-    all(where, skill.abilities(), AbilityPlace.SPELL, skill.levels());
+    all(where, skill.abilities(), AbilityPlace.of(skill.target()), skill.levels());
     if (!skill.id().equals(ultimateSkill)) {
       noOmni(where, skill.abilities());
     }
@@ -69,6 +72,9 @@ final class AbilityCheck {
     all(where, status.abilities(), AbilityPlace.LASTING, status.levels());
     status.prevents().forEach(id -> knownStatus(where, id));
     require(status.turns() > 0, where + ": has to last at least one turn");
+    require(
+        status.mostTurns() == 0 || status.mostTurns() >= status.turns(),
+        where + ": mostTurns can't be less than turns");
   }
 
   void item(ItemDefinition item) {
@@ -94,6 +100,9 @@ final class AbilityCheck {
     String where = "unit " + unit.id();
     for (KnownSkill known : unit.skills()) {
       level(where, known.skill(), known.level(), 0);
+      require(
+          known.fromLevel() >= 0 && known.fromLevel() <= levelCap,
+          where + ": nobody reaches level " + known.fromLevel() + " to learn " + known.skill());
     }
     require(
         unit.skills().stream().map(KnownSkill::skill).distinct().count() == unit.skills().size(),
@@ -105,7 +114,7 @@ final class AbilityCheck {
         where + ": can only be weak to " + Element.WEAKNESSES);
     require(
         !unit.resistances().containsKey(Element.LIFE),
-        where + ": nothing resists LIFE; make the unit blank");
+        where + ": nothing resists LIFE; give the unit the property BLANK");
   }
 
   private void noOmni(String where, List<Ability> abilities) {
@@ -144,12 +153,30 @@ final class AbilityCheck {
             inflict.strength().stream().allMatch(level -> level >= 1 && level <= highest),
             where + ": the strength of " + inflict.status() + " goes from 1 to " + highest);
       }
-      case Ability.Dispel _ -> {
+      case Ability.Dispel _, Ability.Cleanse _ -> {
         // Nothing to get wrong.
       }
+      case Ability.Expose expose ->
+          require(
+              expose.element() != null && Element.WEAKNESSES.contains(expose.element()),
+              where + ": needs one of " + Element.WEAKNESSES);
       case Ability.Kill kill -> needed(where, kill.chance(), levels);
       case Ability.Cure cure -> knownStatus(where, cure.status());
-      case Ability.Cast cast -> level(where, cast.skill(), cast.level(), 1);
+      case Ability.Cast cast -> {
+        level(where, cast.skill(), cast.level(), 1);
+        SkillDefinition skill = skills.get(String.valueOf(cast.skill()));
+        require(
+            skill == null || skill.target() != SkillTarget.PASSIVE,
+            where + ": " + cast.skill() + " is passive");
+      }
+      case Ability.Relieve relieve -> {
+        knownStatus(where, relieve.status());
+        needed(where, relieve.amount(), levels);
+      }
+      case Ability.Shorten shorten -> {
+        knownStatus(where, shorten.status());
+        needed(where, shorten.turns(), levels);
+      }
       case Ability.Improve improve -> {
         require(improve.attribute() != null, where + ": attribute is missing");
         // A curse may well take something away.

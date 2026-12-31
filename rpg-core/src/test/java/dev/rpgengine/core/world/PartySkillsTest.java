@@ -129,7 +129,7 @@ class PartySkillsTest {
     List<Skill> usable = battle.skillsOf(caster);
 
     int power = hero.stats().spellPower();
-    assertEquals(List.of(FIREBALL.at(2).withPower(power)), usable);
+    assertEquals(List.of(FIREBALL.at(2).castBy(hero.stats())), usable);
     assertEquals(20 + power, battle.skillDamage(usable.getFirst(), foe));
     assertFalse(battle.canUse(caster, FIREBALL.at(3)));
     assertFalse(battle.canUse(caster, NOVA.at(1)));

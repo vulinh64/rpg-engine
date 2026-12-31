@@ -19,6 +19,7 @@ import lombok.Builder;
  *
  * @param range distance from the caster to the aimed tile
  * @param size how large the shape is, see {@link AreaShape}
+ * @param element what the skill counts as, or null
  * @param damage damage per element before the target's resistances
  * @param drainPercent share of the damage returned to the caster's resource, except from blank
  *     targets
@@ -27,6 +28,8 @@ import lombok.Builder;
  * @param cures ids of the statuses it ends
  * @param strengths status id to the level of the status
  * @param dispels whether it ends all buffs
+ * @param cleanses whether it ends all statuses that aren't buffs
+ * @param ailmentTurns how much longer than usual the ailments last that it causes
  * @param deathChance percent chance of killing at once
  */
 @Builder(toBuilder = true)
@@ -39,6 +42,7 @@ public record Skill(
     int range,
     AreaShape shape,
     int size,
+    Element element,
     Map<Element, Integer> damage,
     int heal,
     int restore,
@@ -48,6 +52,8 @@ public record Skill(
     Set<String> cures,
     Map<String, Integer> strengths,
     boolean dispels,
+    boolean cleanses,
+    int ailmentTurns,
     int deathChance) {
 
   public Skill {
@@ -69,6 +75,7 @@ public record Skill(
         .range(Levels.at(skill.range(), level))
         .shape(skill.shape())
         .size(Math.max(skill.shape().getSmallest(), Levels.at(skill.size(), level)))
+        .element(skill.element() == null ? element(abilities) : skill.element())
         .damage(damage(abilities, level))
         .heal(
             only(Ability.Heal.class, abilities).stream()
@@ -93,6 +100,7 @@ public record Skill(
                 .collect(Collectors.toSet()))
         .strengths(strengths(abilities, level))
         .dispels(!only(Ability.Dispel.class, abilities).isEmpty())
+        .cleanses(!only(Ability.Cleanse.class, abilities).isEmpty())
         .deathChance(
             only(Ability.Kill.class, abilities).stream()
                 .mapToInt(kill -> Levels.at(kill.chance(), level))
@@ -136,17 +144,35 @@ public record Skill(
     return shape.tiles(caster, aim, size);
   }
 
-  /** The skill as somebody with this much spell power casts it: more damage and healing. */
-  public Skill withPower(int power) {
+  /** The skill as somebody casts it: with more damage and healing, and perhaps for less. */
+  public Skill castBy(Stats caster) {
+    int power = caster.spellPower();
     return toBuilder()
+        .cost(cost - cost * Math.clamp(caster.spellSaving(), 0, 100) / 100)
+        .ailmentTurns(caster.ailmentTurns())
         .damage(
             damage.entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue() + power)))
+                .collect(
+                    Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> (entry.getValue() + power) * (100 + caster.spellDamage()) / 100)))
         .heal(heal > 0 ? heal + power : 0)
         .build();
   }
 
   private static <T extends Ability> List<T> only(Class<T> type, Collection<Ability> abilities) {
     return abilities.stream().filter(type::isInstance).map(type::cast).toList();
+  }
+
+  /** The element of all its damage. Death belongs to life. */
+  private static Element element(Collection<Ability> abilities) {
+    Set<Element> elements =
+        only(Ability.Damage.class, abilities).stream()
+            .map(Ability.Damage::element)
+            .collect(Collectors.toSet());
+    if (elements.isEmpty() && !only(Ability.Kill.class, abilities).isEmpty()) {
+      return Element.LIFE;
+    }
+    return elements.size() == 1 ? elements.iterator().next() : null;
   }
 }

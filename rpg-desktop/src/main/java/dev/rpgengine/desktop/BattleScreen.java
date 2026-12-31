@@ -13,6 +13,7 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.world.EnemyGroup;
@@ -31,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /** The player's side of a battle, on the map where it broke out. */
@@ -568,7 +570,7 @@ final class BattleScreen extends ScreenAdapter {
               canvas.panel(6, 6, 420, 44);
               canvas.text(line, 14, 12, Color.WHITE);
               Optional<String> preview = preview(unit);
-              canvas.text(preview.orElse(statuses(unit, false)), 14, 30, Color.GOLD);
+              canvas.text(preview.orElse(condition(unit)), 14, 30, Color.GOLD);
               if (preview.isEmpty()) {
                 canvas.right(statuses(unit, true), 418, 30, Color.SKY);
               }
@@ -633,5 +635,18 @@ final class BattleScreen extends ScreenAdapter {
         .filter(status -> status.buff() == buffs)
         .map(StatusDefinition::name)
         .collect(Collectors.joining(", "));
+  }
+
+  /** What kind of being an enemy is and what ails it, as in "Steel | Blazing". */
+  private static String condition(Combatant unit) {
+    String kind =
+        unit.getDefinition().properties().stream()
+            .filter(property -> property != Property.HERO)
+            .sorted()
+            .map(Property::getLabel)
+            .collect(Collectors.joining(", "));
+    return Stream.of(kind, statuses(unit, false))
+        .filter(part -> !part.isEmpty())
+        .collect(Collectors.joining(" | "));
   }
 }

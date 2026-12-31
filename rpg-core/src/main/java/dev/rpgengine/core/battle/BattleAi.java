@@ -4,6 +4,7 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
 import dev.rpgengine.core.grid.Terrain;
 import dev.rpgengine.core.rules.Dice;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
@@ -54,6 +55,7 @@ public final class BattleAi {
     Optional<Combatant> hurt =
         battle.living(unit.getTeam()).stream()
             .filter(ally -> healthPercent(ally) < HEAL_BELOW_PERCENT)
+            .filter(ally -> !ally.getDefinition().is(Property.UNDEAD))
             .min(Comparator.comparingInt(BattleAi::healthPercent));
     Optional<Skill> heal =
         usable(battle, unit).stream()
@@ -150,7 +152,10 @@ public final class BattleAi {
   /** Skills that would do something to the target, the most effective first. */
   private static List<Skill> bestAgainst(Battle battle, Combatant unit, Combatant target) {
     return usable(battle, unit).stream()
-        .filter(skill -> skill.target() == SkillTarget.ENEMY)
+        .filter(
+            skill ->
+                skill.target() == SkillTarget.ENEMY
+                    || (skill.target() == SkillTarget.ALLY && battle.healingHarms(skill, target)))
         .filter(skill -> worth(battle, skill, target) > 0)
         .sorted(
             Comparator.comparingInt((Skill skill) -> worth(battle, unit, skill, target)).reversed())
@@ -161,7 +166,7 @@ public final class BattleAi {
   private static int worth(Battle battle, Combatant unit, Skill skill, Combatant target) {
     int others =
         battle.targetsOf(unit, skill, target.getPosition()).stream()
-            .filter(other -> other != target)
+            .filter(other -> other != target && other.getTeam() != unit.getTeam())
             .mapToInt(other -> worth(battle, skill, other))
             .sum();
     return worth(battle, skill, target) + others;

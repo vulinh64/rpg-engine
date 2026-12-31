@@ -2,6 +2,7 @@ package dev.rpgengine.editor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import atlantafx.base.theme.PrimerDark;
@@ -12,7 +13,9 @@ import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.KnownSkill;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
@@ -194,6 +197,24 @@ class EditorTest {
   }
 
   @Test
+  void aSpellCanBecomePassiveAndHeroesLearnItLater() throws Exception {
+    choose("#target", SkillTarget.PASSIVE);
+    assertEquals(List.of("skill fireball: has no abilities"), workspace.getProblems());
+    onScreen(() -> assertNull(view.lookup("#cost-1")));
+    onScreen(() -> this.<MenuButton>find("#ability-add").getItems().get(4).fire());
+    type("#ability-0-3", "2");
+    openTab(2);
+    type("#spell-1-from", "12");
+
+    Ability.Shorten shorten = (Ability.Shorten) spell("fireball").abilities().getFirst();
+    assertEquals(List.of(1, 1, 2, 1), shorten.turns());
+    assertEquals(12, workspace.getContent().unit("fighter").skills().get(1).fromLevel());
+    assertEquals(List.of(), workspace.getProblems());
+    save();
+    assertEquals(workspace.getContent(), Workspace.open(folder).getContent());
+  }
+
+  @Test
   void aSpellPicksTheLevelOfAStatus() throws Exception {
     onScreen(
         () -> {
@@ -256,7 +277,7 @@ class EditorTest {
     type("#vitality-target", "50");
     type("#armor", "7");
 
-    UnitDefinition hero = workspace.getContent().unit("drainer-caster");
+    UnitDefinition hero = workspace.getContent().unit("fighter");
     Stats stats = hero.growth().at(30, 30);
     assertEquals(50, stats.vitality());
     assertEquals(String.valueOf(stats.maxHealth()), this.<Label>find("#preview-1-0").getText());
@@ -265,9 +286,9 @@ class EditorTest {
     choose("#spell-3-level", 2);
     onScreen(() -> this.<Button>find("#spell-3-up").fire());
     onScreen(() -> this.<Button>find("#spell-0-remove").fire());
-    hero = workspace.getContent().unit("drainer-caster");
+    hero = workspace.getContent().unit("fighter");
     assertEquals(
-        List.of("fireball", "fire-beam", "explosion"),
+        List.of("thunder-beam", "zap", "thunder-cone"),
         hero.skills().stream().map(KnownSkill::skill).limit(3).toList());
     assertEquals(2, hero.skills().get(1).level());
     // The chosen level survives the new controls.
@@ -282,6 +303,9 @@ class EditorTest {
     onScreen(() -> pane(3).create("Ice Bat"));
     onScreen(() -> this.<CheckBox>find("#weak-FIRE").setSelected(true));
     type("#resist-ICE", "8");
+    onScreen(() -> this.<CheckBox>find("#is-UNDEAD").setSelected(true));
+    onScreen(() -> this.<CheckBox>find("#is-REGEN").setSelected(true));
+    type("#regen", "5");
     int health = workspace.getContent().unit("ice-bat").growth().at(30, 30).maxHealth();
     type("#extra-HP-target", "120");
     type("#block-frozen", "100");
@@ -296,6 +320,8 @@ class EditorTest {
 
     UnitDefinition bat = workspace.getContent().unit("ice-bat");
     assertEquals(Set.of(Element.FIRE), bat.weaknesses());
+    assertEquals(Set.of(Property.UNDEAD, Property.REGEN), bat.properties());
+    assertEquals(5, bat.regenPercent());
     assertEquals(Map.of(Element.ICE, 8), bat.resistances());
     assertEquals(35, bat.carries().chance());
     assertEquals(health + 120, bat.growth().at(30, 30).maxHealth());

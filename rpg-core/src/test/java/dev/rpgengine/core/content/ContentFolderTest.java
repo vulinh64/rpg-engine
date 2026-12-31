@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import java.io.IOException;
@@ -73,6 +74,7 @@ class ContentFolderTest {
         UnitDefinition.builder()
             .id("u")
             .weaknesses(Set.of(Element.HOLY, Element.FIRE, Element.ICE))
+            .properties(Set.of(Property.BLANK, Property.UNDEAD, Property.STEEL))
             .statusResistances(Map.of("c", 3, "a", 1, "b", 2))
             .build();
 
@@ -80,7 +82,12 @@ class ContentFolderTest {
         """
         [
           {"id": "ward", "prevents": ["a", "b", "c", "d"], "levels": 1},
-          {"id": "u", "statusResistances": {"a": 1, "b": 2, "c": 3}, "weaknesses": ["FIRE", "ICE", "HOLY"]}
+          {
+            "id": "u",
+            "statusResistances": {"a": 1, "b": 2, "c": 3},
+            "weaknesses": ["FIRE", "ICE", "HOLY"],
+            "properties": ["UNDEAD", "STEEL", "BLANK"]
+          }
         ]
         """,
         ContentWriter.write(List.of(ward, unit)));

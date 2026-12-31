@@ -1,14 +1,11 @@
 package dev.rpgengine.desktop;
 
-import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.content.GameContent;
-import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /** Says what items do. */
 final class ItemText {
@@ -56,11 +53,11 @@ final class ItemText {
               .map(cast -> content.skillsById().get(cast.skill()).at(cast.level()))
               .map(skill -> "In battle: %s (%s)".formatted(skill.name(), skillText.effects(skill)))
               .orElse("");
-      case BOOST -> "For good: " + bonus(item.bonus());
+      case BOOST -> "For good: " + skillText.bonus(item.bonus());
       case EQUIPMENT ->
           item.onHit().isEmpty()
-              ? bonus(item.bonus())
-              : bonus(item.bonus()) + ".  Hits: " + skillText.onHit(item.onHit());
+              ? skillText.bonus(item.bonus())
+              : skillText.bonus(item.bonus()) + ".  Hits: " + skillText.onHit(item.onHit());
     };
   }
 
@@ -78,41 +75,7 @@ final class ItemText {
     return String.join(", ", parts);
   }
 
-  private String bonus(Bonus bonus) {
-    List<String> parts = new ArrayList<>();
-    add(parts, "Strength", bonus.strength());
-    add(parts, "Intelligence", bonus.intelligence());
-    add(parts, "Vitality", bonus.vitality());
-    add(parts, "Speed", bonus.speed());
-    add(parts, "HP", bonus.health());
-    add(parts, "RP", bonus.resource());
-    add(parts, "Attack", bonus.attack());
-    add(parts, "Defence", bonus.armor());
-    add(parts, "Accuracy", bonus.accuracy());
-    add(parts, "Evasion", bonus.evasion());
-    add(parts, "Critical", bonus.critChance());
-    add(parts, "Critical damage", bonus.critBonus());
-    add(parts, "Move", bonus.move());
-    add(parts, "Regeneration", bonus.regen());
-    addAll(parts, bonus.resistances());
-    bonus
-        .statusResistances()
-        .forEach((status, amount) -> add(parts, "Anti-" + status(status), amount));
-    return String.join(", ", parts);
-  }
-
   private String status(String id) {
     return content.statusesById().get(id).name();
-  }
-
-  private static void addAll(List<String> parts, Map<Element, Integer> resistances) {
-    resistances.forEach(
-        (element, amount) -> add(parts, "Anti-" + SkillText.element(element), amount));
-  }
-
-  private static void add(List<String> parts, String name, int amount) {
-    if (amount != 0) {
-      parts.add("%s %+d".formatted(name, amount));
-    }
   }
 }

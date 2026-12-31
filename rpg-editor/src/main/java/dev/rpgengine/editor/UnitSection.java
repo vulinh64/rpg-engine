@@ -2,6 +2,7 @@ package dev.rpgengine.editor;
 
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.Growth;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.rules.StatCurve;
 import dev.rpgengine.core.rules.UnitDefinition;
@@ -71,7 +72,7 @@ final class UnitSection implements Section<UnitDefinition> {
             .critChance(5)
             .critBonus(50);
     return heroes
-        ? unit.resourceSource(ResourceSource.SLAYING).build()
+        ? unit.resourceSource(ResourceSource.SLAYING).properties(Set.of(Property.HERO)).build()
         : unit.experience(15).slayReward(6).money(12).build();
   }
 

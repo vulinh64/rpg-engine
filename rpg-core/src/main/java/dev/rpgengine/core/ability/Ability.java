@@ -17,6 +17,7 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Ability.Restore.class, name = "RESTORE"),
   @JsonSubTypes.Type(value = Ability.Inflict.class, name = "STATUS"),
   @JsonSubTypes.Type(value = Ability.Cure.class, name = "CURE"),
+  @JsonSubTypes.Type(value = Ability.Cleanse.class, name = "CURE_ALL"),
   @JsonSubTypes.Type(value = Ability.Drain.class, name = "DRAIN"),
   @JsonSubTypes.Type(value = Ability.Leech.class, name = "LEECH"),
   @JsonSubTypes.Type(value = Ability.Dispel.class, name = "DISPEL"),
@@ -24,7 +25,10 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Ability.Cast.class, name = "CAST"),
   @JsonSubTypes.Type(value = Ability.Improve.class, name = "BONUS"),
   @JsonSubTypes.Type(value = Ability.Resist.class, name = "RESISTANCE"),
-  @JsonSubTypes.Type(value = Ability.ResistStatus.class, name = "STATUS_RESISTANCE")
+  @JsonSubTypes.Type(value = Ability.ResistStatus.class, name = "STATUS_RESISTANCE"),
+  @JsonSubTypes.Type(value = Ability.Relieve.class, name = "STATUS_RELIEF"),
+  @JsonSubTypes.Type(value = Ability.Shorten.class, name = "STATUS_TURNS"),
+  @JsonSubTypes.Type(value = Ability.Expose.class, name = "WEAKNESS")
 })
 public sealed interface Ability {
 
@@ -66,6 +70,12 @@ public sealed interface Ability {
 
   /** Ends a status. */
   record Cure(String status) implements Ability {}
+
+  /** Ends all statuses that aren't buffs. */
+  record Cleanse() implements Ability {}
+
+  /** Makes weak to an element meanwhile. */
+  record Expose(Element element) implements Ability {}
 
   /** Heals the caster by a share of the damage dealt, except from blank targets. */
   record Leech(List<Integer> percent) implements Ability {
@@ -120,6 +130,22 @@ public sealed interface Ability {
   record ResistStatus(String status, List<Integer> chance) implements Ability {
     public ResistStatus {
       chance = chance == null ? Collections.emptyList() : List.copyOf(chance);
+    }
+  }
+
+  /** Takes a flat amount off the health a status costs each turn. */
+  @Builder
+  record Relieve(String status, List<Integer> amount) implements Ability {
+    public Relieve {
+      amount = amount == null ? Collections.emptyList() : List.copyOf(amount);
+    }
+  }
+
+  /** Makes a status end some turns earlier. It always lasts at least one. */
+  @Builder
+  record Shorten(String status, List<Integer> turns) implements Ability {
+    public Shorten {
+      turns = turns == null ? Collections.emptyList() : List.copyOf(turns);
     }
   }
 }

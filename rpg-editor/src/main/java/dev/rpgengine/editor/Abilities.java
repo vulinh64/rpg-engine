@@ -25,6 +25,7 @@ final class Abilities {
       case "Restore" -> "Restore RP";
       case "Inflict" -> "Cause status, %";
       case "Cure" -> "Cure status";
+      case "Cleanse" -> "Cure all ailments";
       case "Drain" -> "Drain RP, %";
       case "Leech" -> "Drain HP, %";
       case "Dispel" -> "End all buffs";
@@ -33,6 +34,9 @@ final class Abilities {
       case "Improve" -> "Bonus";
       case "Resist" -> "Resist element";
       case "ResistStatus" -> "Resist status, %";
+      case "Relieve" -> "Less HP lost to status";
+      case "Shorten" -> "Fewer turns of status";
+      case "Expose" -> "Weak to element";
       default -> type.getSimpleName();
     };
   }
@@ -47,6 +51,8 @@ final class Abilities {
           case "Restore" -> new Ability.Restore(amount);
           case "Inflict" -> Ability.Inflict.builder().chance(amount).build();
           case "Cure" -> new Ability.Cure(null);
+          case "Cleanse" -> new Ability.Cleanse();
+          case "Expose" -> new Ability.Expose(null);
           case "Drain" -> new Ability.Drain(amount);
           case "Leech" -> new Ability.Leech(amount);
           case "Dispel" -> new Ability.Dispel();
@@ -55,6 +61,8 @@ final class Abilities {
           case "Improve" -> Ability.Improve.builder().amount(List.of(1)).build();
           case "Resist" -> Ability.Resist.builder().amount(amount).build();
           case "ResistStatus" -> Ability.ResistStatus.builder().chance(amount).build();
+          case "Relieve" -> Ability.Relieve.builder().amount(List.of(1)).build();
+          case "Shorten" -> Ability.Shorten.builder().turns(List.of(1)).build();
           default -> throw new IllegalArgumentException(type.getName());
         };
     return choices(blank, content).stream()
@@ -70,7 +78,13 @@ final class Abilities {
       case Ability.Resist _ ->
           Choice.of(Stream.of(Element.values()).filter(element -> element != Element.LIFE));
       case Ability.Improve _ -> Choice.of(Stream.of(Attribute.values()));
-      case Ability.Inflict _, Ability.Cure _, Ability.ResistStatus _ ->
+      case Ability.Expose _ ->
+          Choice.of(Stream.of(Element.values()).filter(Element.WEAKNESSES::contains));
+      case Ability.Inflict _,
+          Ability.Cure _,
+          Ability.ResistStatus _,
+          Ability.Relieve _,
+          Ability.Shorten _ ->
           Choice.statuses(content);
       case Ability.Cast _ -> Choice.spells(content);
       case Ability.Heal _,
@@ -78,6 +92,7 @@ final class Abilities {
           Ability.Drain _,
           Ability.Leech _,
           Ability.Dispel _,
+          Ability.Cleanse _,
           Ability.Kill _ ->
           Collections.emptyList();
     };
@@ -87,16 +102,20 @@ final class Abilities {
     return switch (ability) {
       case Ability.Damage damage -> name(damage.element());
       case Ability.Resist resist -> name(resist.element());
+      case Ability.Expose expose -> name(expose.element());
       case Ability.Improve improve -> name(improve.attribute());
       case Ability.Inflict inflict -> inflict.status();
       case Ability.Cure cure -> cure.status();
       case Ability.ResistStatus resist -> resist.status();
+      case Ability.Relieve relieve -> relieve.status();
+      case Ability.Shorten shorten -> shorten.status();
       case Ability.Cast cast -> cast.skill();
       case Ability.Heal _,
           Ability.Restore _,
           Ability.Drain _,
           Ability.Leech _,
           Ability.Dispel _,
+          Ability.Cleanse _,
           Ability.Kill _ ->
           null;
     };
@@ -108,6 +127,7 @@ final class Abilities {
           Ability.Damage.builder().element(Element.valueOf(id)).amount(damage.amount()).build();
       case Ability.Resist resist ->
           Ability.Resist.builder().element(Element.valueOf(id)).amount(resist.amount()).build();
+      case Ability.Expose _ -> new Ability.Expose(Element.valueOf(id));
       case Ability.Improve improve ->
           Ability.Improve.builder()
               .attribute(Attribute.valueOf(id))
@@ -117,19 +137,27 @@ final class Abilities {
       case Ability.Cure _ -> new Ability.Cure(id);
       case Ability.ResistStatus resist ->
           Ability.ResistStatus.builder().status(id).chance(resist.chance()).build();
+      case Ability.Relieve relieve ->
+          Ability.Relieve.builder().status(id).amount(relieve.amount()).build();
+      case Ability.Shorten shorten ->
+          Ability.Shorten.builder().status(id).turns(shorten.turns()).build();
       case Ability.Cast cast -> Ability.Cast.builder().skill(id).level(cast.level()).build();
       case Ability.Heal _,
           Ability.Restore _,
           Ability.Drain _,
           Ability.Leech _,
           Ability.Dispel _,
+          Ability.Cleanse _,
           Ability.Kill _ ->
           ability;
     };
   }
 
   static boolean hasValues(Ability ability) {
-    return !(ability instanceof Ability.Cure || ability instanceof Ability.Dispel);
+    return switch (ability) {
+      case Ability.Cure _, Ability.Dispel _, Ability.Cleanse _, Ability.Expose _ -> false;
+      default -> true;
+    };
   }
 
   static List<Integer> values(Ability ability) {
@@ -143,9 +171,12 @@ final class Abilities {
       case Ability.Resist resist -> resist.amount();
       case Ability.Inflict inflict -> inflict.chance();
       case Ability.ResistStatus resist -> resist.chance();
+      case Ability.Relieve relieve -> relieve.amount();
+      case Ability.Shorten shorten -> shorten.turns();
       case Ability.Cast cast -> List.of(cast.level());
       case Ability.Kill kill -> kill.chance();
-      case Ability.Cure _, Ability.Dispel _ -> Collections.emptyList();
+      case Ability.Cure _, Ability.Dispel _, Ability.Cleanse _, Ability.Expose _ ->
+          Collections.emptyList();
     };
   }
 
@@ -164,10 +195,14 @@ final class Abilities {
       case Ability.Inflict inflict -> inflict.toBuilder().chance(values).build();
       case Ability.ResistStatus resist ->
           Ability.ResistStatus.builder().status(resist.status()).chance(values).build();
+      case Ability.Relieve relieve ->
+          Ability.Relieve.builder().status(relieve.status()).amount(values).build();
+      case Ability.Shorten shorten ->
+          Ability.Shorten.builder().status(shorten.status()).turns(values).build();
       case Ability.Cast cast ->
           Ability.Cast.builder().skill(cast.skill()).level(values.getFirst()).build();
       case Ability.Kill _ -> new Ability.Kill(values);
-      case Ability.Cure _, Ability.Dispel _ -> ability;
+      case Ability.Cure _, Ability.Dispel _, Ability.Cleanse _, Ability.Expose _ -> ability;
     };
   }
 

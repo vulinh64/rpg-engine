@@ -2,8 +2,10 @@ package dev.rpgengine.desktop;
 
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
+import dev.rpgengine.core.item.Bonus;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
+import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.world.PartyMember;
 import dev.rpgengine.core.world.PartySkills;
 import java.util.List;
@@ -109,10 +111,21 @@ final class SkillScreen extends ScreenAdapter {
         260,
         y,
         color);
-    String next =
-        level == skill.levels() ? "complete" : points(skill.pointsFor(level + 1));
     canvas.right(
-        next, RIGHT_EDGE, y, skills.canRaise(hero(), skill) ? Color.LIME : Color.GRAY);
+        next(skill, level),
+        RIGHT_EDGE,
+        y,
+        skills.canRaise(hero(), skill) ? Color.LIME : Color.GRAY);
+  }
+
+  private String next(SkillDefinition skill, int level) {
+    if (level == skill.levels()) {
+      return "complete";
+    }
+    int needed = hero().levelToLearn(skill.id());
+    return hero().getLevel() < needed
+        ? "from level " + needed
+        : points(skill.pointsFor(level + 1));
   }
 
   private void drawDetails(SkillDefinition skill) {
@@ -127,10 +140,14 @@ final class SkillScreen extends ScreenAdapter {
 
   /** The numbers include the hero's intelligence, as in battle. */
   private void drawLevel(String title, SkillDefinition skill, int level, int y) {
-    Skill cast = skill.at(level).withPower(hero().stats().spellPower());
+    Skill cast = skill.at(level).castBy(hero().stats());
+    String effects =
+        skill.target() == SkillTarget.PASSIVE
+            ? text.bonus(Bonus.of(skill.abilities(), level))
+            : text.effects(cast);
     canvas.text(title, LEFT, y, Color.SKY);
     canvas.text(SkillText.use(cast), LEFT + 60f, y, Color.LIGHT_GRAY);
-    canvas.text(text.effects(cast), LEFT + 60f, y + 20f, Color.WHITE);
+    canvas.text(effects, LEFT + 60f, y + 20f, Color.WHITE);
   }
 
   private static String points(int count) {

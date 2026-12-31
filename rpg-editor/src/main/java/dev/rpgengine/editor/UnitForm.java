@@ -6,6 +6,7 @@ import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.item.Loot;
 import dev.rpgengine.core.rules.Growth;
 import dev.rpgengine.core.rules.KnownSkill;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatCurve;
@@ -69,8 +70,10 @@ final class UnitForm extends EntryForm<UnitDefinition> {
                 ? "Level 0 has to be learned with skill points first."
                 : "The computer casts what does most, and of equals the first."));
     nodes.add(spells(unit));
+    nodes.add(Fields.heading("Properties"));
+    nodes.add(properties(unit));
     nodes.add(Fields.heading("Protection"));
-    nodes.add(Fields.labelled("Weak to", weaknesses(unit)));
+    nodes.add(Fields.labelled("Weak to, besides what the properties bring", weaknesses(unit)));
     nodes.add(Fields.labelled("Damage taken off, by element", resistances(unit)));
     nodes.add(Fields.labelled("Chance to block a status, %", statusResistances(unit)));
     if (!hero) {
@@ -208,6 +211,11 @@ final class UnitForm extends EntryForm<UnitDefinition> {
         number("Evasion, %", "evasion", unit.evasion(), UnitDefinitionBuilder::evasion),
         number("Critical, %", "crit", unit.critChance(), UnitDefinitionBuilder::critChance),
         number(
+            "Regains HP each turn, %",
+            "regen",
+            unit.regenPercent(),
+            UnitDefinitionBuilder::regenPercent),
+        number(
             "Critical damage, +%", "crit-bonus", unit.critBonus(), UnitDefinitionBuilder::critBonus));
   }
 
@@ -254,16 +262,51 @@ final class UnitForm extends EntryForm<UnitDefinition> {
     SkillDefinition definition = game().skillsById().get(known.skill());
     int most = Math.max(definition == null ? 1 : definition.levels(), known.level());
     String id = field + "-level";
-    return List.of(
-        new Label(spell == null ? known.skill() : spell.label()),
+    Label name = new Label(spell == null ? known.skill() : spell.label());
+    Node level =
         Fields.choice(
             id,
             IntStream.rangeClosed(0, most).boxed().toList(),
             known.level(),
-            level -> "Level " + level,
-            level ->
-                edits.apply(
-                    id, now -> KnownSkill.builder().skill(now.skill()).level(level).build())));
+            number -> "Level " + number,
+            number -> edits.apply(id, now -> now.toBuilder().level(number).build()));
+    if (!hero) {
+      return List.of(name, level);
+    }
+    String from = field + "-from";
+    return List.of(
+        name,
+        level,
+        new Label("learned from hero level"),
+        Fields.number(
+            from,
+            known.fromLevel(),
+            number -> edits.apply(from, now -> now.toBuilder().fromLevel(number).build())));
+  }
+
+  private Node properties(UnitDefinition unit) {
+    VBox boxes = new VBox(8);
+    Stream.of(Property.values())
+        .filter(property -> hero || property != Property.HERO)
+        .forEach(
+            property -> {
+              String field = "is-" + property;
+              boxes
+                  .getChildren()
+                  .add(
+                      Fields.check(
+                          field,
+                          property.getLabel() + ": " + describe(property),
+                          unit.is(property),
+                          on ->
+                              edit(
+                                  field,
+                                  u ->
+                                      u.toBuilder()
+                                          .properties(toggled(u.properties(), property, on))
+                                          .build())));
+            });
+    return boxes;
   }
 
   private Node weaknesses(UnitDefinition unit) {
@@ -278,17 +321,15 @@ final class UnitForm extends EntryForm<UnitDefinition> {
                     field,
                     Labels.of(element),
                     unit.weaknesses().contains(element),
-                    on -> edit(field, u -> withWeakness(u, element, on))));
+                    on ->
+                        edit(
+                            field,
+                            u ->
+                                u.toBuilder()
+                                    .weaknesses(toggled(u.weaknesses(), element, on))
+                                    .build())));
       }
     }
-    boxes
-        .getChildren()
-        .add(
-            Fields.check(
-                "blank",
-                "Blank: immune to Life, nothing to drain",
-                unit.blank(),
-                on -> edit("blank", u -> u.toBuilder().blank(on).build())));
     boxes
         .getChildren()
         .add(
@@ -451,14 +492,25 @@ final class UnitForm extends EntryForm<UnitDefinition> {
     return Loot.builder().item(loot.item()).chance(chance).build();
   }
 
-  private static UnitDefinition withWeakness(UnitDefinition unit, Element element, boolean on) {
-    Set<Element> weaknesses = new HashSet<>(unit.weaknesses());
+  private static String describe(Property property) {
+    return switch (property) {
+      case UNDEAD -> "weak to Fire, healing spells hurt it";
+      case REGEN -> "weak to Fire; set how much it regains under Fighting";
+      case STEEL -> "weak to Thunder";
+      case FIERY -> "weak to Ice";
+      case BLANK -> "Life spells do nothing to it, and there is nothing to drain";
+      case HERO -> "spells do 10% less damage, except Life";
+    };
+  }
+
+  private static <E> Set<E> toggled(Set<E> all, E one, boolean on) {
+    Set<E> changed = new HashSet<>(all);
     if (on) {
-      weaknesses.add(element);
+      changed.add(one);
     } else {
-      weaknesses.remove(element);
+      changed.remove(one);
     }
-    return unit.toBuilder().weaknesses(weaknesses).build();
+    return changed;
   }
 
   /** Zero is the same as having no entry. */

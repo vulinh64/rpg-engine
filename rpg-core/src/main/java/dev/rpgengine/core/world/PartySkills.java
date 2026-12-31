@@ -20,6 +20,7 @@ public final class PartySkills {
     int next = member.skillLevel(skill.id()) + 1;
     return skills(member).contains(skill)
         && next <= skill.levels()
+        && member.getLevel() >= member.levelToLearn(skill.id())
         && member.getSkillPoints() >= skill.pointsFor(next);
   }
 

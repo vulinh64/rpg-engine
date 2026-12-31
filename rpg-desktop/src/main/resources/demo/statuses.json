@@ -1,21 +1,22 @@
 [
-  {"id": "blazing", "name": "Blazing", "turns": 3, "healthPercentPerTurn": -6},
-  {"id": "frozen", "name": "Frozen", "turns": 1, "healthPercentPerTurn": -3, "preventsAction": true},
-  {"id": "blind", "name": "Blind", "turns": 2, "missesUnlessBehind": true},
+  {"id": "blazing", "name": "Blazing", "turns": 2, "mostTurns": 5, "healthPercentPerTurn": -6},
+  {"id": "poisoned", "name": "Poisoned", "turns": 2, "mostTurns": 5, "healthPercentPerTurn": -4},
+  {"id": "frozen", "name": "Frozen", "turns": 2, "mostTurns": 5, "healthPercentPerTurn": -3, "preventsAction": true},
+  {"id": "blind", "name": "Blind", "turns": 2, "mostTurns": 5, "missesUnlessBehind": true},
   {
     "id": "enfeebled",
     "name": "Enfeeble",
-    "turns": 3,
+    "turns": 2, "mostTurns": 5,
     "abilities": [
       {"type": "BONUS", "attribute": "STRENGTH", "amount": -3},
       {"type": "BONUS", "attribute": "VITALITY", "amount": -3}
     ]
   },
-  {"id": "silenced", "name": "Silenced", "turns": 3, "preventsCasting": true},
+  {"id": "silenced", "name": "Silenced", "turns": 2, "mostTurns": 5, "preventsCasting": true},
   {
     "id": "brittle",
     "name": "Brittle",
-    "turns": 3,
+    "turns": 2, "mostTurns": 5,
     "abilities": [
       {"type": "BONUS", "attribute": "STRENGTH", "amount": [-2, -3, -4, -5]},
       {"type": "BONUS", "attribute": "VITALITY", "amount": [-2, -3, -4, -5]}
@@ -28,10 +29,30 @@
     "turns": 3,
     "buff": true,
     "abilities": [
-      {"type": "BONUS", "attribute": "STRENGTH", "amount": 3},
-      {"type": "BONUS", "attribute": "VITALITY", "amount": 3},
-      {"type": "BONUS", "attribute": "SPEED", "amount": 3}
-    ]
+      {"type": "BONUS", "attribute": "STRENGTH", "amount": [2, 3, 4, 5]},
+      {"type": "BONUS", "attribute": "VITALITY", "amount": [2, 3, 4, 5]},
+      {"type": "BONUS", "attribute": "SPEED", "amount": 2}
+    ],
+    "levels": 4
+  },
+  {
+    "id": "troll-blood",
+    "name": "Troll Blood",
+    "turns": 3,
+    "buff": true,
+    "abilities": [
+      {"type": "BONUS", "attribute": "REGEN", "amount": [2, 3, 4, 5]},
+      {"type": "WEAKNESS", "element": "FIRE"}
+    ],
+    "levels": 4
+  },
+  {
+    "id": "mirage",
+    "name": "Mirage",
+    "turns": 3,
+    "buff": true,
+    "abilities": [{"type": "BONUS", "attribute": "ELUSION", "amount": [10, 12, 14, 16]}],
+    "levels": 4
   },
   {
     "id": "enlightened",
@@ -57,7 +78,6 @@
     "prevents": ["blind"]
   },
   {"id": "null-ice", "name": "Null-ice", "turns": 3, "buff": true, "nullifies": "ICE", "prevents": ["frozen"]},
-  {"id": "stunned", "name": "Stunned", "turns": 1, "endsOnHitPercent": 50, "preventsAction": true},
-  {"id": "rooted", "name": "Rooted", "turns": 2, "preventsMove": true},
-  {"id": "mending", "name": "Mending", "turns": 4, "healthPercentPerTurn": 8, "buff": true}
+  {"id": "stunned", "name": "Stunned", "turns": 2, "mostTurns": 5, "endsOnHitPercent": 50, "preventsAction": true},
+  {"id": "rooted", "name": "Rooted", "turns": 2, "mostTurns": 5, "preventsMove": true}
 ]

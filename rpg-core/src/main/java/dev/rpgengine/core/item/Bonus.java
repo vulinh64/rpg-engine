@@ -7,18 +7,25 @@ import dev.rpgengine.core.ability.Levels;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
- * What equipment and permanent boosts add to a hero. Bonuses always add up.
+ * What equipment, passive skills and permanent boosts add to a hero. Bonuses always add up.
  *
+ * @param elusion taken off the chance of attacks from the front and the side
  * @param health added to the maximum
  * @param resource added to the maximum
- * @param regen health gained at the start of each of the hero's turns in battle
+ * @param regen health gained at the start of each of the hero's turns in battle, and while walking
+ * @param spellDamage percent added to the damage of spells
+ * @param spellSaving percent taken off the cost of spells
  * @param resistances element to flat damage reduction
  * @param statusResistances status id to chance of blocking it
+ * @param statusRelief status id to health it costs less each turn
+ * @param statusTurns status id to turns it lasts less
+ * @param weaknesses elements that do extra damage
  */
 @Builder
 public record Bonus(
@@ -32,12 +39,18 @@ public record Bonus(
     int armor,
     int accuracy,
     int evasion,
+    int elusion,
     int critChance,
     int critBonus,
     int move,
     int regen,
+    int spellDamage,
+    int spellSaving,
     Map<Element, Integer> resistances,
-    Map<String, Integer> statusResistances) {
+    Map<String, Integer> statusResistances,
+    Map<String, Integer> statusRelief,
+    Map<String, Integer> statusTurns,
+    Set<Element> weaknesses) {
 
   public static final Bonus NONE = builder().build();
 
@@ -45,6 +58,9 @@ public record Bonus(
     resistances = resistances == null ? Collections.emptyMap() : Map.copyOf(resistances);
     statusResistances =
         statusResistances == null ? Collections.emptyMap() : Map.copyOf(statusResistances);
+    statusRelief = statusRelief == null ? Collections.emptyMap() : Map.copyOf(statusRelief);
+    statusTurns = statusTurns == null ? Collections.emptyMap() : Map.copyOf(statusTurns);
+    weaknesses = weaknesses == null ? Collections.emptySet() : Set.copyOf(weaknesses);
   }
 
   /** What the bonuses and resistances among the abilities add up to. */
@@ -56,6 +72,10 @@ public record Bonus(
     return Stream.of(one, other)
         .flatMap(map -> map.entrySet().stream())
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, Integer::sum));
+  }
+
+  public static <E> Set<E> union(Set<E> one, Set<E> other) {
+    return Stream.concat(one.stream(), other.stream()).collect(Collectors.toUnmodifiableSet());
   }
 
   public Bonus plus(Bonus other) {
@@ -70,12 +90,18 @@ public record Bonus(
         .armor(armor + other.armor)
         .accuracy(accuracy + other.accuracy)
         .evasion(evasion + other.evasion)
+        .elusion(elusion + other.elusion)
         .critChance(critChance + other.critChance)
         .critBonus(critBonus + other.critBonus)
         .move(move + other.move)
         .regen(regen + other.regen)
+        .spellDamage(spellDamage + other.spellDamage)
+        .spellSaving(spellSaving + other.spellSaving)
         .resistances(sum(resistances, other.resistances))
         .statusResistances(sum(statusResistances, other.statusResistances))
+        .statusRelief(sum(statusRelief, other.statusRelief))
+        .statusTurns(sum(statusTurns, other.statusTurns))
+        .weaknesses(union(weaknesses, other.weaknesses))
         .build();
   }
 
@@ -91,6 +117,15 @@ public record Bonus(
           builder()
               .statusResistances(Map.of(resist.status(), Levels.at(resist.chance(), level)))
               .build();
+      case Ability.Relieve relieve ->
+          builder()
+              .statusRelief(Map.of(relieve.status(), Levels.at(relieve.amount(), level)))
+              .build();
+      case Ability.Shorten shorten ->
+          builder()
+              .statusTurns(Map.of(shorten.status(), Levels.at(shorten.turns(), level)))
+              .build();
+      case Ability.Expose expose -> builder().weaknesses(Set.of(expose.element())).build();
       default -> NONE;
     };
   }

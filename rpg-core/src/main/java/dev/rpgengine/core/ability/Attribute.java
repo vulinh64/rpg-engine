@@ -19,11 +19,18 @@ public enum Attribute {
   ARMOR(Bonus.BonusBuilder::armor),
   ACCURACY(Bonus.BonusBuilder::accuracy),
   EVASION(Bonus.BonusBuilder::evasion),
+  /** Like evasion, but against attacks from the side as well. */
+  ELUSION(Bonus.BonusBuilder::elusion),
   CRIT_CHANCE(Bonus.BonusBuilder::critChance),
+  /** Extra damage of a critical hit, in percent of the attack before the target's defence. */
   CRIT_BONUS(Bonus.BonusBuilder::critBonus),
   MOVE(Bonus.BonusBuilder::move),
-  /** Health gained each turn in battle. */
-  REGEN(Bonus.BonusBuilder::regen);
+  /** Health gained each turn in battle, and for a while of walking. */
+  REGEN(Bonus.BonusBuilder::regen),
+  /** How much more damage spells do, in percent, before the target's resistance. */
+  SPELL_DAMAGE(Bonus.BonusBuilder::spellDamage),
+  /** How much less spells cost, in percent. */
+  SPELL_SAVING(Bonus.BonusBuilder::spellSaving);
 
   private final ObjIntConsumer<Bonus.BonusBuilder> setter;
 

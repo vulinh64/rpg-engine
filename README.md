@@ -54,8 +54,12 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
 - Damage is attack minus defence, at least 1. Skills never miss.
 - Intelligence is added to the damage and healing of a hero's or monster's spells, not to battle items.
 - `DRAINING` heroes refill their resource by draining enemies with skills, `SLAYING` heroes from kills.
-  Draining `blank` units gives nothing.
-- All balance formulas are in `Stats`; everything else is data.
+  Draining `BLANK` units gives nothing.
+- A critical hit adds `critBonus` percent to the attack before the defence is taken off. Heroes and bosses start
+  with a chance of 10%, other monsters with none.
+- From the front, the target's evasion is taken off the attacker's accuracy, which can be above 100.
+- Regeneration works every turn, and every 10 tiles of walking up to 75% of the health.
+- All balance formulas are in `Stats` and `Battle`; everything else is data.
 - Escaping always works, except from groups marked `inescapable`. The party steps back and keeps its
   condition; the enemies recover, but don't get back what was stolen.
 - Beaten groups are back when the party returns from another map, except those marked `once`.
@@ -114,10 +118,10 @@ Spells and items are lists of `abilities`. Each has a `type` and a value per lev
 
 | Used by | Types |
 |---|---|
-| Spells | `DAMAGE`, `HEAL`, `RESTORE`, `STATUS`, `CURE`, `DRAIN` (RP), `LEECH` (HP), `DISPEL`, `DEATH` |
+| Spells | `DAMAGE`, `HEAL`, `RESTORE`, `STATUS`, `CURE`, `CURE_ALL`, `DRAIN` (RP), `LEECH` (HP), `DISPEL`, `DEATH` |
 | Consumables | `HEAL`, `RESTORE`, `CURE` |
 | Battle items | `CAST` a spell at a fixed level |
-| Equipment, boosts | `BONUS`, `RESISTANCE`, `STATUS_RESISTANCE` |
+| Equipment, boosts, passive skills, statuses | `BONUS`, `RESISTANCE`, `STATUS_RESISTANCE`, `STATUS_RELIEF` (less HP lost to a status), `STATUS_TURNS` (it ends sooner), `WEAKNESS` |
 | `onHit` of equipment and units | `DAMAGE`, `STATUS` |
 
 Heroes get skill points for levelling up (`skillPoints`): 1 each, but 10 for reaching level 10, 20 and 30.
@@ -125,6 +129,9 @@ A spell's `points` say what each level costs, 1 if left out. A hero's spell at l
 
 The `ultimateSkill` is only for heroes. Points can't buy it: the script command `teach` gives it to them.
 To try it before that, set "Skills" in the test arena to everything.
+
+A skill with the target `PASSIVE` isn't cast: it always works once learned, for monsters too. `fromLevel` on a
+hero's skill says which level the hero needs before points can buy it.
 
 ### Shapes
 
@@ -134,7 +141,7 @@ tile. It doesn't matter whether there are walls in between.
 | Shape | Size | Tiles |
 |---|---|---|
 | `SINGLE` | none | The aimed tile |
-| `BOX` | 1 to 3 | 3 is centred on the aimed tile; 2 has it as the corner nearest to the caster |
+| `BOX` | 1 to 4 | 3 is centred on the aimed tile; 2 and 4 reach one tile further away from the caster |
 | `CROSS` | 0 to 4 | Everything within that many steps, so 2 is a diamond five tiles wide |
 | `LINE` | 1 to 5 | From the aimed tile straight on away from the caster |
 | `ROW` | 1 to 5 | Side by side, centred on the aimed tile and across the caster's view |
@@ -146,8 +153,23 @@ A spell for enemies with range 0 is centred on the caster.
 `PHYSICAL`, `FIRE`, `THUNDER`, `ICE` and `HOLY` damage is reduced by the target's flat resistance. A unit with
 the element among its `weaknesses` takes half of the unreduced damage on top. Two are special:
 
-- `LIFE` ignores resistance and defence, but does nothing to units marked `blank`.
+- `LIFE` ignores resistance and defence, but does nothing to `BLANK` units.
 - `OMNI` belongs to the `ultimateSkill`. A weakness to any element counts as a weakness to it.
+
+### Properties
+
+A unit's `properties` say what kind of being it is. It can have several, and `weaknesses` of its own besides.
+
+| Property | Effect |
+|---|---|
+| `UNDEAD` | Weak to fire. Healing spells harm it by as much as they would heal; they can be aimed at undead enemies |
+| `REGEN` | Weak to fire. Goes with `regenPercent`, the share of its health a unit regains each turn |
+| `STEEL` | Weak to thunder |
+| `FIERY` | Weak to ice |
+| `BLANK` | Spells of the element `LIFE` do nothing to it |
+| `HERO` | Only for heroes: spells do 10% less damage, except `LIFE` |
+
+A spell counts as the element of its damage; one without damage can name its `element`, as Curse does.
 
 ### Statuses
 
@@ -157,8 +179,10 @@ also be a ward: `nullifies` names an element that does no damage, `prevents` the
 away. `buff` marks the good ones. All of them end with the battle.
 
 A spell causes a status with a `chance` per level; 0 means not yet at that level. A status can have `levels` of
-its own, with one value each in its abilities; the spell's `strength` picks one. `DEATH` kills at once, except
-units that are `blank` or `deathless`.
+its own, with one value each in its abilities; the spell's `strength` picks one. With `mostTurns`, a status lasts
+a random number of turns from `turns` to that, plus 1 for every 10 intelligence of who causes it. `DEATH` kills
+at once, except
+units that are `BLANK` or `deathless`.
 
 ## Maps, doors and gates
 

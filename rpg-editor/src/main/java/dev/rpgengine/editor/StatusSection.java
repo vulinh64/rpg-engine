@@ -34,12 +34,19 @@ final class StatusSection implements Section<StatusDefinition> {
   @Override
   public String summary(StatusDefinition status) {
     return (status.buff() ? "Buff, " : "Ailment, ")
-        + (status.turns() == 1 ? "1 turn" : status.turns() + " turns");
+        + turns(status);
   }
 
   @Override
   public StatusDefinition create(String id, String name) {
     return StatusDefinition.builder().id(id).name(name).turns(3).build();
+  }
+
+  private static String turns(StatusDefinition status) {
+    if (status.mostTurns() > 0) {
+      return status.turns() + " to " + status.mostTurns() + " turns";
+    }
+    return status.turns() == 1 ? "1 turn" : status.turns() + " turns";
   }
 
   @Override

@@ -1,6 +1,8 @@
 package dev.rpgengine.core.rules;
 
 import dev.rpgengine.core.item.Bonus;
+import java.util.Collections;
+import java.util.Map;
 import lombok.Builder;
 
 /**
@@ -8,9 +10,14 @@ import lombok.Builder;
  *
  * @param healthBonus added to the maximum
  * @param resourceBonus added to the maximum
- * @param regen health gained each turn
+ * @param elusion taken off the chance of attacks from the front and the side
+ * @param regen health gained each turn, and while walking
+ * @param spellDamage percent added to the damage of spells
+ * @param spellSaving percent taken off the cost of spells
+ * @param statusRelief status id to health it costs less each turn
+ * @param statusTurns status id to turns it lasts less
  */
-@Builder
+@Builder(toBuilder = true)
 public record Stats(
     int strength,
     int intelligence,
@@ -19,9 +26,19 @@ public record Stats(
     int healthBonus,
     int resourceBonus,
     int moveBonus,
-    int regen) {
+    int elusion,
+    int regen,
+    int spellDamage,
+    int spellSaving,
+    Map<String, Integer> statusRelief,
+    Map<String, Integer> statusTurns) {
 
   private static final int MAX_MOVE = 8;
+
+  public Stats {
+    statusRelief = statusRelief == null ? Collections.emptyMap() : Map.copyOf(statusRelief);
+    statusTurns = statusTurns == null ? Collections.emptyMap() : Map.copyOf(statusTurns);
+  }
 
   /** What a unit of this level is worth, in experience or money: 10% more with each level. */
   public static int reward(int base, int level) {
@@ -39,6 +56,11 @@ public record Stats(
   /** Added to the damage of every element of a spell, and to what it heals. */
   public int spellPower() {
     return intelligence;
+  }
+
+  /** How much longer than usual the ailments last that the unit causes. */
+  public int ailmentTurns() {
+    return intelligence / 10;
   }
 
   public int attack() {
@@ -63,7 +85,12 @@ public record Stats(
         .healthBonus(healthBonus + bonus.health())
         .resourceBonus(resourceBonus + bonus.resource())
         .moveBonus(moveBonus + bonus.move())
+        .elusion(elusion + bonus.elusion())
         .regen(regen + bonus.regen())
+        .spellDamage(spellDamage + bonus.spellDamage())
+        .spellSaving(spellSaving + bonus.spellSaving())
+        .statusRelief(Bonus.sum(statusRelief, bonus.statusRelief()))
+        .statusTurns(Bonus.sum(statusTurns, bonus.statusTurns()))
         .build();
   }
 }

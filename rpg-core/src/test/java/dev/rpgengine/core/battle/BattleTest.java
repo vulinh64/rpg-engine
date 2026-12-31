@@ -17,6 +17,7 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Terrain;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.KnownSkill;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillTarget;
@@ -80,12 +81,39 @@ class BattleTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"RIGHT,100", "UP,80", "LEFT,72"})
+  @CsvSource({"RIGHT,100", "UP,80", "LEFT,70"})
   void hitChanceDependsOnTheAngle(Direction targetFacing, int expected) {
     Combatant hero = fighter(unit("hero").build(), Team.HEROES, 1, 1, Direction.UP);
     Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 2, 1, targetFacing);
 
     assertEquals(expected, battle(UNLUCKY, hero, foe).hitChance(hero, foe));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"80,70", "100,90", "105,95", "120,100"})
+  void accuracyAboveAHundredMakesUpForEvasion(int accuracy, int expected) {
+    Combatant hero =
+        fighter(unit("hero").accuracy(accuracy).build(), Team.HEROES, 1, 1, Direction.UP);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 2, 1, Direction.LEFT);
+
+    assertEquals(expected, battle(UNLUCKY, hero, foe).hitChance(hero, foe));
+  }
+
+  @Test
+  void aCriticalHitRaisesTheAttackBeforeTheDefence() {
+    Combatant hero =
+        fighter(
+            unit("hero").critChance(100).critBonus(50).build(),
+            Team.HEROES,
+            1,
+            1,
+            Direction.RIGHT);
+    Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
+
+    battle(UNLUCKY, hero, foe).attack(hero, foe);
+
+    // Attack 25 becomes 37, against defence 7.
+    assertEquals(65 - 30, foe.getHealth());
   }
 
   @Test
@@ -242,7 +270,12 @@ class BattleTest {
   private static int resourceAfterBiting(boolean blank) {
     Combatant hero = weakened("hero", ResourceSource.DRAINING, 1);
     Combatant foe =
-        fighter(unit("foe").blank(blank).build(), Team.ENEMIES, 2, 1, Direction.RIGHT);
+        fighter(
+            unit("foe").properties(blank ? Set.of(Property.BLANK) : Set.of()).build(),
+            Team.ENEMIES,
+            2,
+            1,
+            Direction.RIGHT);
     battle(UNLUCKY, hero, foe).cast(hero, BITE, foe.getPosition());
     return hero.getResource();
   }

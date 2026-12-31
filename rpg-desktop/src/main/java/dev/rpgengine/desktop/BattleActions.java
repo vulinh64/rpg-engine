@@ -8,6 +8,7 @@ import dev.rpgengine.core.battle.Team;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.ItemKind;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.Skill;
 import java.util.ArrayList;
 import java.util.List;
@@ -117,7 +118,10 @@ final class BattleActions {
 
     @Override
     public String shortForecast(Combatant target) {
-      if (!skill.damage().isEmpty()) {
+      if (battle.resists(skill, target)) {
+        return "Resist";
+      }
+      if (!skill.damage().isEmpty() || battle.healingHarms(skill, target)) {
         return "-" + battle.skillDamage(skill, target);
       }
       if (skill.heal() > 0) {
@@ -131,6 +135,9 @@ final class BattleActions {
       if (skill.deathChance() > 0) {
         return battle.deathChance(skill, target) + "%";
       }
+      if (skill.cleanses()) {
+        return "Cure";
+      }
       return battle.statusChances(skill, target).values().stream()
           .map(chance -> chance + "%")
           .collect(Collectors.joining(" "));
@@ -138,11 +145,18 @@ final class BattleActions {
 
     @Override
     public String forecast(Combatant target) {
+      if (battle.resists(skill, target)) {
+        return skill.name() + ": no effect";
+      }
       List<String> effects = new ArrayList<>();
-      if (!skill.damage().isEmpty()) {
+      boolean harmed = battle.healingHarms(skill, target);
+      if (!skill.damage().isEmpty() || harmed) {
         effects.add(damageText(battle.skillDamage(skill, target), target));
       }
-      if (skill.heal() > 0) {
+      if (harmed && target.getTeam() != hero.getTeam()) {
+        return skill.name() + ": " + effects.getFirst();
+      }
+      if (skill.heal() > 0 && !harmed) {
         effects.add("heals " + skill.heal());
       }
       if (skill.restore() > 0) {
@@ -154,7 +168,10 @@ final class BattleActions {
       if (skill.dispels()) {
         effects.add("ends buffs");
       }
-      if (skill.leechPercent() > 0 && !target.getDefinition().blank()) {
+      if (skill.cleanses()) {
+        effects.add("cures all ailments");
+      }
+      if (skill.leechPercent() > 0 && !target.getDefinition().is(Property.BLANK)) {
         effects.add("drains " + skill.leechPercent() + "% as HP");
       }
       if (skill.deathChance() > 0) {

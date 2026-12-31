@@ -215,6 +215,7 @@
     "range": 4,
     "shape": "BOX",
     "size": [1, 1, 1, 3],
+    "element": "LIFE",
     "abilities": [
       {"type": "STATUS", "status": "silenced", "chance": [10, 20, 30, 30]},
       {"type": "STATUS", "status": "blazing", "chance": [0, 20, 30, 30]},
@@ -357,26 +358,6 @@
     ]
   },
   {
-    "id": "repair",
-    "name": "Repair",
-    "target": "ALLY",
-    "levels": 4,
-    "cost": [7, 10, 13, 17],
-    "range": [3, 3, 4, 4],
-    "shape": "SINGLE",
-    "abilities": [{"type": "HEAL", "amount": [23, 38, 56, 78]}]
-  },
-  {
-    "id": "steady-hum",
-    "name": "Steady Hum",
-    "target": "SELF",
-    "levels": 3,
-    "cost": [12, 10, 8],
-    "shape": "CROSS",
-    "size": 2,
-    "abilities": [{"type": "STATUS", "status": "mending", "chance": 100}]
-  },
-  {
     "id": "web",
     "name": "Web",
     "target": "ENEMY",
@@ -411,7 +392,178 @@
     "size": 1,
     "abilities": [
       {"type": "DAMAGE", "element": "PHYSICAL", "amount": 5},
-      {"type": "STATUS", "status": "stunned", "chance": 15}
+      {"type": "STATUS", "status": "stunned", "chance": 8}
+    ]
+  },
+  {
+    "id": "heal",
+    "name": "Heal",
+    "target": "ALLY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [6, 10, 15, 22],
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "HEAL", "amount": [10, 30, 60, 100]}]
+  },
+  {
+    "id": "healing-mist",
+    "name": "Healing Mist",
+    "target": "ALLY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [10, 16, 24, 34],
+    "range": 4,
+    "shape": "BOX",
+    "size": [2, 2, 3, 4],
+    "abilities": [{"type": "HEAL", "amount": [5, 15, 35, 55]}]
+  },
+  {
+    "id": "recovery",
+    "name": "Recovery",
+    "target": "ALLY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [12, 10, 8, 10],
+    "range": 4,
+    "shape": "BOX",
+    "size": [1, 1, 1, 2],
+    "abilities": [{"type": "CURE_ALL"}]
+  },
+  {
+    "id": "mirage",
+    "name": "Mirage",
+    "target": "ALLY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [8, 10, 12, 14],
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "STATUS", "status": "mirage", "chance": 100, "strength": [1, 2, 3, 4]}]
+  },
+  {
+    "id": "might",
+    "name": "Might",
+    "target": "ALLY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [8, 10, 12, 14],
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [{"type": "STATUS", "status": "mighty", "chance": 100, "strength": [1, 2, 3, 4]}]
+  },
+  {
+    "id": "troll",
+    "name": "Troll",
+    "target": "ALLY",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "cost": [10, 13, 16, 19],
+    "range": 4,
+    "shape": "SINGLE",
+    "abilities": [
+      {"type": "STATUS", "status": "mighty", "chance": 100, "strength": [1, 2, 3, 4]},
+      {"type": "STATUS", "status": "troll-blood", "chance": 100, "strength": [1, 2, 3, 4]}
+    ]
+  },
+  {
+    "id": "reflexes",
+    "name": "Reflexes",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "BONUS", "attribute": "EVASION", "amount": [10, 15, 20, 25]}]
+  },
+  {
+    "id": "true-strike",
+    "name": "True Strike",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "BONUS", "attribute": "ACCURACY", "amount": [10, 20, 30, 40]}]
+  },
+  {
+    "id": "find-weakness",
+    "name": "Find Weakness",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "BONUS", "attribute": "CRIT_CHANCE", "amount": [5, 10, 15, 20]}]
+  },
+  {
+    "id": "deadly-might",
+    "name": "Deadly Might",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "BONUS", "attribute": "CRIT_BONUS", "amount": [5, 10, 15, 20]}]
+  },
+  {
+    "id": "regeneration",
+    "name": "Regeneration",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "BONUS", "attribute": "REGEN", "amount": [5, 7, 9, 11]}]
+  },
+  {
+    "id": "poison-resistance",
+    "name": "Poison Resistance",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [
+      {"type": "STATUS_RESISTANCE", "status": "poisoned", "chance": [20, 30, 40, 50]},
+      {"type": "STATUS_RELIEF", "status": "poisoned", "amount": [1, 2, 3, 4]}
+    ]
+  },
+  {
+    "id": "hard-skin",
+    "name": "Hard Skin",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [
+      {"type": "STATUS_RESISTANCE", "status": "blazing", "chance": [10, 20, 30, 40]},
+      {"type": "STATUS_RELIEF", "status": "blazing", "amount": [1, 2, 3, 4]}
+    ]
+  },
+  {
+    "id": "wisdom",
+    "name": "Wisdom",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "STATUS_RESISTANCE", "status": "silenced", "chance": [10, 20, 30, 40]}]
+  },
+  {
+    "id": "fortitude",
+    "name": "Fortitude",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [
+      {"type": "STATUS_RESISTANCE", "status": "enfeebled", "chance": [10, 20, 30, 40]},
+      {"type": "STATUS_TURNS", "status": "enfeebled", "turns": [1, 1, 2, 2]}
+    ]
+  },
+  {
+    "id": "speed",
+    "name": "Speed",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [{"type": "BONUS", "attribute": "SPEED", "amount": [1, 2, 3, 4]}]
+  },
+  {
+    "id": "spell-efficiency",
+    "name": "Spell Efficiency",
+    "target": "PASSIVE",
+    "levels": 4,
+    "points": [1, 2, 4, 8],
+    "abilities": [
+      {"type": "BONUS", "attribute": "SPELL_SAVING", "amount": 10},
+      {"type": "BONUS", "attribute": "SPELL_DAMAGE", "amount": [5, 7, 10, 12]}
     ]
   }
 ]

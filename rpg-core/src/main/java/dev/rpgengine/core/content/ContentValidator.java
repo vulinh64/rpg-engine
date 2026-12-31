@@ -3,6 +3,7 @@ package dev.rpgengine.core.content;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.Loot;
+import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
@@ -94,6 +95,10 @@ final class ContentValidator {
     named("skill", content.skills(), SkillDefinition::id, SkillDefinition::name);
     named("item", content.items(), ItemDefinition::id, ItemDefinition::name);
     named("unit", content.units(), UnitDefinition::id, UnitDefinition::name);
+    for (UnitDefinition monster : content.monsters()) {
+      require(
+          !monster.is(Property.HERO), "unit " + monster.id() + ": only heroes can be HERO");
+    }
     require(
         content.skillPoints().perLevel() >= 0 && content.skillPoints().strong() >= 0,
         "skillPoints can't be negative");

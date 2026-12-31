@@ -131,9 +131,9 @@ final class Canvas implements Disposable {
 
   /**
    * A list with one highlighted entry; its bottom edge sits at {@code bottom}. One too long for the
-   * screen scrolls with the selection.
+   * screen scrolls with the selection, one too wide moves to the left.
    */
-  void menu(List<String> all, int chosen, int x, int bottom) {
+  void menu(List<String> all, int chosen, int left, int bottom) {
     int first = Math.max(0, chosen - MENU_ROWS + 1);
     List<String> entries = all.subList(first, Math.min(all.size(), first + MENU_ROWS));
     int selected = chosen - first;
@@ -144,13 +144,14 @@ final class Canvas implements Disposable {
     }
     int height = entries.size() * LINE + 2 * PADDING;
     int top = bottom - height;
+    float x = Math.min(left, WIDTH - width - 2 * PADDING - 6);
     panel(x, top, width + 2 * PADDING, height);
     for (int i = 0; i < entries.size(); i++) {
       int y = top + PADDING + i * LINE;
       if (i == selected) {
-        box(x + 2f, y - 2f, width + 2 * PADDING - 4, LINE, SELECTED);
+        box(x + 2, y - 2f, width + 2 * PADDING - 4, LINE, SELECTED);
       }
-      text(entries.get(i), x + (float) PADDING, y, Color.WHITE);
+      text(entries.get(i), x + PADDING, y, Color.WHITE);
     }
   }
 

@@ -61,6 +61,12 @@ final class StatusForm extends EntryForm<StatusDefinition> {
                 status.turns(),
                 turns -> edit("turns", s -> s.toBuilder().turns(turns).build()))),
         Fields.labelled(
+            "Up to, if random",
+            Fields.number(
+                "most-turns",
+                status.mostTurns(),
+                turns -> edit("most-turns", s -> s.toBuilder().mostTurns(turns).build()))),
+        Fields.labelled(
             "HP per turn, %",
             Fields.number(
                 "health",

@@ -14,10 +14,10 @@ public enum AreaShape {
   /** Only the aimed tile. */
   SINGLE(0, 0),
   /**
-   * A square; the size is the length of its sides. Three by three is centred on the aimed tile. Two
-   * by two has it as the corner nearest to the caster.
+   * A square; the size is the length of its sides. Three by three is centred on the aimed tile. Even
+   * ones reach one tile further away from the caster than towards it.
    */
-  BOX(1, 3),
+  BOX(1, 4),
   /** Every tile within that many four-way steps of the aimed one. */
   CROSS(0, 4),
   /** A straight line of that many tiles, from the aimed one on away from the caster. */
@@ -56,8 +56,8 @@ public enum AreaShape {
     int left = aim.x() - (size - 1) / 2;
     int top = aim.y() - (size - 1) / 2;
     if (size % 2 == 0) {
-      left = aim.x() < caster.x() ? aim.x() - size + 1 : aim.x();
-      top = aim.y() < caster.y() ? aim.y() - size + 1 : aim.y();
+      left = aim.x() < caster.x() ? aim.x() - size / 2 : left;
+      top = aim.y() < caster.y() ? aim.y() - size / 2 : top;
     }
     return square(left, top, size).collect(Collectors.toUnmodifiableSet());
   }

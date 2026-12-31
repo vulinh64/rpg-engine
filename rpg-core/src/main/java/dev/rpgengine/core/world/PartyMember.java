@@ -26,9 +26,15 @@ import lombok.Getter;
 @Getter
 public final class PartyMember {
 
+  /** Between battles, walking heals only up to this share of the maximum health. */
+  private static final int WALKING_HEALTH_PERCENT = 75;
+
   private final UnitDefinition definition;
   private final int levelCap;
   private final SkillPoints pointRules;
+
+  @Getter(AccessLevel.NONE)
+  private final Map<String, SkillDefinition> skills;
 
   @Getter(AccessLevel.NONE)
   private final Map<EquipmentSlot, ItemDefinition> equipment = new EnumMap<>(EquipmentSlot.class);
@@ -49,9 +55,14 @@ public final class PartyMember {
   private int skillPoints;
 
   public PartyMember(
-      UnitDefinition definition, int level, int levelCap, SkillPoints pointRules) {
+      UnitDefinition definition,
+      int level,
+      Map<String, SkillDefinition> skills,
+      int levelCap,
+      SkillPoints pointRules) {
     this.definition = definition;
     this.level = level;
+    this.skills = Map.copyOf(skills);
     this.levelCap = levelCap;
     this.pointRules = pointRules;
     this.skillPoints = pointRules.upTo(level);
@@ -71,7 +82,7 @@ public final class PartyMember {
       Map<String, SkillDefinition> skills,
       int levelCap,
       SkillPoints pointRules) {
-    this(definition, saved.level(), levelCap, pointRules);
+    this(definition, saved.level(), skills, levelCap, pointRules);
     this.experience = saved.experience();
     this.boosts = saved.boosts();
     if (saved.skillPoints() != null) {
@@ -98,7 +109,7 @@ public final class PartyMember {
 
   /** The hero as it fights, with everything it wears and has learned. */
   public UnitDefinition equipped() {
-    List<KnownSkill> skills =
+    List<KnownSkill> known =
         skillLevels.entrySet().stream()
             .map(
                 entry ->
@@ -109,7 +120,7 @@ public final class PartyMember {
                 definition.onHit().stream(),
                 equipment.values().stream().flatMap(item -> item.onHit().stream()))
             .toList();
-    return definition.with(bonus()).toBuilder().skills(skills).onHit(onHit).build();
+    return definition.with(bonus()).toBuilder().skills(known).onHit(onHit).build();
   }
 
   /** The level of a skill; 0 if the hero hasn't learned it. */
@@ -119,6 +130,15 @@ public final class PartyMember {
 
   public Map<String, Integer> skillLevels() {
     return Collections.unmodifiableMap(skillLevels);
+  }
+
+  /** The level the hero needs to have to learn the skill. */
+  public int levelToLearn(String skill) {
+    return definition.skills().stream()
+        .filter(known -> known.skill().equals(skill))
+        .mapToInt(KnownSkill::fromLevel)
+        .findFirst()
+        .orElse(0);
   }
 
   public Map<EquipmentSlot, ItemDefinition> equipment() {
@@ -135,6 +155,15 @@ public final class PartyMember {
   public void rest() {
     health = stats().maxHealth();
     resource = stats().maxResource();
+  }
+
+  /** What regeneration does for the hero after a while of walking. */
+  void regenerate() {
+    Stats now = stats();
+    int most = now.maxHealth() * WALKING_HEALTH_PERCENT / 100;
+    if (health < most) {
+      health = Math.clamp((long) health + now.regen(), health, most);
+    }
   }
 
   /** Learns the first level of a skill, if the hero doesn't know it yet. */
@@ -190,6 +219,8 @@ public final class PartyMember {
   }
 
   private Bonus bonus() {
-    return equipment.values().stream().map(ItemDefinition::bonus).reduce(boosts, Bonus::plus);
+    return equipment.values().stream()
+        .map(ItemDefinition::bonus)
+        .reduce(boosts.plus(SkillDefinition.passives(skillLevels, skills)), Bonus::plus);
   }
 }

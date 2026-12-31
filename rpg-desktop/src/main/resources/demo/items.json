@@ -21,6 +21,7 @@
     "abilities": [
       {"type": "HEAL", "amount": 8},
       {"type": "CURE", "status": "blazing"},
+      {"type": "CURE", "status": "poisoned"},
       {"type": "CURE", "status": "blind"},
       {"type": "CURE", "status": "rooted"}
     ]
@@ -38,6 +39,20 @@
     "kind": "BATTLE",
     "price": 30,
     "abilities": [{"type": "CAST", "skill": "dust", "level": 1}]
+  },
+  {
+    "id": "might-potion",
+    "name": "Potion of Might",
+    "kind": "BATTLE",
+    "price": 36,
+    "abilities": [{"type": "CAST", "skill": "might", "level": 1}]
+  },
+  {
+    "id": "great-might-potion",
+    "name": "Great Potion of Might",
+    "kind": "BATTLE",
+    "price": 90,
+    "abilities": [{"type": "CAST", "skill": "might", "level": 3}]
   },
   {
     "id": "hearty-root",
@@ -59,8 +74,20 @@
     "kind": "EQUIPMENT",
     "price": 110,
     "slot": "WEAPON",
-    "users": ["drainer-fighter", "slayer-fighter"],
+    "users": ["fighter", "thief"],
     "abilities": [{"type": "BONUS", "attribute": "ATTACK", "amount": 5}]
+  },
+  {
+    "id": "hunting-bow",
+    "name": "Hunting Bow",
+    "kind": "EQUIPMENT",
+    "price": 115,
+    "slot": "WEAPON",
+    "users": ["archer"],
+    "abilities": [
+      {"type": "BONUS", "attribute": "ATTACK", "amount": 4},
+      {"type": "BONUS", "attribute": "ACCURACY", "amount": 5}
+    ]
   },
   {
     "id": "keen-saber",
@@ -68,7 +95,7 @@
     "kind": "EQUIPMENT",
     "price": 280,
     "slot": "WEAPON",
-    "users": ["drainer-fighter", "slayer-fighter"],
+    "users": ["fighter", "thief"],
     "abilities": [
       {"type": "BONUS", "attribute": "ATTACK", "amount": 8},
       {"type": "BONUS", "attribute": "CRIT_CHANCE", "amount": 6}
@@ -80,7 +107,7 @@
     "kind": "EQUIPMENT",
     "price": 120,
     "slot": "WEAPON",
-    "users": ["drainer-caster", "slayer-caster"],
+    "users": ["mage"],
     "abilities": [{"type": "BONUS", "attribute": "RESOURCE", "amount": 14}],
     "onHit": [
       {"type": "DAMAGE", "element": "FIRE", "amount": 3},
