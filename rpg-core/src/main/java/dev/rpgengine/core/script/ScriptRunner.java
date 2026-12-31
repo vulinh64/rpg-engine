@@ -1,5 +1,6 @@
 package dev.rpgengine.core.script;
 
+import dev.rpgengine.core.quest.QuestStatus;
 import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.world.GameState;
 import dev.rpgengine.core.world.PartyMember;
@@ -30,8 +31,11 @@ public final class ScriptRunner {
     }
     while (!pending.isEmpty()) {
       switch (pending.pop()) {
+        case Command.Choice choice -> {
+          openChoice = possible(choice);
+          return Optional.of(openChoice);
+        }
         case Command.Prompt prompt -> {
-          openChoice = prompt instanceof Command.Choice choice ? choice : null;
           return Optional.of(prompt);
         }
         case Command.SetSwitch set -> state.setSwitch(set.name(), set.on());
@@ -40,6 +44,13 @@ public final class ScriptRunner {
         case Command.Pay pay -> state.addMoney(-pay.amount());
         case Command.Heal _ -> state.getParty().forEach(PartyMember::rest);
         case Command.Inn inn -> push(List.of(offer(inn, bill(inn, state.getParty()))));
+        case Command.QuestOffer offer -> push(List.of(ask(offer)));
+        case Command.QuestFinish finish -> {
+          if (state.getQuests().status(finish.quest()) == QuestStatus.READY) {
+            push(List.of(finish(finish.quest())));
+          }
+        }
+        case Command.QuestStart start -> state.getQuests().start(start.quest());
         case Command.Teach teach ->
             state.getParty().stream()
                 .filter(
@@ -64,6 +75,38 @@ public final class ScriptRunner {
 
   private void push(List<Command> commands) {
     commands.reversed().forEach(pending::push);
+  }
+
+  /** The choice with only the answers that are there now. */
+  private Command.Choice possible(Command.Choice choice) {
+    return choice.toBuilder()
+        .options(
+            choice.options().stream()
+                .filter(option -> option.when() == null || option.when().test(state))
+                .toList())
+        .build();
+  }
+
+  private Command.Choice ask(Command.QuestOffer offer) {
+    List<Command> accepted =
+        Stream.concat(Stream.of(new Command.QuestStart(offer.quest())), offer.then().stream())
+            .toList();
+    return Command.Choice.builder()
+        .text(offer.text())
+        .options(
+            List.of(
+                Command.Option.builder().text(offer.accept()).then(accepted).build(),
+                Command.Option.builder().text(offer.decline()).then(offer.otherwise()).build()))
+        .quest(state.getQuests().definition(offer.quest()))
+        .build();
+  }
+
+  private Command.QuestDone finish(String quest) {
+    List<String> levelUps = state.getQuests().finish(quest);
+    return Command.QuestDone.builder()
+        .quest(state.getQuests().definition(quest))
+        .levelUps(levelUps)
+        .build();
   }
 
   /** The choice whether to stay, with the price settled. */

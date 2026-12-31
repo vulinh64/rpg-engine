@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.quest.QuestDefinition;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
@@ -23,6 +24,9 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.Teach.class, name = "teach"),
   @JsonSubTypes.Type(value = Command.Shop.class, name = "shop"),
   @JsonSubTypes.Type(value = Command.Colosseum.class, name = "colosseum"),
+  @JsonSubTypes.Type(value = Command.QuestOffer.class, name = "quest-offer"),
+  @JsonSubTypes.Type(value = Command.QuestStart.class, name = "quest-start"),
+  @JsonSubTypes.Type(value = Command.QuestFinish.class, name = "quest-finish"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
 })
 public sealed interface Command {
@@ -37,9 +41,14 @@ public sealed interface Command {
    * Lets the player pick an answer.
    *
    * @param bill what the first answer costs in detail; only inns have one
+   * @param quest what the first answer accepts; only quest offers have one
    */
-  @Builder
-  record Choice(String text, List<Option> options, @JsonIgnore List<Charge> bill)
+  @Builder(toBuilder = true)
+  record Choice(
+      String text,
+      List<Option> options,
+      @JsonIgnore List<Charge> bill,
+      @JsonIgnore QuestDefinition quest)
       implements Prompt {
     public Choice {
       options = options == null ? Collections.emptyList() : List.copyOf(options);
@@ -47,8 +56,11 @@ public sealed interface Command {
     }
   }
 
+  /**
+   * @param when the answer is only there while this holds; null means always
+   */
   @Builder
-  record Option(String text, List<Command> then) {
+  record Option(Condition when, String text, List<Command> then) {
     public Option {
       then = then == null ? Collections.emptyList() : List.copyOf(then);
     }
@@ -85,6 +97,49 @@ public sealed interface Command {
 
   @Builder
   record AddVariable(String name, int amount) implements Command {}
+
+  /**
+   * Asks whether the party accepts a quest, and shows what it is about.
+   *
+   * @param accept the answer that accepts it
+   * @param decline the answer that doesn't
+   * @param then what happens after accepting
+   * @param otherwise what happens after declining
+   */
+  @Builder
+  record QuestOffer(
+      String quest,
+      String text,
+      String accept,
+      String decline,
+      List<Command> then,
+      List<Command> otherwise)
+      implements Command {
+    public QuestOffer {
+      then = then == null ? Collections.emptyList() : List.copyOf(then);
+      otherwise = otherwise == null ? Collections.emptyList() : List.copyOf(otherwise);
+    }
+  }
+
+  /** Hands in a quest and tells what it brought. Does nothing unless the quest is ready. */
+  @Builder
+  record QuestFinish(String quest) implements Command {}
+
+  /** Accepts a quest without asking. */
+  @Builder
+  record QuestStart(String quest) implements Command {}
+
+  /**
+   * Tells what a finished quest has brought. Comes from {@link QuestFinish}, never from a file.
+   *
+   * @param levelUps names of the heroes who have reached a new level
+   */
+  @Builder
+  record QuestDone(QuestDefinition quest, List<String> levelUps) implements Prompt {
+    public QuestDone {
+      levelUps = levelUps == null ? Collections.emptyList() : List.copyOf(levelUps);
+    }
+  }
 
   /** Puts items into the party's inventory. */
   @Builder

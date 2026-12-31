@@ -37,6 +37,7 @@ A `1` or `2` after the folder plays only that half; with separate folders both c
 | F1 | Everywhere | Show the keys |
 | I | Walking | Items and equipment |
 | K | Walking | Skills: spend skill points |
+| J | Walking | Quests |
 | F5 / F9 | Walking | Save / load |
 | F2 | Walking | Test arena |
 | Escape | Walking | Main menu; Escape again goes back to the game |
@@ -232,6 +233,18 @@ and it happens even if the target itself isn't hit.
   `perHealth` and `perResource` for each point the party is missing, and `ailment` once if anyone has a lasting status
   that isn't a buff. Missing points are free until the highest hero has the level `freeUntil`. `{price}` in its `text`
   shows the sum, and a bill next to it lists each part; `then` and `otherwise` say what follows.
+
+## Quests
+
+`quests.json` lists the quests: `title`, `main` or not, `level`, the `giver` (a character), `steps` and `reward` (`money`,
+`experience`, `items`). A step has a `text` and one goal: `defeat` an enemy group, a `switchOn`, or in the last step an
+`item` and its `count`, which is handed over at the end. A last step without a goal is to report back. How far a quest
+is follows from what the party has done, also before it accepted.
+
+Scripts use `quest-offer` (asks, and shows the reward), `quest-start` (doesn't ask) and `quest-finish` (gives the reward
+if the quest is ready). Conditions can ask for a `quest` that `questIs` `NEW`, `ACTIVE`, `READY` or `DONE`, and an answer
+in a `choice` can have such a `when`. The name of a character is gold while there is a quest to get or to hand in.
+The editor doesn't show quests yet.
 
 ## Terrain
 

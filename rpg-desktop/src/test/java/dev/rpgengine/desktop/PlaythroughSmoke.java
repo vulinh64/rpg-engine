@@ -26,7 +26,8 @@ import java.util.stream.Stream;
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
  * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
  * unless it has that much, {@code experience:n} gives everyone experience, {@code coins:n} gives
- * the party money, {@code poison} poisons everyone in the save.
+ * the party money, {@code poison} poisons everyone in the save, {@code switch:name} turns a switch
+ * on, {@code item:id} gives one item.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -53,6 +54,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
               // Where the first half ends: next to the villager, with a save.
               List.of(
                   "wait*2", "Enter", "wait*2", "Right*2", "wait*15", "at:12,8", "F5", "wait*2"),
+              quests(),
               colosseum(),
               debugMode(),
               poisoned())
@@ -116,7 +118,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     return List.of(
         "Up*2", "wait*12", "Right*85", "wait*12", "at:21,7", "shot:6h-inn-front",
         "Up*25", "wait*12", "map:inn", "at:4,7", "Up*12", "wait*12", "Right*12", "wait*12",
-        "Up*2", "wait*3", "at:6,5", "money:60", "Enter", "wait*2", "shot:6i-innkeeper",
+        "Up*2", "wait*3", "at:6,5", "money:60", "Enter", "wait*2", "shot:6i-greeting",
+        "Enter", "wait*2", "shot:6i-innkeeper",
         "Enter", "wait*2", "money:10", "shot:6j-rested", "Enter", "wait*2", "Enter", "wait*2",
         "Down*2", "wait*12", "at:6,6", "F9", "wait*2", "map:town", "at:12,8", "money:60");
   }
@@ -246,8 +249,34 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "poison", "F9", "wait*2", "at:12,8", "Up*2", "wait*12", "Right*85", "wait*12", "at:21,7",
         "shot:18-poisoned", "I", "wait*2", "Down", "wait*1", "shot:18a-hero", "Escape", "wait*2",
         "Up*25", "wait*12", "map:inn", "Up*12", "wait*12", "Right*12", "wait*12", "Up*2",
-        "wait*3", "at:6,5", "Enter", "wait*2", "shot:18b-price", "Enter", "wait*2", "money:60",
+        "wait*3", "at:6,5", "Enter", "wait*2", "Enter", "wait*2", "shot:18b-price",
+        "Enter", "wait*2", "money:60",
         "shot:18c-too-poor");
+  }
+
+  /** Takes the farmer's and the innkeeper's quest, hands both in and loads the game from before. */
+  private static List<String> quests() {
+    List<String> farmer =
+        List.of(
+            "J", "wait*2", "expect:QuestScreen", "shot:15a-no-quests", "J", "wait*2",
+            "expect:WorldScreen", "Enter", "wait*2", "Enter", "wait*2", "shot:15b-offer",
+            "Enter", "wait*2", "Enter", "wait*2", "shot:15c-accepted",
+            "J", "wait*2", "shot:15d-open", "switch:defeated:nest", "Escape", "wait*2",
+            "shot:15e-report-back", "J", "wait*2", "shot:15f-ready", "J", "wait*2",
+            "Enter", "wait*2", "Enter", "wait*2", "shot:15g-finished", "money:140",
+            "Enter", "wait*2");
+    List<String> innkeeper =
+        List.of(
+            "Up*2", "wait*12", "Right*85", "wait*12", "at:21,7", "Up*25", "wait*12", "map:inn",
+            "Up*12", "wait*12", "Right*12", "wait*12", "Up*2", "wait*3", "at:6,5",
+            "Enter", "wait*2", "Down", "wait*1", "Enter", "wait*2", "shot:15h-tonics",
+            "Enter", "wait*2", "Enter", "wait*2", "item:tonic", "item:tonic",
+            "J", "wait*2", "shot:15i-counting", "item:tonic", "J", "wait*2",
+            "Enter", "wait*2", "Down", "wait*1", "shot:15j-hand-in", "Enter", "wait*2",
+            "money:260", "shot:15k-paid", "Enter", "wait*2", "Enter", "wait*2",
+            "J", "wait*2", "shot:15l-both-done", "J", "wait*2", "F9", "wait*2", "at:12,8",
+            "money:60");
+    return Stream.of(farmer, innkeeper).flatMap(List::stream).toList();
   }
 
   private final RpgGame game;
@@ -376,6 +405,14 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("coins:")) {
       game.getWorld().getState().addMoney(Integer.parseInt(action.substring(6)));
+      return;
+    }
+    if (action.startsWith("switch:")) {
+      game.getWorld().getState().setSwitch(action.substring(7), true);
+      return;
+    }
+    if (action.startsWith("item:")) {
+      game.getWorld().getState().getInventory().add(action.substring(5), 1);
       return;
     }
     if (action.equals("poison")) {

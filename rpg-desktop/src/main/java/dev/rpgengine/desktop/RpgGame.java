@@ -12,6 +12,7 @@ import dev.rpgengine.core.save.SaveFile;
 import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.EnemyGroup;
+import dev.rpgengine.core.world.QuestLog;
 import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,6 +46,9 @@ public final class RpgGame extends Game {
 
   /** The opponents picked last in the colosseum. */
   private final Map<String, Integer> opponents = new HashMap<>();
+
+  /** How far the open quests were when the player was last told. */
+  private List<QuestLog.Stage> knownQuests = List.of();
 
   /**
    * @param home the folder for the save and for the player's copy of the game data
@@ -119,6 +123,7 @@ public final class RpgGame extends Game {
 
   void newGame() {
     world = World.newGame(content, Dice.random());
+    knownQuests = List.of();
     debugging = false;
     setScreen(new WorldScreen(this, "F1 shows the keys"));
   }
@@ -147,6 +152,7 @@ public final class RpgGame extends Game {
   /** Leaves the current game for one to try things out in. */
   void debug(World trial) {
     world = trial;
+    knownQuests = List.of();
     debugging = true;
     setScreen(new WorldScreen(this, "Debug mode"));
   }
@@ -185,6 +191,23 @@ public final class RpgGame extends Game {
     setScreen(new SkillScreen(this));
   }
 
+  void openQuests() {
+    setScreen(new QuestScreen(this));
+  }
+
+  /** What has changed about the quests since the last call; empty if nothing has. */
+  String questNews() {
+    List<QuestLog.Stage> open = world.getState().getQuests().open();
+    String news =
+        open.stream()
+            .filter(stage -> !knownQuests.contains(stage))
+            .findFirst()
+            .map(QuestText::news)
+            .orElse("");
+    knownQuests = open;
+    return news;
+  }
+
   /** Trading; leaving the shop goes back to the given screen. */
   void openShop(List<String> stock, Screen back) {
     setScreen(new ShopScreen(this, stock, back));
@@ -215,6 +238,7 @@ public final class RpgGame extends Game {
     if (hasSave()) {
       try {
         world = World.restore(content, saveFile.read(), Dice.random());
+        knownQuests = world.getState().getQuests().open();
         debugging = false;
         notice = "Game loaded";
       } catch (IOException e) {
@@ -240,6 +264,7 @@ public final class RpgGame extends Game {
       return;
     }
     world = World.newGame(content, Dice.random());
+    knownQuests = List.of();
     if (hasSave()) {
       load();
     } else {

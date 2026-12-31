@@ -93,6 +93,12 @@ final class Canvas implements Disposable {
     text(text, centerX - layout.width / 2, y, color);
   }
 
+  /** Breaks the text into lines and returns how high they are together. */
+  float wrapped(String text, float x, float y, float width, Color color) {
+    font.setColor(color);
+    return Math.abs(font.draw(batch, text, x, y, width, Align.left, true).height);
+  }
+
   /** Text that ends at {@code right}. */
   void right(String text, float right, float y, Color color) {
     layout.setText(font, text);

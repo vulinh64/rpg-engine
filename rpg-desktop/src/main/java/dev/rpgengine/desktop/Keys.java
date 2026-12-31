@@ -53,6 +53,10 @@ final class Keys {
     return pressed(Input.Keys.K);
   }
 
+  static boolean quests() {
+    return pressed(Input.Keys.J);
+  }
+
   static boolean save() {
     return pressed(Input.Keys.F5);
   }

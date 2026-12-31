@@ -33,6 +33,9 @@ public final class GameState {
   private GridPos position;
   private Direction facing = Direction.DOWN;
 
+  /** Set as soon as the state belongs to a world, which knows the quests. */
+  private QuestLog quests;
+
   public GameState(List<PartyMember> party, String mapId, GridPos position) {
     this.party = List.copyOf(party);
     this.mapId = mapId;

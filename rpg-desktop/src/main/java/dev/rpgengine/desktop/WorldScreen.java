@@ -4,6 +4,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.quest.QuestDefinition;
 import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.script.Charge;
 import dev.rpgengine.core.script.Command;
@@ -27,6 +28,7 @@ final class WorldScreen extends ScreenAdapter {
   private final World world;
   private final Canvas canvas;
   private final ItemText text;
+  private final QuestText questText;
   private MapView view;
 
   /** The tile the party is walking away from, and how long the step has taken so far. */
@@ -51,10 +53,11 @@ final class WorldScreen extends ScreenAdapter {
    */
   WorldScreen(RpgGame game, String notice) {
     this.game = game;
-    this.notice = notice;
     this.world = game.getWorld();
+    this.notice = notice.isEmpty() ? game.questNews() : notice;
     this.canvas = game.getCanvas();
     this.text = new ItemText(world.getContent());
+    this.questText = new QuestText(world.getContent());
     this.view = new MapView(game, world.map(), 0, 0);
     this.from = world.getState().getPosition();
   }
@@ -105,6 +108,10 @@ final class WorldScreen extends ScreenAdapter {
     }
     if (Keys.skills()) {
       game.openSkills();
+      return;
+    }
+    if (Keys.quests()) {
+      game.openQuests();
       return;
     }
     if (Keys.save()) {
@@ -159,7 +166,14 @@ final class WorldScreen extends ScreenAdapter {
     option = 0;
     while (script != null && prompt == null) {
       switch (script.next().orElse(null)) {
-        case null -> script = null;
+        case null -> {
+          script = null;
+          String news = game.questNews();
+          if (!news.isEmpty()) {
+            notice = news;
+            noticeLeft = NOTICE_SECONDS;
+          }
+        }
         case Command.Warp warp -> {
           world.warp(warp.map(), warp.pos());
           arrive();
@@ -200,7 +214,11 @@ final class WorldScreen extends ScreenAdapter {
           facing(npc),
           FigureSheets.STANDING,
           Color.WHITE);
-      view.tag(npc.name(), npc.pos().x(), npc.pos().y(), Color.WHITE);
+      view.tag(
+          npc.name(),
+          npc.pos().x(),
+          npc.pos().y(),
+          state.getQuests().concerns(npc) ? Color.GOLD : Color.WHITE);
     }
     for (EnemyGroup group : world.enemies()) {
       view.figure(
@@ -221,6 +239,8 @@ final class WorldScreen extends ScreenAdapter {
     }
     if (prompt instanceof Command.Say say) {
       canvas.dialogue(say.speaker(), say.text());
+    } else if (prompt instanceof Command.QuestDone done) {
+      canvas.dialogue("Quest finished: " + done.quest().title(), describe(done));
     } else if (prompt instanceof Command.Choice choice) {
       canvas.dialogue(null, choice.text());
       canvas.menu(
@@ -230,6 +250,9 @@ final class WorldScreen extends ScreenAdapter {
           Canvas.HEIGHT - 110);
       if (!choice.bill().isEmpty()) {
         drawBill(choice.bill());
+      }
+      if (choice.quest() != null) {
+        drawQuest(choice.quest());
       }
     }
     canvas.end();
@@ -284,6 +307,29 @@ final class WorldScreen extends ScreenAdapter {
       canvas.bar(92, y, 70, member.getResource(), member.stats().maxResource(), Color.SKY);
       y += 11;
     }
+  }
+
+  /** What the party is asked to accept, and what it gets for it. */
+  private void drawQuest(QuestDefinition quest) {
+    List<String> reward = questText.reward(quest.reward());
+    float left = 416;
+    float height = (reward.size() + 3) * 20f + 22;
+    float top = Canvas.HEIGHT - 110 - height;
+    canvas.panel(left - 12, top, Canvas.WIDTH - left + 6, height);
+    canvas.text(quest.title(), left, top + 9, Color.GOLD);
+    canvas.text(QuestText.kind(quest), left, top + 29, Color.LIGHT_GRAY);
+    canvas.text("Reward", left, top + 53, Color.SKY);
+    for (int i = 0; i < reward.size(); i++) {
+      canvas.text(reward.get(i), left, top + 73 + i * 20, Color.WHITE);
+    }
+  }
+
+  private String describe(Command.QuestDone done) {
+    List<String> reward = questText.reward(done.quest().reward());
+    String received = reward.isEmpty() ? "" : "You receive " + String.join(", ", reward) + ".";
+    return done.levelUps().isEmpty()
+        ? received
+        : received + "\nNew level: " + String.join(", ", done.levelUps()) + ".";
   }
 
   /** Characters turn to the party for as long as they talk with it. */

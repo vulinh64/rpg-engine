@@ -70,7 +70,7 @@ class EditorTest {
     for (String file :
         List.of(
             "game.json", "statuses.json", "spells.json", "items.json", "heroes.json",
-            "monsters.json")) {
+            "monsters.json", "quests.json")) {
       Files.copy(DEMO.resolve(file), folder.resolve(file));
     }
     workspace = Workspace.open(folder);

@@ -26,10 +26,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 /** Exploring the maps: walking, talking, and getting into and out of battles. */
-@RequiredArgsConstructor
 public final class World {
 
   private static final int PLACEMENT_STEPS = 12;
@@ -43,6 +41,13 @@ public final class World {
 
   /** Tiles walked since the party last regenerated. */
   private int steps;
+
+  World(GameContent content, GameState state, Dice dice) {
+    this.content = content;
+    this.state = state;
+    this.dice = dice;
+    state.setQuests(new QuestLog(content, state));
+  }
 
   public static World newGame(GameContent content, Dice dice) {
     GameContent.Start start = content.start();
@@ -369,7 +374,11 @@ public final class World {
   }
 
   private static String defeatedKey(EnemyGroup group) {
-    return "defeated:" + group.id();
+    return defeatedKey(group.id());
+  }
+
+  static String defeatedKey(String group) {
+    return "defeated:" + group;
   }
 
   private static String goneKey(EnemyGroup group) {

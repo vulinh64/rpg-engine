@@ -4,11 +4,13 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.Loot;
+import dev.rpgengine.core.quest.QuestDefinition;
 import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.script.Command;
+import dev.rpgengine.core.script.Condition;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.Exit;
 import dev.rpgengine.core.world.GameMap;
@@ -31,6 +33,7 @@ final class ContentValidator {
   private final Set<String> skills;
   private final Set<String> items;
   private final Set<String> units;
+  private final Set<String> quests;
   private final Map<String, GameMap> maps;
   private final List<String> problems = new ArrayList<>();
 
@@ -40,6 +43,7 @@ final class ContentValidator {
     this.skills = ids("skill", content.skills(), SkillDefinition::id);
     this.items = ids("item", content.items(), ItemDefinition::id);
     this.units = ids("unit", content.units(), UnitDefinition::id);
+    this.quests = ids("quest", content.quests(), QuestDefinition::id);
     ids("map", content.maps(), GameMap::id);
     this.maps =
         content.maps().stream()
@@ -52,6 +56,8 @@ final class ContentValidator {
     validator.checkRules();
     validator.checkItems();
     validator.checkMaps();
+    QuestCheck questCheck = new QuestCheck(content, validator.problems::add);
+    content.quests().forEach(questCheck::quest);
     return List.copyOf(validator.problems);
   }
 
@@ -141,6 +147,7 @@ final class ContentValidator {
         require(entityIds.add("npc " + npc.id()), "npc id used twice: " + npc.id());
         checkPosition("npc " + npc.id(), map.id(), npc.pos());
         npc.pages().forEach(page -> checkScript("npc " + npc.id(), map.id(), page.commands()));
+        npc.pages().forEach(page -> checkCondition("npc " + npc.id(), page.when()));
       }
       for (EnemyGroup group : map.enemies()) {
         String groupName = "enemy group " + group.id();
@@ -180,9 +187,15 @@ final class ContentValidator {
         case Command.Choice choice -> {
           require(!choice.options().isEmpty(), where + ": a choice has no options");
           choice.options().forEach(option -> checkScript(where, map, option.then()));
+          choice.options().forEach(option -> checkCondition(where, option.when()));
+          require(
+              choice.options().isEmpty()
+                  || choice.options().stream().anyMatch(option -> option.when() == null),
+              where + ": a choice needs an answer that is always there");
         }
         case Command.Branch branch -> {
           require(branch.when() != null, where + ": an if has no condition");
+          checkCondition(where, branch.when());
           checkScript(where, map, branch.then());
           checkScript(where, map, branch.otherwise());
         }
@@ -191,6 +204,21 @@ final class ContentValidator {
           require(
               fights.ticket() >= 0 && fights.extraPercent() >= 0 && fights.mostUnits() > 0,
               where + ": a colosseum needs room for opponents and no negative numbers");
+        }
+        case Command.QuestOffer offer -> {
+          known(where, "quest", quests, Collections.singleton(offer.quest()));
+          require(
+              offer.text() != null && offer.accept() != null && offer.decline() != null,
+              where + ": a quest offer needs a text and both answers");
+          checkScript(where, map, offer.then());
+          checkScript(where, map, offer.otherwise());
+        }
+        case Command.QuestFinish finish ->
+            known(where, "quest", quests, Collections.singleton(finish.quest()));
+        case Command.QuestStart start ->
+            known(where, "quest", quests, Collections.singleton(start.quest()));
+        case Command.QuestDone _ -> {
+          // Never comes from a file.
         }
         case Command.Give give -> {
           known(where, "item", items, Collections.singleton(give.item()));
@@ -229,6 +257,13 @@ final class ContentValidator {
           // Nothing to look up.
         }
       }
+    }
+  }
+
+  private void checkCondition(String where, Condition condition) {
+    if (condition != null && condition.quest() != null) {
+      known(where, "quest", quests, List.of(condition.quest()));
+      require(condition.questIs() != null, where + ": what has quest " + condition.quest() + " to be?");
     }
   }
 

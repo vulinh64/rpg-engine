@@ -1,0 +1,39 @@
+// The first chapter. Steps follow from what the party has done; the last one is handed in with "quest-finish".
+[
+  {
+    "id": "road-south",
+    "title": "The Road South",
+    "main": true,
+    "level": 1,
+    "giver": "guard",
+    "steps": [
+      {"text": "Clear the beasts off the road south of the gate.", "defeat": "beasts"},
+      {"text": "Ask the ferryman by the lake what he has seen.", "switchOn": "ferryman-asked"},
+      {"text": "Cross the lake and stop those who chant in the cave.", "defeat": "ritual"},
+      {"text": "Beat the guardian deeper in the cave.", "defeat": "boss"},
+      {"text": "Tell the guard in town that the road is safe."}
+    ],
+    "reward": {"money": 400, "experience": 80, "items": {"great-might-potion": 1}}
+  },
+  {
+    "id": "quiet-fields",
+    "title": "Quiet Fields",
+    "level": 2,
+    "giver": "farmer",
+    "steps": [
+      {"text": "Destroy the spider nest in the cave across the lake.", "defeat": "nest"},
+      {"text": "Tell the farmer in town that the spiders are gone."}
+    ],
+    "reward": {"money": 80, "experience": 20, "items": {"healing-potion": 2}}
+  },
+  {
+    "id": "empty-shelves",
+    "title": "Empty Shelves",
+    "level": 2,
+    "giver": "innkeeper",
+    "steps": [
+      {"text": "Bring the innkeeper 3 Tonics.", "item": "tonic", "count": 3}
+    ],
+    "reward": {"money": 120, "experience": 20}
+  }
+]
