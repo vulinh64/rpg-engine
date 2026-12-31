@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ScriptRunnerTest {
 
@@ -69,6 +71,36 @@ class ScriptRunnerTest {
 
     assertEquals(Optional.of(say("Too expensive")), new ScriptRunner(night, guests).next());
     assertEquals(10, guests.getMoney());
+  }
+
+  /** 30, 10 for each level, and from level 5 on 64 for missing health and 60 for resource. */
+  @ParameterizedTest
+  @CsvSource({"4,70", "5,204"})
+  void anInnTakesCareOfBeginnersForFree(int level, int price) {
+    PartyMember hero = member("hero", level);
+    PartyMember other = member("other");
+    hero.recover(hero.stats().maxHealth(), hero.stats().maxResource());
+    other.recover(1, other.stats().maxResource() - 20);
+    GameState guests = new GameState(List.of(hero, other), "m", GridPos.of(0, 0));
+    Command inn =
+        Command.Inn.builder()
+            .text("{price}")
+            .stay("Stay")
+            .leave("Leave")
+            .base(30)
+            .perLevel(10)
+            .perHealth(1)
+            .perResource(3)
+            .freeUntil(5)
+            .build();
+
+    Command.Choice offer =
+        (Command.Choice) new ScriptRunner(List.of(inn), guests).next().orElseThrow();
+
+    assertEquals(String.valueOf(price), offer.text());
+    assertEquals(
+        level < 5 ? List.of(0, 0, 5, 5) : List.of(0, 0, 0, 0),
+        offer.bill().stream().map(Charge::freeUntil).toList());
   }
 
   /** 1000, 30 for each of the 2 levels, 1 for each of 65 health and 2 for each of 5 resource. */

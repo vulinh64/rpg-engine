@@ -247,7 +247,11 @@ final class WorldScreen extends ScreenAdapter {
     for (Charge charge : bill) {
       Color color = charge.amount() == 0 ? Color.GRAY : Color.WHITE;
       canvas.text(describe(charge), left, y, color);
-      canvas.right("%,d".formatted(charge.amount()), right, y, color);
+      if (charge.isFree()) {
+        canvas.right("free until L" + charge.freeUntil(), right, y, Color.LIME);
+      } else {
+        canvas.right("%,d".formatted(charge.amount()), right, y, color);
+      }
       y += 20;
     }
     int total = bill.stream().mapToInt(Charge::amount).sum();
@@ -302,9 +306,14 @@ final class WorldScreen extends ScreenAdapter {
     return switch (charge.kind()) {
       case NIGHT -> "The night";
       case LEVEL -> "Level %d x %d".formatted(charge.count(), charge.each());
-      case HEALTH -> "%,d missing HP x %d".formatted(charge.count(), charge.each());
-      case RESOURCE -> "%,d missing RP x %d".formatted(charge.count(), charge.each());
+      case HEALTH -> missing(charge, "HP");
+      case RESOURCE -> missing(charge, "RP");
       case AILMENT -> charge.count() == 0 ? "No ailments" : "Curing ailments";
     };
+  }
+
+  private static String missing(Charge charge, String what) {
+    String missing = "%,d missing %s".formatted(charge.count(), what);
+    return charge.isFree() ? missing : missing + " x " + charge.each();
   }
 }

@@ -99,11 +99,16 @@ public final class ScriptRunner {
       resource += stats.maxResource() - member.getResource();
     }
     int ailing = party.stream().anyMatch(PartyMember::isAiling) ? 1 : 0;
+    int freeUntil = level < inn.freeUntil() ? inn.freeUntil() : 0;
     return Stream.of(
             charge(Charge.Kind.NIGHT, 1, inn.base()),
             charge(Charge.Kind.LEVEL, level, inn.perLevel()),
-            charge(Charge.Kind.HEALTH, health, inn.perHealth()),
-            charge(Charge.Kind.RESOURCE, resource, inn.perResource()),
+            charge(Charge.Kind.HEALTH, health, inn.perHealth()).toBuilder()
+                .freeUntil(freeUntil)
+                .build(),
+            charge(Charge.Kind.RESOURCE, resource, inn.perResource()).toBuilder()
+                .freeUntil(freeUntil)
+                .build(),
             charge(Charge.Kind.AILMENT, ailing, inn.ailment()))
         .filter(charge -> charge.each() > 0)
         .toList();

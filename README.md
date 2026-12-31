@@ -224,7 +224,8 @@ and it happens even if the target itself isn't hit.
   no items, and nothing can be stolen. After a defeat the game goes on; only the ticket is lost.
 - `inn` offers a night that restores everyone. The price is `base`, plus `perLevel` for each level of the highest hero,
   `perHealth` and `perResource` for each point the party is missing, and `ailment` once if anyone has a lasting status
-  that isn't a buff. `{price}` in its `text` shows the sum, and a bill next to it lists each part; `then` and `otherwise` say what follows.
+  that isn't a buff. Missing points are free until the highest hero has the level `freeUntil`. `{price}` in its `text`
+  shows the sum, and a bill next to it lists each part; `then` and `otherwise` say what follows.
 
 ## Terrain
 

@@ -7,9 +7,10 @@ import lombok.Builder;
  *
  * @param count how much of it there is to pay for
  * @param each what one of it costs
+ * @param freeUntil the level from which on it has to be paid for, or 0 if it has to be now
  */
-@Builder
-public record Charge(Kind kind, int count, int each) {
+@Builder(toBuilder = true)
+public record Charge(Kind kind, int count, int each, int freeUntil) {
 
   /** What there is to pay for. */
   public enum Kind {
@@ -20,7 +21,11 @@ public record Charge(Kind kind, int count, int each) {
     AILMENT
   }
 
+  public boolean isFree() {
+    return freeUntil > 0;
+  }
+
   public int amount() {
-    return count * each;
+    return isFree() ? 0 : count * each;
   }
 }

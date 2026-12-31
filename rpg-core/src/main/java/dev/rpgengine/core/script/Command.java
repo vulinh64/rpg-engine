@@ -107,6 +107,8 @@ public sealed interface Command {
    * @param perLevel added for each level of the highest hero
    * @param perHealth added for each point of health the party is missing
    * @param perResource added for each point of resource the party is missing
+   * @param freeUntil the level of the highest hero from which on missing health and resource cost
+   *     anything; 0 for always
    * @param ailment added once if anyone has a status that isn't a buff
    * @param then what happens after the night
    * @param otherwise what happens if the party can't pay
@@ -120,6 +122,7 @@ public sealed interface Command {
       int perLevel,
       int perHealth,
       int perResource,
+      int freeUntil,
       int ailment,
       List<Command> then,
       List<Command> otherwise)

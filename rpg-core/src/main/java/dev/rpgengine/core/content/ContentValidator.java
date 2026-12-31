@@ -206,8 +206,9 @@ final class ContentValidator {
                   && inn.perLevel() >= 0
                   && inn.perHealth() >= 0
                   && inn.perResource() >= 0
+                  && inn.freeUntil() >= 0
                   && inn.ailment() >= 0,
-              where + ": an inn has a negative price");
+              where + ": an inn has a negative price or level");
           checkScript(where, map, inn.then());
           checkScript(where, map, inn.otherwise());
         }

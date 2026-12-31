@@ -140,7 +140,7 @@
           {"commands": [
             {"do": "inn", "text": "Welcome! A night for the whole party is {price} Coins. Here is the bill. Will you stay?",
               "stay": "Stay the night", "leave": "Not now",
-              "base": 20, "perLevel": 30, "perHealth": 1, "perResource": 1, "ailment": 500,
+              "base": 20, "perLevel": 30, "perHealth": 1, "perResource": 1, "freeUntil": 5, "ailment": 500,
               "then": [
                 {"do": "say", "text": "Everyone sleeps soundly. The whole party is fully rested."},
                 {"do": "say", "speaker": "Innkeeper", "text": "Good morning! Take care out there."}
