@@ -451,7 +451,7 @@ final class BattleScreen extends ScreenAdapter {
     if (!playback.busy()) {
       drawHighlights();
     }
-    for (Npc npc : world.npcs()) {
+    for (Npc npc : world.bystanders(enemies)) {
       view.figure(
           world.lookOf(npc),
           npc.pos().x(),

@@ -100,6 +100,11 @@ public final class World {
     return map().npcs();
   }
 
+  /** Who stays on the battlefield, in everyone's way. Fights for show have the ring to themselves. */
+  public List<Npc> bystanders(EnemyGroup group) {
+    return group.exhibition() ? List.of() : npcs();
+  }
+
   public List<EnemyGroup> enemies() {
     return map().enemies().stream()
         .filter(group -> !state.isOn(group.once() ? defeatedKey(group) : goneKey(group)))
@@ -204,7 +209,7 @@ public final class World {
    */
   public Battle startBattle(EnemyGroup group) {
     Set<GridPos> taken = new HashSet<>();
-    npcs().forEach(npc -> taken.add(npc.pos()));
+    bystanders(group).forEach(npc -> taken.add(npc.pos()));
     Set<GridPos> blocked = Set.copyOf(taken);
 
     List<Combatant> units = new ArrayList<>();

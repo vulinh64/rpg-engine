@@ -104,6 +104,23 @@ class ColosseumTest {
     assertEquals(1, world.getState().getParty().getFirst().getHealth());
   }
 
+  /** The keeper stands right where the foe is to appear. */
+  @Test
+  void theKeeperLeavesTheRingToTheFighters() {
+    GameContent empty = world(1).getContent();
+    Npc keeper = Npc.builder().id("keeper").name("Keeper").pos(RULES.pos()).build();
+    GameMap ring = empty.maps().getFirst().toBuilder().npcs(List.of(keeper)).build();
+    World world = World.newGame(empty.toBuilder().maps(List.of(ring)).build(), LUCKY);
+    world.getState().addMoney(100);
+    EnemyGroup group = world.colosseum(RULES).enter(List.of("foe"), 1);
+
+    Battle battle = world.startBattle(group);
+
+    assertEquals(RULES.pos(), battle.living(Team.ENEMIES).getFirst().getPosition());
+    assertEquals(List.of(), world.bystanders(group));
+    assertEquals(List.of(keeper), world.npcs());
+  }
+
   /** A lone hero who kills with one hit, and so do foes with enough power. */
   private static World world(int foePower) {
     GameContent plain = Fixtures.content(List.of("........"), List.of(), List.of());

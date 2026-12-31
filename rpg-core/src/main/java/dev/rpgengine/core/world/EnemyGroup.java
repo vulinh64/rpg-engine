@@ -14,8 +14,8 @@ import lombok.Builder;
  * @param inescapable whether the party has to fight to the end
  * @param once whether it stays away for good once beaten, such as a boss; others return when the
  *     party comes back to the map
- * @param exhibition a fight for show: there is nothing to steal or to find, and the game goes on
- *     after a defeat
+ * @param exhibition a fight for show: there is nothing to steal or to find, the game goes on after
+ *     a defeat, and the map's characters leave until it is over
  * @param extraPercent added to the experience and the money a victory brings
  */
 @Builder
