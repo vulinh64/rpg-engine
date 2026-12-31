@@ -58,6 +58,7 @@ final class BattleScreen extends ScreenAdapter {
 
   private static final int LOG_LINES = 5;
   private static final int PANEL_HEIGHT = 150;
+  private static final int INFO_HEIGHT = 56;
   private static final Color MOVE_TILE = new Color(0x1e8cffb0);
   private static final Color RANGE_TILE = new Color(0xd4704f80);
   private static final Color AREA_TILE = new Color(0xf0d060a0);
@@ -101,7 +102,7 @@ final class BattleScreen extends ScreenAdapter {
     this.arena = arena;
     this.canvas = game.getCanvas();
     this.map = world.map();
-    this.view = new MapView(game, map, PANEL_HEIGHT);
+    this.view = new MapView(game, map, INFO_HEIGHT, PANEL_HEIGHT);
     this.enemies = enemies;
     this.battle = world.startBattle(enemies);
     this.playback = new BattlePlayback(battle, this::report);
@@ -567,7 +568,7 @@ final class BattleScreen extends ScreenAdapter {
                           unit.getMaxResource(),
                           unit.getStats().move(),
                           unit.getStats().defence() + unit.getDefinition().armor());
-              canvas.panel(6, 6, 420, 44);
+              canvas.panel(6, 6, 420, INFO_HEIGHT - 12f);
               canvas.text(line, 14, 12, Color.WHITE);
               Optional<String> preview = preview(unit);
               canvas.text(preview.orElse(condition(unit)), 14, 30, Color.GOLD);

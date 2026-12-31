@@ -21,27 +21,31 @@ final class MapView {
   private final FigureSheets figures;
   private final TileLayout layout;
   private final GameMap map;
+  private final int topMargin;
   private final int bottomMargin;
   private float left;
   private float top;
 
   /**
-   * @param bottomMargin height at the bottom of the screen that is covered by panels; the map can
-   *     scroll far enough to stay clear of it
+   * @param topMargin height at the top of the screen that is covered by panels; the map can scroll
+   *     far enough to stay clear of it
+   * @param bottomMargin the same at the bottom
    */
-  MapView(RpgGame game, GameMap map, int bottomMargin) {
+  MapView(RpgGame game, GameMap map, int topMargin, int bottomMargin) {
     this.canvas = game.getCanvas();
     this.sheet = game.getTiles();
     this.figures = game.getFigures();
     this.layout = new TileLayout(sheet.getTileSet(), map);
     this.map = map;
+    this.topMargin = topMargin;
     this.bottomMargin = bottomMargin;
   }
 
-  /** Scrolls so that the point, in tiles, is as central as the map edges allow. */
+  /** Scrolls so that the point, in tiles, is as central between the panels as the edges allow. */
   void lookAt(float x, float y) {
     left = scroll((x + 0.5f) * TILE, map.width() * TILE, Canvas.WIDTH);
-    top = scroll((y + 0.5f) * TILE, map.height() * TILE, Canvas.HEIGHT - bottomMargin);
+    int free = Canvas.HEIGHT - topMargin - bottomMargin;
+    top = scroll((y + 0.5f) * TILE, map.height() * TILE, free) - topMargin;
   }
 
   void tiles() {

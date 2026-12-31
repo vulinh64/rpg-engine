@@ -74,6 +74,80 @@
     "drops": [{"item": "tonic", "chance": 30}, {"item": "dust-pouch", "chance": 20}]
   },
   {
+    "id": "skeleton",
+    "name": "Skeleton",
+    "growth": {
+      "strength": {"start": 5, "target": 17, "curve": 100},
+      "intelligence": {"start": 1, "target": 6, "curve": 100},
+      "vitality": {"start": 3, "target": 22, "curve": 100},
+      "speed": {"start": 5, "target": 16, "curve": 100},
+      "health": {"start": 28, "target": 380, "curve": 50}
+    },
+    "weaponPower": 24,
+    "attackRange": 1,
+    "accuracy": 80,
+    "evasion": 4,
+    "critChance": 0,
+    "critBonus": 50,
+    "statusResistances": {"poisoned": 100},
+    "properties": ["UNDEAD"],
+    "experience": 16,
+    "slayReward": 7,
+    "money": 14,
+    "carries": {"item": "tonic", "chance": 35},
+    "drops": [{"item": "tonic", "chance": 15}]
+  },
+  {
+    "id": "troll",
+    "name": "Troll",
+    "growth": {
+      "strength": {"start": 7, "target": 22, "curve": 100},
+      "intelligence": {"start": 1, "target": 6, "curve": 100},
+      "vitality": {"start": 6, "target": 32, "curve": 100},
+      "speed": {"start": 4, "target": 12, "curve": 100},
+      "health": {"start": 40, "target": 600, "curve": 50}
+    },
+    "weaponPower": 24,
+    "attackRange": 1,
+    "accuracy": 75,
+    "evasion": 2,
+    "critChance": 0,
+    "critBonus": 50,
+    "properties": ["REGEN"],
+    "regenPercent": 5,
+    "experience": 24,
+    "slayReward": 10,
+    "money": 20,
+    "carries": {"item": "might-potion", "chance": 30},
+    "drops": [{"item": "salve", "chance": 30}]
+  },
+  {
+    "id": "fire-spirit",
+    "name": "Fire Spirit",
+    "growth": {
+      "strength": {"start": 3, "target": 11, "curve": 100},
+      "intelligence": {"start": 6, "target": 28, "curve": 100},
+      "vitality": {"start": 3, "target": 20, "curve": 100},
+      "speed": {"start": 7, "target": 20, "curve": 100},
+      "health": {"start": 24, "target": 340, "curve": 50}
+    },
+    "weaponPower": 20,
+    "attackRange": 2,
+    "accuracy": 85,
+    "evasion": 10,
+    "critChance": 0,
+    "critBonus": 50,
+    "resistances": {"FIRE": 8},
+    "statusResistances": {"blazing": 100},
+    "skills": [{"skill": "fireball", "level": 1}],
+    "properties": ["FIERY"],
+    "experience": 20,
+    "slayReward": 9,
+    "money": 16,
+    "carries": {"item": "fire-flask", "chance": 35},
+    "drops": [{"item": "fire-flask", "chance": 15}]
+  },
+  {
     "id": "colossus",
     "name": "Colossus",
     "growth": {

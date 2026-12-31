@@ -51,7 +51,7 @@ final class WorldScreen extends ScreenAdapter {
     this.notice = notice;
     this.world = game.getWorld();
     this.canvas = game.getCanvas();
-    this.view = new MapView(game, world.map(), 0);
+    this.view = new MapView(game, world.map(), 0, 0);
     this.from = world.getState().getPosition();
   }
 
@@ -165,7 +165,7 @@ final class WorldScreen extends ScreenAdapter {
 
   /** Shows the map the party is on now. */
   private void arrive() {
-    view = new MapView(game, world.map(), 0);
+    view = new MapView(game, world.map(), 0, 0);
     from = world.getState().getPosition();
   }
 
