@@ -9,7 +9,6 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import dev.rpgengine.core.grid.GridPos;
-import dev.rpgengine.core.save.SaveFile;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -263,7 +262,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private PlaythroughSmoke(String folder, List<String> steps) {
     this.folder = folder;
     this.steps = steps;
-    this.game = new RpgGame(new SaveFile(Path.of(folder, "save.json")));
+    this.game = new RpgGame(Path.of(folder));
   }
 
   public static void main(String[] args) {

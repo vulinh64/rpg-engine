@@ -3,8 +3,10 @@ package dev.rpgengine.desktop;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+import dev.rpgengine.core.content.ContentException;
 import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.content.InstalledContent;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.save.SaveFile;
 import dev.rpgengine.core.script.Command;
@@ -14,14 +16,13 @@ import dev.rpgengine.core.world.World;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 /** Owns the game data and switches between exploring and fighting. */
-@RequiredArgsConstructor
 public final class RpgGame extends Game {
 
   private static final String CONTENT_PATH = "demo/";
@@ -29,6 +30,7 @@ public final class RpgGame extends Game {
   private static final String FIGURES_PATH = "demo/figures/figures.json";
 
   private final SaveFile saveFile;
+  private final InstalledContent installed;
   @Getter private Canvas canvas;
   @Getter private TileSheet tiles;
   @Getter private FigureSheets figures;
@@ -44,13 +46,29 @@ public final class RpgGame extends Game {
   /** The opponents picked last in the colosseum. */
   private final Map<String, Integer> opponents = new HashMap<>();
 
+  /**
+   * @param home the folder for the save and for the player's copy of the game data
+   */
+  public RpgGame(Path home) {
+    this.saveFile = new SaveFile(home.resolve("save.json"));
+    this.installed = new InstalledContent(home.resolve("data"), RpgGame::bundled);
+  }
+
   @Override
   public void create() {
     TileSet tileSet;
     FigureSet figureSet;
+    String notice = "";
     try (InputStream tilesJson = Gdx.files.internal(TILES_PATH).read();
         InputStream figuresJson = Gdx.files.internal(FIGURES_PATH).read()) {
-      content = ContentLoader.load(name -> Gdx.files.internal(CONTENT_PATH + name).read());
+      try {
+        installed.update();
+        content = installed.load();
+      } catch (IOException | ContentException e) {
+        Gdx.app.error("content", "Can't use the player's copy of the game data", e);
+        notice = "Your copy of the game data has mistakes. This is the original";
+        content = ContentLoader.load(RpgGame::bundled);
+      }
       tileSet = TileSet.load(tilesJson);
       figureSet = FigureSet.load(figuresJson);
     } catch (IOException e) {
@@ -60,7 +78,7 @@ public final class RpgGame extends Game {
     canvas = new Canvas();
     tiles = new TileSheet(tileSet);
     figures = new FigureSheets(figureSet);
-    openTitle(null);
+    openTitle(null, notice);
   }
 
   @Override
@@ -232,5 +250,10 @@ public final class RpgGame extends Game {
   private void openTitle(Screen back, String notice) {
     title = new TitleScreen(this, content.title(), back, notice);
     setScreen(title);
+  }
+
+  /** The game data that comes with the game. */
+  private static InputStream bundled(String name) {
+    return Gdx.files.internal(CONTENT_PATH + name).read();
   }
 }

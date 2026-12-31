@@ -1,7 +1,6 @@
 # RPG Engine
 
-A Java 25 engine for tile-based RPGs with turn-based battles on the map. Linux is the only packaged
-platform for now.
+A Java 25 engine for tile-based RPGs with turn-based battles on the map. It runs on Linux and 64-bit Windows.
 
 | Module | What it does |
 |---|---|
@@ -15,6 +14,7 @@ platform for now.
 ./mvnw package                                # build and test
 java -jar rpg-desktop/target/app/rpg-desktop.jar
 ./package-linux.sh                            # self-contained app in dist/, needs no Java
+./package-windows.sh                          # the same for Windows, built on Linux
 ./editor.sh                                   # editor for the demo content; takes another folder too
 ```
 
@@ -45,7 +45,7 @@ A `1` or `2` after the folder plays only that half; with separate folders both c
 | Hold Enter or Space | Battle | Speed up the animations |
 | Left / Right | Shop, arena | Switch between buying and selling; change a setting |
 
-There is one save, in `~/.local/share/rpg-engine/save.json` (or under `$XDG_DATA_HOME`). After a defeat
+There is one save, in `~/.my-rpg/save.json` (on Windows `C:\Users\<name>\.my-rpg`). After a defeat
 the game goes back to it. Arena battles don't touch the current game; Escape leaves them.
 
 The game opens with a main menu: start the game, debug mode, exit. Debug mode starts a game with the level, money,
@@ -127,6 +127,12 @@ without a picture in `demo/figures/figures.json` looks like the `fallback` there
 "Test fight" lets the computer fight a battle up to 1000 times with the data as it is on the screen, saved or
 not, and shows how often the party wins. The same data always gives the same result. The heroes wear nothing
 and, unless told otherwise, have spent their level's skill points on the spells listed first.
+
+## Game data
+
+The first start copies the game data to `~/.my-rpg/data`, and the game reads it from there. A newer build updates the
+copy as long as nobody has edited it; delete the folder to get the original back. If an edited copy has mistakes, the
+game says so and uses the data it comes with. `./editor.sh ~/.my-rpg/data` edits the copy. Pictures stay in the game.
 
 ## Abilities
 
