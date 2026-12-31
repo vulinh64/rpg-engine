@@ -83,6 +83,7 @@ the game goes back to it. Arena battles don't touch the current game; Escape lea
   must not be an exit itself.
 - `counters` are the solid characters the party can talk across, like the one in the shop.
 - When a map is removed or renamed, `movedMaps` says where saves made there continue.
+- An inn is a script: an `if` with `"when": {"moneyAtLeast": 20}`, then `pay` and `heal`.
 
 ## Terrain
 

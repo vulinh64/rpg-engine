@@ -16,6 +16,8 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.SetSwitch.class, name = "switch"),
   @JsonSubTypes.Type(value = Command.AddVariable.class, name = "add"),
   @JsonSubTypes.Type(value = Command.Give.class, name = "give"),
+  @JsonSubTypes.Type(value = Command.Pay.class, name = "pay"),
+  @JsonSubTypes.Type(value = Command.Heal.class, name = "heal"),
   @JsonSubTypes.Type(value = Command.Shop.class, name = "shop"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
 })
@@ -65,6 +67,13 @@ public sealed interface Command {
   /** Puts items into the party's inventory. */
   @Builder
   record Give(String item, int count) implements Command {}
+
+  /** Takes money from the party. Check first that it has enough: money stops at zero. */
+  @Builder
+  record Pay(int amount) implements Command {}
+
+  /** Restores the health and resource of the whole party. */
+  record Heal() implements Command {}
 
   @Builder
   record Branch(Condition when, List<Command> then, List<Command> otherwise) implements Command {

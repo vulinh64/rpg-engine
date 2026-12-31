@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.rpgengine.core.Fixtures;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.world.GameState;
+import dev.rpgengine.core.world.PartyMember;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,33 @@ class ScriptRunnerTest {
     assertEquals(Optional.of(say("many")), runner.next());
     assertEquals(Optional.of(say("end")), runner.next());
     assertTrue(runner.next().isEmpty());
+  }
+
+  @Test
+  void aNightAtTheInnCostsMoneyAndHealsEveryone() {
+    PartyMember hero = new PartyMember(Fixtures.unit("hero").build(), 1, 10);
+    PartyMember fallen = new PartyMember(Fixtures.unit("fallen").build(), 1, 10);
+    hero.recover(20, 3);
+    fallen.recover(0, 0);
+    GameState guests = new GameState(List.of(hero, fallen), "m", GridPos.of(0, 0));
+    guests.addMoney(30);
+    List<Command> night =
+        List.of(
+            Command.Branch.builder()
+                .when(Condition.builder().moneyAtLeast(20).build())
+                .then(List.of(new Command.Pay(20), new Command.Heal(), say("Good morning")))
+                .otherwise(List.of(say("Too expensive")))
+                .build());
+
+    assertEquals(Optional.of(say("Good morning")), new ScriptRunner(night, guests).next());
+    assertEquals(10, guests.getMoney());
+    for (PartyMember guest : guests.getParty()) {
+      assertEquals(65, guest.getHealth());
+      assertEquals(55, guest.getResource());
+    }
+
+    assertEquals(Optional.of(say("Too expensive")), new ScriptRunner(night, guests).next());
+    assertEquals(10, guests.getMoney());
   }
 
   private static Command.Option option(String text, int amount) {

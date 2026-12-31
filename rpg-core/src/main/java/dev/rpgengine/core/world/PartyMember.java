@@ -73,6 +73,12 @@ public final class PartyMember {
     this.resource = Math.clamp(resource, 0, stats().maxResource());
   }
 
+  /** Restores all health and resource. */
+  public void rest() {
+    health = stats().maxHealth();
+    resource = stats().maxResource();
+  }
+
   /** Returns the number of levels gained. A level-up restores health and resource. */
   public int gainExperience(int amount, ExperienceCurve curve) {
     int before = level;
@@ -82,8 +88,7 @@ public final class PartyMember {
       level++;
     }
     if (level > before) {
-      health = stats().maxHealth();
-      resource = stats().maxResource();
+      rest();
     }
     return level - before;
   }

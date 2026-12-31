@@ -185,6 +185,7 @@ final class ContentValidator {
           known(where, "item", items, Collections.singleton(give.item()));
           require(give.count() > 0, where + ": gives no " + give.item());
         }
+        case Command.Pay pay -> require(pay.amount() > 0, where + ": a payment must be positive");
         case Command.Shop shop -> {
           require(!shop.stock().isEmpty(), where + ": a shop sells nothing");
           known(where, "item", items, shop.stock());
@@ -192,7 +193,7 @@ final class ContentValidator {
               .filter(item -> shop.stock().contains(item.id()) && item.price() <= 0)
               .forEach(item -> problems.add(where + ": " + item.id() + " has no price"));
         }
-        case Command.Say _, Command.SetSwitch _, Command.AddVariable _ -> {
+        case Command.Say _, Command.SetSwitch _, Command.AddVariable _, Command.Heal _ -> {
           // Nothing to look up.
         }
       }

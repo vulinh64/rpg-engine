@@ -112,7 +112,7 @@
         "T............TT............T",
         "T..#####...RRRRR....#####..T",
         "T..#####...RRRRR....#####..T",
-        "T..#####...RDRRR....#####..T",
+        "T..#####...RDRRR....#d###..T",
         "T...,.......,........,.....T",
         "T...,.......,........,.....T",
         "T...,,,,,,,,,,,,,,,,,,.....T",
@@ -131,6 +131,7 @@
       ],
       "exits": [
         {"pos": {"x": 12, "y": 4}, "map": "shop", "to": {"x": 4, "y": 7}, "facing": "UP"},
+        {"pos": {"x": 21, "y": 4}, "map": "inn", "to": {"x": 4, "y": 7}, "facing": "UP"},
         {"pos": {"x": 12, "y": 19}, "map": "field", "to": {"x": 12, "y": 2}, "facing": "DOWN"},
         {"pos": {"x": 13, "y": 19}, "map": "field", "to": {"x": 13, "y": 2}, "facing": "DOWN"}
       ],
@@ -157,7 +158,12 @@
         ]},
         {"id": "villager", "name": "Villager", "pos": {"x": 14, "y": 11}, "pages": [
           {"commands": [
-            {"do": "say", "speaker": "Villager", "text": "Looking for the shop? It's the house with the red roof. The door is always open."}
+            {"do": "say", "speaker": "Villager", "text": "Looking for the shop? It's the house with the red roof. If you're tired, the inn is east of it."}
+          ]}
+        ]},
+        {"id": "inn-sign", "name": "Inn", "pos": {"x": 23, "y": 5}, "pages": [
+          {"look": "sign", "commands": [
+            {"do": "say", "text": "Warm beds, 20 Coins a night for the whole party."}
           ]}
         ]},
         {"id": "shop-sign", "name": "Shop", "pos": {"x": 14, "y": 5}, "pages": [
@@ -193,6 +199,42 @@
             {"do": "say", "speaker": "Merchant", "text": "The road is open again! Have a look at what came in."},
             {"do": "shop", "stock": ["salve", "tonic", "clear-drops", "fire-flask", "iron-blade", "leather-cap", "iron-helm", "soft-boots"]},
             {"do": "say", "speaker": "Merchant", "text": "Come back any time."}
+          ]}
+        ]}
+      ]
+    },
+    {
+      "id": "inn", "name": "Inn", "solid": "1234-_[]()MmNnVvcdeob", "counters": "cde",
+      "rows": [
+        "1--------2",
+        "[M.N.M.V.]",
+        "[m.n.m.v.]",
+        "[........]",
+        "[....cdde]",
+        "[........]",
+        "[..rrrr..]",
+        "[o.rrrr.b]",
+        "3__(X)___4"
+      ],
+      "exits": [
+        {"pos": {"x": 4, "y": 8}, "map": "town", "to": {"x": 21, "y": 5}, "facing": "DOWN"}
+      ],
+      "npcs": [
+        {"id": "innkeeper", "name": "Innkeeper", "pos": {"x": 6, "y": 3}, "pages": [
+          {"commands": [
+            {"do": "choice", "text": "Welcome! A night for the whole party is 20 Coins. Will you stay?", "options": [
+              {"text": "Stay the night", "then": [
+                {"do": "if", "when": {"moneyAtLeast": 20}, "then": [
+                  {"do": "pay", "amount": 20},
+                  {"do": "heal"},
+                  {"do": "say", "text": "Everyone sleeps soundly. The whole party is fully rested."},
+                  {"do": "say", "speaker": "Innkeeper", "text": "Good morning! Take care out there."}
+                ], "otherwise": [
+                  {"do": "say", "speaker": "Innkeeper", "text": "I'm afraid that isn't enough. Come back when you have 20 Coins."}
+                ]}
+              ]},
+              {"text": "Not now"}
+            ]}
           ]}
         ]}
       ]

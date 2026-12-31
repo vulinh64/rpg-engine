@@ -24,7 +24,8 @@ import java.util.stream.Stream;
  *
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
- * showing, {@code at:x,y} and {@code map:id} fail unless the party is there.
+ * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
+ * unless it has that much.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -33,7 +34,14 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
 
   private static final List<String> STEPS =
       Stream.of(
-              talkAndSave(), partyMenu(), shop(), arenaBattle(), storyBattle(), idleTurns(), reload())
+              talkAndSave(),
+              partyMenu(),
+              shop(),
+              inn(),
+              arenaBattle(),
+              storyBattle(),
+              idleTurns(),
+              reload())
           .flatMap(List::stream)
           .toList();
 
@@ -70,6 +78,16 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Enter", "wait*1", "shot:6e-buying", "Right", "wait*1", "Enter", "wait*1", "shot:6f-selling",
         "Escape", "wait*3", "expect:WorldScreen", "Down*40", "wait*12", "map:town",
         "shot:6g-outside", "F9", "wait*2", "at:12,8");
+  }
+
+  /** Pays for a night at the inn and loads the game from before. */
+  private static List<String> inn() {
+    return List.of(
+        "Up*2", "wait*12", "Right*85", "wait*12", "at:21,7", "shot:6h-inn-front",
+        "Up*25", "wait*12", "map:inn", "at:4,7", "Up*12", "wait*12", "Right*12", "wait*12",
+        "Up*2", "wait*3", "at:6,5", "money:60", "Enter", "wait*2", "shot:6i-innkeeper",
+        "Enter", "wait*2", "money:40", "shot:6j-rested", "Enter", "wait*2", "Enter", "wait*2",
+        "Down*2", "wait*12", "at:6,6", "F9", "wait*2", "map:town", "at:12,8", "money:60");
   }
 
   private static List<String> arenaBattle() {
@@ -217,6 +235,10 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("map:")) {
       check(action, "map:" + game.getWorld().map().id());
+      return;
+    }
+    if (action.startsWith("money:")) {
+      check(action, "money:" + game.getWorld().getState().getMoney());
       return;
     }
     String[] parts = action.split("\\*");
