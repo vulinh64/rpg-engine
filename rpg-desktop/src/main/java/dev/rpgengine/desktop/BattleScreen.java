@@ -2,7 +2,6 @@ package dev.rpgengine.desktop;
 
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
-import dev.rpgengine.core.battle.AttackAngle;
 import dev.rpgengine.core.battle.Battle;
 import dev.rpgengine.core.battle.BattleAi;
 import dev.rpgengine.core.battle.BattleEvent;
@@ -11,13 +10,15 @@ import dev.rpgengine.core.battle.Outcome;
 import dev.rpgengine.core.battle.Team;
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.SkillDefinition;
-import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
 import dev.rpgengine.core.world.EnemyGroup;
 import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.core.world.Npc;
+import dev.rpgengine.core.world.PartyBag;
 import dev.rpgengine.core.world.Rewards;
 import dev.rpgengine.core.world.World;
 import java.util.ArrayDeque;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import lombok.Builder;
 
 /** The player's side of a battle, on the map where it broke out. */
 final class BattleScreen extends ScreenAdapter {
@@ -36,16 +38,20 @@ final class BattleScreen extends ScreenAdapter {
     BROWSE,
     MOVE,
     MENU,
+    ITEMS,
     AIM,
     OVER
   }
+
+  /** A line of the menu, and what choosing it does. */
+  @Builder
+  private record Entry(String label, Runnable choose) {}
 
   /** How much faster events play while confirm is held. */
   private static final int FAST = 4;
 
   private static final int LOG_LINES = 5;
   private static final int PANEL_HEIGHT = 150;
-  private static final int MENU_ATTACK = 0;
   private static final Color MOVE_TILE = new Color(0x1e8cffb0);
   private static final Color RANGE_TILE = new Color(0xd4704f80);
   private static final Color AREA_TILE = new Color(0xf0d060a0);
@@ -73,8 +79,8 @@ final class BattleScreen extends ScreenAdapter {
   private Combatant selected;
   private int menuIndex;
 
-  /** The skill being aimed, or null for a basic attack. */
-  private SkillDefinition aimed;
+  /** What is being aimed, or was last. */
+  private BattleAction aimed;
 
   private Rewards rewards;
 
@@ -168,7 +174,7 @@ final class BattleScreen extends ScreenAdapter {
       endPhase();
       return;
     }
-    if (mode == Mode.MENU) {
+    if (mode == Mode.MENU || mode == Mode.ITEMS) {
       updateMenu();
       return;
     }
@@ -182,7 +188,10 @@ final class BattleScreen extends ScreenAdapter {
 
   private void cancel() {
     switch (mode) {
-      case AIM -> mode = Mode.MENU;
+      case AIM, ITEMS -> {
+        cursor = selected.getPosition();
+        mode = Mode.MENU;
+      }
       case MENU -> {
         // Back to choosing a spot, as long as the hero has not acted.
         cursor = selected.getPosition();
@@ -243,7 +252,7 @@ final class BattleScreen extends ScreenAdapter {
         }
       }
       case AIM -> act();
-      case MENU, OVER -> {
+      case MENU, ITEMS, OVER -> {
         // Handled elsewhere.
       }
     }
@@ -251,92 +260,97 @@ final class BattleScreen extends ScreenAdapter {
 
   private void openMenu() {
     mode = Mode.MENU;
-    menuIndex = MENU_ATTACK;
+    menuIndex = 0;
     cursor = selected.getPosition();
   }
 
   private void updateMenu() {
-    List<SkillDefinition> known = knownSkills();
-    int turnIndex = known.size() + 1;
-    menuIndex = Keys.select(menuIndex, menuEntries().size());
+    List<Entry> entries = menuEntries();
+    menuIndex = Keys.select(menuIndex, entries.size());
     if (Keys.cancel()) {
       cancel();
     } else if (Keys.confirm()) {
-      if (menuIndex == MENU_ATTACK) {
-        aim(null);
-      } else if (menuIndex < turnIndex) {
-        SkillDefinition skill = known.get(menuIndex - 1);
-        if (battle.canUse(selected, skill)) {
-          aim(skill);
-        }
-      } else if (menuIndex == turnIndex) {
-        battle.face(selected, selected.getFacing().clockwise());
-      } else {
-        battle.finish(selected);
-        deselect();
-      }
+      entries.get(menuIndex).choose().run();
     }
   }
 
-  private void aim(SkillDefinition skill) {
-    aimed = skill;
+  private void aim(BattleAction action) {
+    aimed = action;
     mode = Mode.AIM;
     // Start on something worth hitting, so most attacks need no aiming at all.
     cursor =
-        battle.living(Team.ENEMIES).stream()
+        battle.getUnits().stream()
+            .filter(Combatant::isAlive)
             .map(Combatant::getPosition)
-            .filter(_ -> skill == null || skill.target() == SkillTarget.ENEMY)
             .filter(this::inRange)
+            .filter(pos -> !action.targets(pos).isEmpty())
             .findFirst()
             .orElse(selected.getPosition());
   }
 
   private void act() {
-    if (!inRange(cursor)) {
-      return;
+    if (inRange(cursor) && !aimed.targets(cursor).isEmpty()) {
+      playback.play(aimed.perform(cursor));
+      deselect();
     }
-    if (aimed != null) {
-      if (battle.targetsOf(selected, aimed, center()).isEmpty()) {
-        return;
-      }
-      playback.play(battle.cast(selected, aimed, cursor));
-    } else {
-      Optional<Combatant> target = enemyAtCursor();
-      if (target.isEmpty()) {
-        return;
-      }
-      playback.play(battle.attack(selected, target.get()));
-    }
-    deselect();
-  }
-
-  private Optional<Combatant> enemyAtCursor() {
-    return battle.unitAt(cursor).filter(unit -> unit.getTeam() == Team.ENEMIES);
   }
 
   private boolean inRange(GridPos pos) {
-    int range = aimed == null ? selected.getDefinition().attackRange() : aimed.range();
-    return selected.getPosition().distanceTo(pos) <= range;
-  }
-
-  private GridPos center() {
-    return aimed.target() == SkillTarget.SELF ? selected.getPosition() : cursor;
+    return selected.getPosition().distanceTo(pos) <= aimed.range();
   }
 
   private List<SkillDefinition> knownSkills() {
     return selected.getDefinition().skills().stream().map(skills::get).toList();
   }
 
-  private List<String> menuEntries() {
-    List<String> entries = new ArrayList<>();
-    entries.add("Attack");
+  private List<Entry> menuEntries() {
+    return mode == Mode.ITEMS ? itemEntries() : actionEntries();
+  }
+
+  private List<Entry> actionEntries() {
+    BattleActions actions = new BattleActions(battle, skills, selected);
+    List<Entry> entries = new ArrayList<>();
+    entries.add(entry("Attack", () -> aim(actions.attack())));
     for (SkillDefinition skill : knownSkills()) {
-      String note = battle.canUse(selected, skill) ? "" : "  (can't)";
-      entries.add(skill.name() + "  " + skill.cost() + note);
+      String label = skill.name() + "  " + skill.cost();
+      entries.add(
+          battle.canUse(selected, skill)
+              ? entry(label, () -> aim(actions.cast(skill)))
+              : entry(label + "  (can't)", () -> {}));
     }
-    entries.add("Turn");
-    entries.add("Wait");
+    if (selected.getDefinition().canSteal()) {
+      entries.add(entry("Steal", () -> aim(actions.steal())));
+    }
+    if (!battleItems().isEmpty()) {
+      entries.add(entry("Item", this::openItems));
+    }
+    entries.add(entry("Turn", () -> battle.face(selected, selected.getFacing().clockwise())));
+    entries.add(entry("Wait", this::rest));
     return entries;
+  }
+
+  private List<Entry> itemEntries() {
+    BattleActions actions = new BattleActions(battle, skills, selected);
+    PartyBag bag = world.bag();
+    return battleItems().stream()
+        .map(item -> entry(item.name() + "  x" + bag.count(item), () -> aim(actions.use(item))))
+        .toList();
+  }
+
+  private List<ItemDefinition> battleItems() {
+    return world.bag().items().stream()
+        .filter(item -> item.kind() == ItemKind.CONSUMABLE || item.kind() == ItemKind.BATTLE)
+        .toList();
+  }
+
+  private void openItems() {
+    mode = Mode.ITEMS;
+    menuIndex = 0;
+  }
+
+  private void rest() {
+    battle.finish(selected);
+    deselect();
   }
 
   private void report(BattleEvent event) {
@@ -361,7 +375,11 @@ final class BattleScreen extends ScreenAdapter {
           case DAMAGED ->
               actor + " takes " + event.amount() + (target.isEmpty() ? "" : " from " + event.detail());
           case HEALED -> target + " recovers " + event.amount();
+          case RESTORED -> target + " recovers " + event.amount() + " RP";
           case DRAINED -> actor + " drains " + event.amount();
+          case ITEM_USED -> actor + " uses " + event.detail();
+          case STOLEN -> actor + " steals " + event.detail();
+          case STEAL_FAILED -> actor + " fails to steal from " + target;
           case STATUS_APPLIED -> target + ": " + event.detail();
           case STATUS_RESISTED -> target + " resists " + event.detail();
           case STATUS_ENDED -> actor + ": " + event.detail() + " ends";
@@ -378,7 +396,7 @@ final class BattleScreen extends ScreenAdapter {
     }
     for (Npc npc : world.npcs()) {
       view.figure(
-          npc.id(),
+          world.lookOf(npc),
           npc.pos().x(),
           npc.pos().y(),
           Direction.DOWN,
@@ -400,8 +418,9 @@ final class BattleScreen extends ScreenAdapter {
     }
     drawInfo();
     drawLog();
-    if (mode == Mode.MENU && !playback.busy()) {
-      canvas.menu(menuEntries(), menuIndex, Canvas.WIDTH - 200, Canvas.HEIGHT - 10);
+    if ((mode == Mode.MENU || mode == Mode.ITEMS) && !playback.busy()) {
+      List<String> labels = menuEntries().stream().map(Entry::label).toList();
+      canvas.menu(labels, menuIndex, Canvas.WIDTH - 200, Canvas.HEIGHT - 10);
     } else if (mode == Mode.OVER) {
       drawResult();
     }
@@ -426,7 +445,7 @@ final class BattleScreen extends ScreenAdapter {
       for (int y = 0; y < map.height(); y++) {
         for (int x = 0; x < map.width(); x++) {
           GridPos pos = GridPos.of(x, y);
-          if (aimed != null && inRange(cursor) && pos.distanceTo(center()) <= aimed.radius()) {
+          if (inRange(cursor) && pos.distanceTo(cursor) <= aimed.radius()) {
             view.highlight(pos, AREA_TILE);
           } else if (inRange(pos)) {
             view.highlight(pos, RANGE_TILE);
@@ -471,30 +490,13 @@ final class BattleScreen extends ScreenAdapter {
     if (!inRange(cursor)) {
       return;
     }
-    List<Combatant> targets =
-        aimed == null
-            ? enemyAtCursor().stream().toList()
-            : battle.targetsOf(selected, aimed, center());
-    for (Combatant target : targets) {
+    for (Combatant target : aimed.targets(cursor)) {
       view.tag(
-          shortForecast(target), target.getPosition().x(), target.getPosition().y(), Color.WHITE);
+          aimed.shortForecast(target),
+          target.getPosition().x(),
+          target.getPosition().y(),
+          Color.WHITE);
     }
-  }
-
-  private String shortForecast(Combatant target) {
-    if (aimed == null) {
-      return "-%d  %d%%"
-          .formatted(battle.basicDamage(selected, target), battle.hitChance(selected, target));
-    }
-    if (!aimed.damage().isEmpty()) {
-      return "-" + battle.skillDamage(aimed, target);
-    }
-    if (aimed.heal() > 0) {
-      return "+" + Math.min(aimed.heal(), target.getMaxHealth() - target.getHealth());
-    }
-    return battle.statusChances(aimed, target).values().stream()
-        .map(chance -> chance + "%")
-        .collect(Collectors.joining(" "));
   }
 
   private void drawInfo() {
@@ -525,42 +527,9 @@ final class BattleScreen extends ScreenAdapter {
 
   /** What the aimed action would do to the unit. */
   private Optional<String> preview(Combatant target) {
-    if (mode != Mode.AIM || !inRange(cursor)) {
-      return Optional.empty();
-    }
-    if (aimed != null) {
-      return battle.targetsOf(selected, aimed, center()).contains(target)
-          ? Optional.of(skillPreview(target))
-          : Optional.empty();
-    }
-    if (target.getTeam() != Team.ENEMIES) {
-      return Optional.empty();
-    }
-    String side =
-        switch (AttackAngle.of(
-            selected.getPosition(), target.getPosition(), target.getFacing())) {
-          case BACK -> "From behind";
-          case SIDE -> "From the side";
-          case FRONT -> "From the front";
-        };
-    int damage = battle.basicDamage(selected, target);
-    return Optional.of(
-        "%s: %s, %d%% to hit"
-            .formatted(side, damageText(damage, target), battle.hitChance(selected, target)));
-  }
-
-  private String skillPreview(Combatant target) {
-    List<String> effects = new ArrayList<>();
-    if (!aimed.damage().isEmpty()) {
-      effects.add(damageText(battle.skillDamage(aimed, target), target));
-    }
-    if (aimed.heal() > 0) {
-      effects.add("heals " + aimed.heal());
-    }
-    battle
-        .statusChances(aimed, target)
-        .forEach((status, chance) -> effects.add(status + " " + chance + "%"));
-    return aimed.name() + ": " + String.join(", ", effects);
+    return mode == Mode.AIM && inRange(cursor) && aimed.targets(cursor).contains(target)
+        ? Optional.of(aimed.forecast(target))
+        : Optional.empty();
   }
 
   private void drawLog() {
@@ -574,7 +543,7 @@ final class BattleScreen extends ScreenAdapter {
   }
 
   private void drawResult() {
-    canvas.panel(170, 170, 300, 100);
+    canvas.panel(140, 170, 360, 122);
     if (rewards == null) {
       canvas.centered("Defeat", 320, 185, Color.SCARLET);
       String next = "Enter starts a new game";
@@ -592,10 +561,13 @@ final class BattleScreen extends ScreenAdapter {
       canvas.centered(
           "Level up: " + String.join(", ", rewards.levelUps()), 320, 229, Color.LIME);
     }
-    canvas.centered("Enter", 320, 250, Color.LIGHT_GRAY);
+    if (!rewards.items().isEmpty()) {
+      canvas.centered("Found: " + String.join(", ", rewards.items()), 320, 249, Color.SKY);
+    }
+    canvas.centered("Enter", 320, 270, Color.LIGHT_GRAY);
   }
 
-  private static String damageText(int damage, Combatant target) {
-    return damage + " damage" + (damage >= target.getHealth() ? " (defeats)" : "");
+  private static Entry entry(String label, Runnable choose) {
+    return Entry.builder().label(label).choose(choose).build();
   }
 }

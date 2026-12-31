@@ -223,7 +223,7 @@ final class BattlePlayback {
         rest();
         walkStart = GridPos.of((int) actor.x, (int) actor.y);
       }
-      case SKILL_USED -> strike(event, Impact.MAGIC);
+      case SKILL_USED, ITEM_USED -> strike(event, Impact.MAGIC);
       case HIT -> strike(event, Impact.HIT);
       case CRITICAL_HIT -> strike(event, Impact.CRITICAL);
       case MISSED -> {
@@ -235,6 +235,15 @@ final class BattlePlayback {
         popup("Evade", target, Color.LIGHT_GRAY);
       }
       case DAMAGED -> damage(actor, event);
+      case STOLEN -> {
+        strike(event, null);
+        popup(event.detail(), target, Color.GOLD);
+      }
+      case STEAL_FAILED -> {
+        strike(event, null);
+        popup("Failed", target, Color.LIGHT_GRAY);
+      }
+      case RESTORED -> popup("+" + event.amount() + " RP", target, Color.SKY);
       case HEALED -> {
         target.health += event.amount();
         popup("+" + event.amount(), target, Color.LIME);
@@ -315,8 +324,9 @@ final class BattlePlayback {
       case MOVED -> event.path().size() * STEP_SECONDS;
       case HIT, CRITICAL_HIT, STATUS_ENDED -> 0;
       case DEFEATED, PHASE_STARTED -> 0.25f;
-      case SKILL_USED, DRAINED, STATUS_APPLIED, STATUS_RESISTED -> 0.35f;
-      case MISSED, EVADED, DAMAGED, HEALED -> 0.45f;
+      case SKILL_USED, ITEM_USED, DRAINED, STATUS_APPLIED, STATUS_RESISTED -> 0.35f;
+      case MISSED, EVADED, DAMAGED, HEALED, RESTORED -> 0.45f;
+      case STOLEN, STEAL_FAILED -> 0.6f;
     };
   }
 }

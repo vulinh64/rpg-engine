@@ -5,18 +5,23 @@ import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
 import dev.rpgengine.core.grid.Terrain;
+import dev.rpgengine.core.item.Inventory;
+import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.rules.ResourceSource;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillTarget;
 import dev.rpgengine.core.rules.StatusDefinition;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import lombok.Builder;
 import lombok.Getter;
 
 /**
@@ -29,22 +34,38 @@ public final class Battle {
   public static final String PHYSICAL = "physical";
 
   private static final int MINIMUM_DAMAGE = 1;
+  private static final int ITEM_RANGE = 2;
+  private static final int STEAL_RANGE = 1;
 
   private final Terrain terrain;
   private final Map<String, StatusDefinition> statuses;
+  private final Map<String, SkillDefinition> skills;
+  private final Map<String, ItemDefinition> items;
+
+  /** What the heroes carry; it changes as they use and steal items. */
+  private final Inventory inventory;
+
   private final Dice dice;
   @Getter private final List<Combatant> units;
   @Getter private Team activeTeam = Team.HEROES;
   @Getter private int round = 1;
 
-  public Battle(
+  /** Without an inventory the heroes carry nothing. */
+  @Builder
+  private Battle(
       Terrain terrain,
       List<Combatant> units,
       Map<String, StatusDefinition> statuses,
+      Map<String, SkillDefinition> skills,
+      Map<String, ItemDefinition> items,
+      Inventory inventory,
       Dice dice) {
     this.terrain = terrain;
     this.units = List.copyOf(units);
-    this.statuses = Map.copyOf(statuses);
+    this.statuses = statuses == null ? Collections.emptyMap() : Map.copyOf(statuses);
+    this.skills = skills == null ? Collections.emptyMap() : Map.copyOf(skills);
+    this.items = items == null ? Collections.emptyMap() : Map.copyOf(items);
+    this.inventory = inventory == null ? new Inventory() : inventory;
     this.dice = dice;
   }
 
@@ -202,7 +223,9 @@ public final class Battle {
             Collectors.toMap(
                 entry -> statuses.get(entry.getKey()).name(),
                 entry ->
-                    entry.getValue() * (100 - resistances.getOrDefault(entry.getKey(), 0)) / 100));
+                    entry.getValue()
+                        * Math.max(0, 100 - resistances.getOrDefault(entry.getKey(), 0))
+                        / 100));
   }
 
   public List<BattleEvent> cast(Combatant caster, SkillDefinition skill, GridPos aim) {
@@ -212,16 +235,98 @@ public final class Battle {
       throw new IllegalArgumentException(caster.getId() + " can't cast " + skill.id());
     }
     caster.changeResource(-skill.cost());
-    if (!center.equals(caster.getPosition())) {
-      caster.setFacing(Direction.towards(caster.getPosition(), center));
-    }
-    caster.setDone(true);
+    act(caster, center);
     List<BattleEvent> events = new ArrayList<>();
     events.add(event(Type.SKILL_USED, caster, null, 0, skill.name()));
     for (Combatant target : targetsOf(caster, skill, center)) {
       applySkill(caster, skill, target, events);
     }
     return List.copyOf(events);
+  }
+
+  /** How far away a tile can be to use the item on it. */
+  public int itemRange(ItemDefinition item) {
+    if (item.kind() != ItemKind.BATTLE) {
+      return ITEM_RANGE;
+    }
+    SkillDefinition skill = skills.get(item.skill());
+    return skill.target() == SkillTarget.SELF ? 0 : skill.range();
+  }
+
+  /** Units the item would do something for or to when used on the tile. */
+  public List<Combatant> itemTargets(Combatant user, ItemDefinition item, GridPos aim) {
+    if (user.getPosition().distanceTo(aim) > itemRange(item)) {
+      return List.of();
+    }
+    return switch (item.kind()) {
+      case BATTLE -> targetsOf(user, skills.get(item.skill()), aim);
+      case CONSUMABLE ->
+          unitAt(aim)
+              .filter(unit -> unit.getTeam() == user.getTeam() && helps(item, unit))
+              .stream()
+              .toList();
+      case BOOST, EQUIPMENT -> List.of();
+    };
+  }
+
+  public List<BattleEvent> useItem(Combatant user, ItemDefinition item, GridPos aim) {
+    requireActive(user);
+    List<Combatant> targets = itemTargets(user, item, aim);
+    if (targets.isEmpty()) {
+      throw new IllegalArgumentException(user.getId() + " can't use " + item.id() + " there");
+    }
+    inventory.removeOne(item.id());
+    act(user, aim);
+    List<BattleEvent> events = new ArrayList<>();
+    events.add(event(Type.ITEM_USED, user, null, 0, item.name()));
+    for (Combatant target : targets) {
+      if (item.kind() == ItemKind.BATTLE) {
+        applySkill(user, skills.get(item.skill()), target, events);
+      } else {
+        consume(user, item, target, events);
+      }
+    }
+    return List.copyOf(events);
+  }
+
+  public boolean canSteal(Combatant thief, Combatant target) {
+    return thief.canAct()
+        && thief.getDefinition().canSteal()
+        && target.isAlive()
+        && target.getTeam() != thief.getTeam()
+        && target.getDefinition().carries() != null
+        && !target.isRobbed()
+        && thief.getPosition().distanceTo(target.getPosition()) <= STEAL_RANGE;
+  }
+
+  /** Percent chance of stealing from where the thief stands now. */
+  public int stealChance(Combatant thief, Combatant target) {
+    AttackAngle angle =
+        AttackAngle.of(thief.getPosition(), target.getPosition(), target.getFacing());
+    int bonus =
+        switch (angle) {
+          case FRONT -> 0;
+          case SIDE -> 15;
+          case BACK -> 35;
+        };
+    return Math.min(100, target.getDefinition().carries().chance() + bonus);
+  }
+
+  /** Tries to take what the target carries. Each unit can be robbed once. */
+  public List<BattleEvent> steal(Combatant thief, Combatant target) {
+    requireActive(thief);
+    if (!canSteal(thief, target)) {
+      throw new IllegalArgumentException(thief.getId() + " can't rob " + target.getId());
+    }
+    int chance = stealChance(thief, target);
+    act(thief, target.getPosition());
+    if (!dice.chance(chance)) {
+      return List.of(event(Type.STEAL_FAILED, thief, target, 0, null));
+    }
+    String item = target.getDefinition().carries().item();
+    target.setRobbed(true);
+    inventory.add(item, 1);
+    return List.of(event(Type.STOLEN, thief, target, 1, items.get(item).name()));
   }
 
   /** Ends the unit's turn without acting. */
@@ -250,8 +355,17 @@ public final class Battle {
       unit.setTurnStart(unit.getPosition());
       unit.setDone(false);
       tickStatuses(unit, events);
+      regenerate(unit, events);
     }
     return List.copyOf(events);
+  }
+
+  /** Uses up the unit's action, looking at the tile it is aimed at. */
+  private void act(Combatant unit, GridPos aim) {
+    if (!aim.equals(unit.getPosition())) {
+      unit.setFacing(Direction.towards(unit.getPosition(), aim));
+    }
+    unit.setDone(true);
   }
 
   private void applySkill(
@@ -347,6 +461,32 @@ public final class Battle {
   private void requireActive(Combatant unit) {
     if (outcome() != Outcome.ONGOING || unit.getTeam() != activeTeam || !unit.canAct()) {
       throw new IllegalStateException(unit.getId() + " can't act now");
+    }
+  }
+
+  private static void consume(
+      Combatant user, ItemDefinition item, Combatant target, List<BattleEvent> events) {
+    if (item.heal() > 0) {
+      events.add(event(Type.HEALED, user, target, target.changeHealth(item.heal()), null));
+    }
+    if (item.restore() > 0) {
+      events.add(event(Type.RESTORED, user, target, target.changeResource(item.restore()), null));
+    }
+    List.copyOf(target.statuses().keySet()).stream()
+        .filter(status -> item.cures().contains(status.id()))
+        .forEach(status -> endStatus(target, status, events));
+  }
+
+  private static boolean helps(ItemDefinition item, Combatant unit) {
+    return (item.heal() > 0 && unit.getHealth() < unit.getMaxHealth())
+        || (item.restore() > 0 && unit.getResource() < unit.getMaxResource())
+        || unit.statuses().keySet().stream().anyMatch(status -> item.cures().contains(status.id()));
+  }
+
+  private static void regenerate(Combatant unit, List<BattleEvent> events) {
+    int regen = unit.getStats().regen();
+    if (regen > 0 && unit.isAlive() && unit.getHealth() < unit.getMaxHealth()) {
+      events.add(event(Type.HEALED, unit, unit, unit.changeHealth(regen), null));
     }
   }
 

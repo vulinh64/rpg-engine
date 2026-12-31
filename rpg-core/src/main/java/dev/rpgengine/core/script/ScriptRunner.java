@@ -33,6 +33,7 @@ public final class ScriptRunner {
         }
         case Command.SetSwitch set -> state.setSwitch(set.name(), set.on());
         case Command.AddVariable add -> state.addVariable(add.name(), add.amount());
+        case Command.Give give -> state.getInventory().add(give.item(), give.count());
         case Command.Branch branch ->
             push(branch.when().test(state) ? branch.then() : branch.otherwise());
       }

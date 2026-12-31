@@ -11,7 +11,7 @@ import lombok.Builder;
  *
  * @param actor id of the unit that acts, or that the event is about
  * @param target id of the unit acted upon
- * @param detail name of the skill or status involved
+ * @param detail name of the skill, status or item involved
  */
 @Builder
 public record BattleEvent(
@@ -27,7 +27,11 @@ public record BattleEvent(
     CRITICAL_HIT,
     DAMAGED,
     HEALED,
+    RESTORED,
     DRAINED,
+    ITEM_USED,
+    STOLEN,
+    STEAL_FAILED,
     STATUS_APPLIED,
     STATUS_RESISTED,
     STATUS_ENDED,

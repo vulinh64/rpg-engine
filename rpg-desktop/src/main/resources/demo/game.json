@@ -5,7 +5,8 @@
   "experience": {"base": 20, "step": 20},
   "start": {
     "map": "village", "pos": {"x": 10, "y": 8}, "level": 1,
-    "party": ["drainer-caster", "drainer-fighter", "slayer-fighter", "slayer-caster"]
+    "party": ["drainer-caster", "drainer-fighter", "slayer-fighter", "slayer-caster"],
+    "items": {"salve": 3, "leather-cap": 1}
   },
   "statuses": [
     {"id": "burning", "name": "Burning", "turns": 3, "healthPercentPerTurn": -6},
@@ -33,6 +34,24 @@
     {"id": "tremor", "name": "Tremor", "target": "ENEMY", "cost": 8, "range": 2, "radius": 1,
       "damage": {"earth": 14}, "statuses": {"stunned": 15}}
   ],
+  "items": [
+    {"id": "salve", "name": "Salve", "kind": "CONSUMABLE", "heal": 35},
+    {"id": "tonic", "name": "Tonic", "kind": "CONSUMABLE", "restore": 30},
+    {"id": "clear-drops", "name": "Clear Drops", "kind": "CONSUMABLE", "heal": 8, "cures": ["burning", "blinded", "rooted"]},
+    {"id": "fire-flask", "name": "Fire Flask", "kind": "BATTLE", "skill": "cinderstorm"},
+    {"id": "dust-pouch", "name": "Dust Pouch", "kind": "BATTLE", "skill": "dust"},
+    {"id": "hearty-root", "name": "Hearty Root", "kind": "BOOST", "bonus": {"health": 9}},
+    {"id": "swift-seed", "name": "Swift Seed", "kind": "BOOST", "bonus": {"speed": 1}},
+    {"id": "iron-blade", "name": "Iron Blade", "kind": "EQUIPMENT", "slot": "WEAPON",
+      "bonus": {"attack": 5}, "users": ["drainer-fighter", "slayer-fighter"]},
+    {"id": "ember-rod", "name": "Ember Rod", "kind": "EQUIPMENT", "slot": "WEAPON",
+      "bonus": {"attack": 2, "resource": 14}, "users": ["drainer-caster", "slayer-caster"]},
+    {"id": "leather-cap", "name": "Leather Cap", "kind": "EQUIPMENT", "slot": "HEAD",
+      "bonus": {"armor": 1, "statusResistances": {"stunned": 25}}},
+    {"id": "padded-coat", "name": "Padded Coat", "kind": "EQUIPMENT", "slot": "BODY", "bonus": {"armor": 3, "health": 10}},
+    {"id": "moss-cloak", "name": "Moss Cloak", "kind": "EQUIPMENT", "slot": "BODY", "bonus": {"armor": 1, "regen": 4}},
+    {"id": "soft-boots", "name": "Soft Boots", "kind": "EQUIPMENT", "slot": "BOOTS", "bonus": {"move": 1, "evasion": 3}}
+  ],
   "units": [
     {"id": "drainer-caster", "name": "Hero A", "resourceSource": "DRAINING",
       "growth": {"strength": {"start": 3, "target": 16, "curve": 90}, "spirit": {"start": 6, "target": 30, "curve": 110},
@@ -43,7 +62,7 @@
       "growth": {"strength": {"start": 6, "target": 30, "curve": 100}, "spirit": {"start": 3, "target": 16, "curve": 100},
         "vitality": {"start": 6, "target": 28, "curve": 100}, "speed": {"start": 6, "target": 18, "curve": 90}},
       "weaponPower": 16, "armor": 3, "attackRange": 1, "accuracy": 85, "evasion": 6, "critChance": 8, "critBonus": 50,
-      "skills": ["siphon"]},
+      "skills": ["siphon"], "canSteal": true},
     {"id": "slayer-fighter", "name": "Hero C", "resourceSource": "SLAYING",
       "growth": {"strength": {"start": 6, "target": 28, "curve": 95}, "spirit": {"start": 3, "target": 14, "curve": 100},
         "vitality": {"start": 7, "target": 32, "curve": 100}, "speed": {"start": 5, "target": 15, "curve": 80}},
@@ -58,22 +77,26 @@
       "growth": {"strength": {"start": 5, "target": 30, "curve": 100}, "spirit": {"start": 1, "target": 8, "curve": 100},
         "vitality": {"start": 3, "target": 26, "curve": 100}, "speed": {"start": 6, "target": 20, "curve": 100}},
       "weaponPower": 23, "attackRange": 1, "accuracy": 80, "evasion": 6, "critChance": 5, "critBonus": 50,
-      "statusResistances": {"stunned": 20}},
+      "statusResistances": {"stunned": 20},
+      "carries": {"item": "salve", "chance": 45}, "drops": [{"item": "salve", "chance": 20}]},
     {"id": "spider", "name": "Spider", "drainable": false, "experience": 18, "slayReward": 8,
       "growth": {"strength": {"start": 4, "target": 24, "curve": 100}, "spirit": {"start": 4, "target": 18, "curve": 100},
         "vitality": {"start": 3, "target": 22, "curve": 100}, "speed": {"start": 7, "target": 22, "curve": 100}},
       "weaponPower": 23, "attackRange": 1, "accuracy": 80, "evasion": 10, "critChance": 5, "critBonus": 50,
-      "resistances": {"poison": 20}, "skills": ["web"]},
+      "resistances": {"poison": 20}, "skills": ["web"],
+      "carries": {"item": "clear-drops", "chance": 45}, "drops": [{"item": "fire-flask", "chance": 15}]},
     {"id": "shaman", "name": "Shaman", "drainable": true, "experience": 26, "slayReward": 12,
       "growth": {"strength": {"start": 3, "target": 18, "curve": 100}, "spirit": {"start": 7, "target": 30, "curve": 100},
         "vitality": {"start": 4, "target": 24, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
       "weaponPower": 23, "attackRange": 2, "accuracy": 80, "evasion": 5, "critChance": 5, "critBonus": 50,
-      "skills": ["repair", "dust"]},
+      "skills": ["repair", "dust"],
+      "carries": {"item": "ember-rod", "chance": 25}, "drops": [{"item": "tonic", "chance": 30}, {"item": "dust-pouch", "chance": 20}]},
     {"id": "colossus", "name": "Colossus", "drainable": true, "experience": 90, "slayReward": 20,
       "growth": {"strength": {"start": 10, "target": 44, "curve": 100}, "spirit": {"start": 9, "target": 30, "curve": 100},
         "vitality": {"start": 16, "target": 70, "curve": 100}, "speed": {"start": 5, "target": 16, "curve": 100}},
       "weaponPower": 17, "attackRange": 1, "accuracy": 85, "evasion": 2, "critChance": 5, "critBonus": 50,
-      "statusResistances": {"stunned": 70, "burning": 50}, "skills": ["tremor"]}
+      "statusResistances": {"stunned": 70, "burning": 50}, "skills": ["tremor"],
+      "carries": {"item": "swift-seed", "chance": 15}, "drops": [{"item": "padded-coat", "chance": 100}]}
   ],
   "maps": [
     {
@@ -124,6 +147,17 @@
               {"text": "Not yet"}
             ]}
           ]}
+        ]},
+        {"id": "village-chest", "name": "Chest", "pos": {"x": 26, "y": 2}, "pages": [
+          {"look": "chest", "commands": [
+            {"do": "give", "item": "soft-boots", "count": 1},
+            {"do": "give", "item": "fire-flask", "count": 1},
+            {"do": "switch", "name": "village-chest-open", "on": true},
+            {"do": "say", "text": "Found Soft Boots and a Fire Flask."}
+          ]},
+          {"when": {"switchOn": "village-chest-open"}, "look": "chest-open", "commands": [
+            {"do": "say", "text": "Empty."}
+          ]}
         ]}
       ],
       "enemies": [
@@ -152,6 +186,28 @@
               {"text": "Yes", "then": [{"do": "warp", "map": "village", "pos": {"x": 22, "y": 5}}]},
               {"text": "No"}
             ]}
+          ]}
+        ]},
+        {"id": "cave-chest", "name": "Chest", "pos": {"x": 1, "y": 1}, "pages": [
+          {"look": "chest", "commands": [
+            {"do": "give", "item": "iron-blade", "count": 1},
+            {"do": "give", "item": "tonic", "count": 2},
+            {"do": "switch", "name": "cave-chest-open", "on": true},
+            {"do": "say", "text": "Found an Iron Blade and 2 Tonics."}
+          ]},
+          {"when": {"switchOn": "cave-chest-open"}, "look": "chest-open", "commands": [
+            {"do": "say", "text": "Empty."}
+          ]}
+        ]},
+        {"id": "deep-chest", "name": "Chest", "pos": {"x": 13, "y": 9}, "pages": [
+          {"look": "chest", "commands": [
+            {"do": "give", "item": "moss-cloak", "count": 1},
+            {"do": "give", "item": "hearty-root", "count": 1},
+            {"do": "switch", "name": "deep-chest-open", "on": true},
+            {"do": "say", "text": "Found a Moss Cloak and a Hearty Root."}
+          ]},
+          {"when": {"switchOn": "deep-chest-open"}, "look": "chest-open", "commands": [
+            {"do": "say", "text": "Empty."}
           ]}
         ]}
       ],

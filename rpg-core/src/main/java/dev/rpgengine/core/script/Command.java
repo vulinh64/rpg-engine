@@ -15,6 +15,7 @@ import lombok.Builder;
   @JsonSubTypes.Type(value = Command.Warp.class, name = "warp"),
   @JsonSubTypes.Type(value = Command.SetSwitch.class, name = "switch"),
   @JsonSubTypes.Type(value = Command.AddVariable.class, name = "add"),
+  @JsonSubTypes.Type(value = Command.Give.class, name = "give"),
   @JsonSubTypes.Type(value = Command.Branch.class, name = "if")
 })
 public sealed interface Command {
@@ -47,6 +48,10 @@ public sealed interface Command {
 
   @Builder
   record AddVariable(String name, int amount) implements Command {}
+
+  /** Puts items into the party's inventory. */
+  @Builder
+  record Give(String item, int count) implements Command {}
 
   @Builder
   record Branch(Condition when, List<Command> then, List<Command> otherwise) implements Command {

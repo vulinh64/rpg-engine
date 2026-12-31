@@ -9,7 +9,7 @@ import java.util.function.IntPredicate;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** The controls: arrows or WASD, Enter/Space to confirm, Escape/Backspace to cancel, F keys. */
+/** The controls: arrows or WASD, Enter/Space to confirm, Escape/Backspace to cancel, I, F keys. */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Keys {
 
@@ -39,6 +39,10 @@ final class Keys {
 
   static boolean arena() {
     return pressed(Input.Keys.F2);
+  }
+
+  static boolean party() {
+    return pressed(Input.Keys.I);
   }
 
   static boolean save() {

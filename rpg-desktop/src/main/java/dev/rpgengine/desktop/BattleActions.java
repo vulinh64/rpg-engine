@@ -1,0 +1,229 @@
+package dev.rpgengine.desktop;
+
+import dev.rpgengine.core.battle.AttackAngle;
+import dev.rpgengine.core.battle.Battle;
+import dev.rpgengine.core.battle.BattleEvent;
+import dev.rpgengine.core.battle.Combatant;
+import dev.rpgengine.core.battle.Team;
+import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.item.ItemKind;
+import dev.rpgengine.core.rules.SkillDefinition;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+
+/** The actions one hero can aim. */
+@RequiredArgsConstructor
+final class BattleActions {
+
+  @RequiredArgsConstructor
+  private static final class Attack implements BattleAction {
+    private final Battle battle;
+    private final Combatant hero;
+
+    @Override
+    public int range() {
+      return hero.getDefinition().attackRange();
+    }
+
+    @Override
+    public List<Combatant> targets(GridPos aim) {
+      return battle.unitAt(aim).filter(unit -> unit.getTeam() == Team.ENEMIES).stream().toList();
+    }
+
+    @Override
+    public List<BattleEvent> perform(GridPos aim) {
+      return battle.attack(hero, targets(aim).getFirst());
+    }
+
+    @Override
+    public String shortForecast(Combatant target) {
+      return "-%d  %d%%".formatted(battle.basicDamage(hero, target), battle.hitChance(hero, target));
+    }
+
+    @Override
+    public String forecast(Combatant target) {
+      return "%s: %s, %d%% to hit"
+          .formatted(
+              side(hero, target),
+              damageText(battle.basicDamage(hero, target), target),
+              battle.hitChance(hero, target));
+    }
+  }
+
+  @RequiredArgsConstructor
+  private static final class Steal implements BattleAction {
+    private final Battle battle;
+    private final Combatant hero;
+
+    @Override
+    public int range() {
+      return 1;
+    }
+
+    @Override
+    public List<Combatant> targets(GridPos aim) {
+      return battle.unitAt(aim).filter(unit -> battle.canSteal(hero, unit)).stream().toList();
+    }
+
+    @Override
+    public List<BattleEvent> perform(GridPos aim) {
+      return battle.steal(hero, targets(aim).getFirst());
+    }
+
+    @Override
+    public String shortForecast(Combatant target) {
+      return battle.stealChance(hero, target) + "%";
+    }
+
+    @Override
+    public String forecast(Combatant target) {
+      return "%s: %d%% to steal"
+          .formatted(side(hero, target), battle.stealChance(hero, target));
+    }
+  }
+
+  @RequiredArgsConstructor
+  private static final class Cast implements BattleAction {
+    private final Battle battle;
+    private final Combatant hero;
+    private final SkillDefinition skill;
+
+    @Override
+    public int range() {
+      return skill.range();
+    }
+
+    @Override
+    public int radius() {
+      return skill.radius();
+    }
+
+    @Override
+    public List<Combatant> targets(GridPos aim) {
+      return battle.targetsOf(hero, skill, aim);
+    }
+
+    @Override
+    public List<BattleEvent> perform(GridPos aim) {
+      return battle.cast(hero, skill, aim);
+    }
+
+    @Override
+    public String shortForecast(Combatant target) {
+      if (!skill.damage().isEmpty()) {
+        return "-" + battle.skillDamage(skill, target);
+      }
+      if (skill.heal() > 0) {
+        return "+" + Math.min(skill.heal(), target.getMaxHealth() - target.getHealth());
+      }
+      return battle.statusChances(skill, target).values().stream()
+          .map(chance -> chance + "%")
+          .collect(Collectors.joining(" "));
+    }
+
+    @Override
+    public String forecast(Combatant target) {
+      List<String> effects = new ArrayList<>();
+      if (!skill.damage().isEmpty()) {
+        effects.add(damageText(battle.skillDamage(skill, target), target));
+      }
+      if (skill.heal() > 0) {
+        effects.add("heals " + skill.heal());
+      }
+      battle
+          .statusChances(skill, target)
+          .forEach((status, chance) -> effects.add(status + " " + chance + "%"));
+      return skill.name() + ": " + String.join(", ", effects);
+    }
+  }
+
+  /** An item; the effect of a battle item is that of its skill, or null for other items. */
+  @RequiredArgsConstructor
+  private static final class Use implements BattleAction {
+    private final Battle battle;
+    private final Combatant hero;
+    private final ItemDefinition item;
+    private final Cast effect;
+
+    @Override
+    public int range() {
+      return battle.itemRange(item);
+    }
+
+    @Override
+    public int radius() {
+      return effect == null ? 0 : effect.radius();
+    }
+
+    @Override
+    public List<Combatant> targets(GridPos aim) {
+      return battle.itemTargets(hero, item, aim);
+    }
+
+    @Override
+    public List<BattleEvent> perform(GridPos aim) {
+      return battle.useItem(hero, item, aim);
+    }
+
+    @Override
+    public String shortForecast(Combatant target) {
+      if (effect != null) {
+        return effect.shortForecast(target);
+      }
+      if (item.heal() > 0) {
+        return "+" + Math.min(item.heal(), target.getMaxHealth() - target.getHealth());
+      }
+      return item.restore() > 0
+          ? "+" + Math.min(item.restore(), target.getMaxResource() - target.getResource()) + " RP"
+          : "Cure";
+    }
+
+    @Override
+    public String forecast(Combatant target) {
+      return effect == null
+          ? item.name() + ": " + shortForecast(target)
+          : effect.forecast(target);
+    }
+  }
+
+  private final Battle battle;
+  private final Map<String, SkillDefinition> skills;
+  private final Combatant hero;
+
+  BattleAction attack() {
+    return new Attack(battle, hero);
+  }
+
+  BattleAction steal() {
+    return new Steal(battle, hero);
+  }
+
+  BattleAction cast(SkillDefinition skill) {
+    return new Cast(battle, hero, skill);
+  }
+
+  BattleAction use(ItemDefinition item) {
+    Optional<Cast> effect =
+        item.kind() == ItemKind.BATTLE
+            ? Optional.of(new Cast(battle, hero, skills.get(item.skill())))
+            : Optional.empty();
+    return new Use(battle, hero, item, effect.orElse(null));
+  }
+
+  private static String side(Combatant hero, Combatant target) {
+    return switch (AttackAngle.of(hero.getPosition(), target.getPosition(), target.getFacing())) {
+      case BACK -> "From behind";
+      case SIDE -> "From the side";
+      case FRONT -> "From the front";
+    };
+  }
+
+  private static String damageText(int damage, Combatant target) {
+    return damage + " damage" + (damage >= target.getHealth() ? " (defeats)" : "");
+  }
+}

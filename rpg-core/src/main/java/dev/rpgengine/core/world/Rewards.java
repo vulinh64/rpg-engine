@@ -4,11 +4,16 @@ import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
 
-/** What a won battle brought. */
+/**
+ * What a won battle brought.
+ *
+ * @param items names of the items the enemies left behind
+ */
 @Builder
-public record Rewards(int experience, List<String> levelUps) {
+public record Rewards(int experience, List<String> levelUps, List<String> items) {
 
   public Rewards {
     levelUps = levelUps == null ? Collections.emptyList() : List.copyOf(levelUps);
+    items = items == null ? Collections.emptyList() : List.copyOf(items);
   }
 }

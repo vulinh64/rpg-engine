@@ -1,6 +1,8 @@
 package dev.rpgengine.core.world;
 
 import dev.rpgengine.core.content.GameContent;
+import dev.rpgengine.core.item.EquipmentSlot;
+import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.save.SaveException;
 import dev.rpgengine.core.save.SaveGame;
@@ -26,6 +28,7 @@ final class Snapshot {
         .party(state.getParty().stream().map(Snapshot::member).toList())
         .switches(state.switches())
         .variables(state.variables())
+        .items(state.getInventory().contents())
         .build();
   }
 
@@ -41,6 +44,12 @@ final class Snapshot {
         "The party can't stand on map " + save.map() + " at " + save.pos());
 
     GameState state = new GameState(party(content, save.party()), save.map(), save.pos());
+    Map<String, ItemDefinition> items = content.itemsById();
+    for (Map.Entry<String, Integer> entry : save.items().entrySet()) {
+      require(items.containsKey(entry.getKey()), "Unknown item " + entry.getKey());
+      require(entry.getValue() > 0, "Impossible number of " + entry.getKey());
+      state.getInventory().add(entry.getKey(), entry.getValue());
+    }
     state.setFacing(save.facing());
     save.switches().forEach(name -> state.setSwitch(name, true));
     save.variables().forEach(state::addVariable);
@@ -54,6 +63,10 @@ final class Snapshot {
         .experience(member.getExperience())
         .health(member.getHealth())
         .resource(member.getResource())
+        .equipment(
+            member.equipment().entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().id())))
+        .boosts(member.getBoosts())
         .build();
   }
 
@@ -71,9 +84,21 @@ final class Snapshot {
           member.level() >= 1 && member.level() <= content.levelCap(),
           member.unit() + " has impossible level " + member.level());
       require(member.experience() >= 0, member.unit() + " has negative experience");
+      for (Map.Entry<EquipmentSlot, String> worn : member.equipment().entrySet()) {
+        ItemDefinition item = content.itemsById().get(worn.getValue());
+        require(
+            item != null && item.slot() == worn.getKey() && item.fits(member.unit()),
+            member.unit() + " can't wear " + worn.getValue() + " as " + worn.getKey());
+      }
     }
     return saved.stream()
-        .map(member -> new PartyMember(units.get(member.unit()), member, content.levelCap()))
+        .map(
+            member ->
+                new PartyMember(
+                    units.get(member.unit()),
+                    member,
+                    member.equipment().values().stream().map(content.itemsById()::get).toList(),
+                    content.levelCap()))
         .toList();
   }
 

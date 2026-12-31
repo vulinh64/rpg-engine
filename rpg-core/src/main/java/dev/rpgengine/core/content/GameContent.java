@@ -1,6 +1,7 @@
 package dev.rpgengine.core.content;
 
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.rules.ExperienceCurve;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
@@ -14,7 +15,7 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 
 /** All the data of one game. The engine itself contains no story, units or maps. */
-@Builder
+@Builder(toBuilder = true)
 public record GameContent(
     String title,
     int levelCap,
@@ -22,19 +23,26 @@ public record GameContent(
     Start start,
     List<StatusDefinition> statuses,
     List<SkillDefinition> skills,
+    List<ItemDefinition> items,
     List<UnitDefinition> units,
     List<GameMap> maps) {
 
+  /**
+   * @param items what the party carries at the start, by id
+   */
   @Builder
-  public record Start(String map, GridPos pos, int level, List<String> party) {
+  public record Start(
+      String map, GridPos pos, int level, List<String> party, Map<String, Integer> items) {
     public Start {
       party = party == null ? Collections.emptyList() : List.copyOf(party);
+      items = items == null ? Collections.emptyMap() : Map.copyOf(items);
     }
   }
 
   public GameContent {
     statuses = statuses == null ? Collections.emptyList() : List.copyOf(statuses);
     skills = skills == null ? Collections.emptyList() : List.copyOf(skills);
+    items = items == null ? Collections.emptyList() : List.copyOf(items);
     units = units == null ? Collections.emptyList() : List.copyOf(units);
     maps = maps == null ? Collections.emptyList() : List.copyOf(maps);
   }
@@ -55,6 +63,11 @@ public record GameContent(
   public Map<String, SkillDefinition> skillsById() {
     return skills.stream()
         .collect(Collectors.toUnmodifiableMap(SkillDefinition::id, Function.identity()));
+  }
+
+  public Map<String, ItemDefinition> itemsById() {
+    return items.stream()
+        .collect(Collectors.toUnmodifiableMap(ItemDefinition::id, Function.identity()));
   }
 
   private static <T> T find(List<T> all, Function<T, String> idOf, String id) {

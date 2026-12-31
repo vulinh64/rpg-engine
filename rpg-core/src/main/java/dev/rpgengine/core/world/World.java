@@ -35,10 +35,10 @@ public final class World {
 
   public static World newGame(GameContent content, Dice dice) {
     GameContent.Start start = content.start();
-    return new World(
-        content,
-        new GameState(party(content, start.level()), start.map(), start.pos()),
-        dice);
+    GameState state =
+        new GameState(party(content, start.level()), start.map(), start.pos());
+    start.items().forEach(state.getInventory()::add);
+    return new World(content, state, dice);
   }
 
   /** Continues a saved game, or refuses a save that doesn't fit the game data. */
@@ -92,10 +92,16 @@ public final class World {
 
   /** The script the character runs now: its last page whose condition holds. */
   public Optional<ScriptRunner> talkTo(Npc npc) {
-    return npc.pages().reversed().stream()
-        .filter(page -> page.active(state))
-        .findFirst()
-        .map(page -> new ScriptRunner(page.commands(), state));
+    return activePage(npc).map(page -> new ScriptRunner(page.commands(), state));
+  }
+
+  /** The id of what the character looks like now. */
+  public String lookOf(Npc npc) {
+    return activePage(npc).map(ScriptPage::look).orElse(npc.id());
+  }
+
+  public PartyBag bag() {
+    return new PartyBag(content, state);
   }
 
   public void warp(String mapId, GridPos pos) {
@@ -130,7 +136,7 @@ public final class World {
       units.add(
           Combatant.builder()
               .id(member.getDefinition().id())
-              .definition(member.getDefinition())
+              .definition(member.equipped())
               .team(Team.HEROES)
               .stats(member.stats())
               .position(pos)
@@ -152,11 +158,21 @@ public final class World {
               .facing(Direction.towards(pos, state.getPosition()))
               .build());
     }
-    return new Battle(
-        pos -> map().walkable(pos) && !blocked.contains(pos), units, content.statusesById(), dice);
+    return Battle.builder()
+        .terrain(pos -> map().walkable(pos) && !blocked.contains(pos))
+        .units(units)
+        .statuses(content.statusesById())
+        .skills(content.skillsById())
+        .items(content.itemsById())
+        .inventory(state.getInventory())
+        .dice(dice)
+        .build();
   }
 
-  /** Applies a won battle: heroes keep their condition, everyone gains the full experience. */
+  /**
+   * Applies a won battle: heroes keep their condition, everyone gains the full experience, and the
+   * enemies may leave items behind.
+   */
   public Rewards finishBattle(Battle battle, EnemyGroup group) {
     if (battle.outcome() != Outcome.WON) {
       throw new IllegalStateException("Only a won battle brings rewards");
@@ -175,7 +191,29 @@ public final class World {
         levelUps.add(member.getDefinition().name());
       }
     }
-    return Rewards.builder().experience(experience).levelUps(levelUps).build();
+    return Rewards.builder()
+        .experience(experience)
+        .levelUps(levelUps)
+        .items(collectDrops(battle))
+        .build();
+  }
+
+  private List<String> collectDrops(Battle battle) {
+    List<String> found = new ArrayList<>();
+    battle.getUnits().stream()
+        .filter(unit -> unit.getTeam() == Team.ENEMIES)
+        .flatMap(unit -> unit.getDefinition().drops().stream())
+        .filter(loot -> dice.chance(loot.chance()))
+        .forEach(
+            loot -> {
+              state.getInventory().add(loot.item(), 1);
+              found.add(content.itemsById().get(loot.item()).name());
+            });
+    return found;
+  }
+
+  private Optional<ScriptPage> activePage(Npc npc) {
+    return npc.pages().reversed().stream().filter(page -> page.active(state)).findFirst();
   }
 
   private boolean free(GridPos pos) {

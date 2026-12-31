@@ -8,6 +8,8 @@ import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.rules.UnitDefinition;
 import dev.rpgengine.core.world.Npc;
+import dev.rpgengine.core.world.ScriptPage;
+import java.util.Objects;
 import java.io.IOException;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -38,10 +40,19 @@ class FigureSetTest {
       FigureSet figureSet = FigureSet.load(figures);
       GameContent content = ContentLoader.load(game);
 
+      var npcs = content.maps().stream().flatMap(map -> map.npcs().stream()).toList();
+      var usualLooks =
+          npcs.stream()
+              .filter(npc -> npc.pages().stream().anyMatch(page -> page.look() == null))
+              .map(Npc::id);
+      var otherLooks =
+          npcs.stream()
+              .flatMap(npc -> npc.pages().stream())
+              .map(ScriptPage::look)
+              .filter(Objects::nonNull);
       var ids =
-          Stream.concat(
-                  content.units().stream().map(UnitDefinition::id),
-                  content.maps().stream().flatMap(map -> map.npcs().stream()).map(Npc::id))
+          Stream.of(content.units().stream().map(UnitDefinition::id), usualLooks, otherLooks)
+              .flatMap(all -> all)
               .toList();
       for (String id : ids) {
         String path = "/" + figureSet.folder() + figureSet.look(id).image();

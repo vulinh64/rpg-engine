@@ -100,6 +100,11 @@ public final class RpgGame extends Game {
     return saveFile.exists();
   }
 
+  /** Items and equipment. */
+  void openParty() {
+    setScreen(new PartyScreen(this));
+  }
+
   /** Saves the game and returns what to tell the player. */
   String save() {
     try {

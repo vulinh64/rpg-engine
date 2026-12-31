@@ -136,7 +136,8 @@ class BattleTest {
     Combatant hero = fighter(unit("hero").build(), Team.HEROES, 0, 0, Direction.RIGHT);
     Combatant ally = fighter(unit("ally").build(), Team.HEROES, 1, 0, Direction.RIGHT);
     Combatant foe = fighter(unit("foe").build(), Team.ENEMIES, 3, 0, Direction.LEFT);
-    Battle battle = new Battle(corridor, List.of(hero, ally, foe), Map.of(), UNLUCKY);
+    Battle battle =
+        Battle.builder().terrain(corridor).units(List.of(hero, ally, foe)).dice(UNLUCKY).build();
 
     assertEquals(Set.of(GridPos.of(0, 0), GridPos.of(2, 0)), battle.reachable(hero));
   }
@@ -227,6 +228,11 @@ class BattleTest {
   }
 
   private static Battle battle(Dice dice, Combatant... units) {
-    return new Battle(OPEN, List.of(units), Map.of("poison", POISON, "stun", STUN), dice);
+    return Battle.builder()
+        .terrain(OPEN)
+        .units(List.of(units))
+        .statuses(Map.of("poison", POISON, "stun", STUN))
+        .dice(dice)
+        .build();
   }
 }

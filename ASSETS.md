@@ -7,3 +7,4 @@ next to the images.
 |---|---|---|---|
 | `rpg-desktop/src/main/resources/demo/tiles/terrain.png` | [Tiny Town 1.1](https://kenney.nl/assets/tiny-town) by Kenney | CC0 1.0 | Tiles 0 to 131 are the original sheet. 132 to 149 are recoloured from it: water from the dirt tiles, cave floor and walls from dirt and stone. |
 | `rpg-desktop/src/main/resources/demo/figures/*.png` | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by Pixel-boy and AAA | CC0 1.0 | Renamed only. In the pack: `sorcerer` is SorcererBlack, `brawler` Vampire, `knight` Knight, `healer` Princess, `farmer` OldMan3, `guard` GladiatorBlue, `ferryman` Inspector, `shaman` ShamanLion, `beast` Beast2, `spider` SpiderRed, `colossus` Cyclope, `hit` SlashCurved, `critical` CutX, `magic` Circle Orange. |
+| `chest.png`, `chest-open.png` in the same folder | [Tiny Dungeon 1.0](https://kenney.nl/assets/tiny-dungeon) by Kenney | CC0 1.0 | Tiles 89 and 91, repeated to fill a figure sheet. |

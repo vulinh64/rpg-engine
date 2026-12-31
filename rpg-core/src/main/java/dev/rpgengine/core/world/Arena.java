@@ -4,6 +4,7 @@ import dev.rpgengine.core.battle.Battle;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.grid.Pathfinder;
+import dev.rpgengine.core.item.ItemKind;
 import dev.rpgengine.core.rules.Dice;
 import java.util.Collections;
 import java.util.List;
@@ -24,6 +25,9 @@ public record Arena(World world, EnemyGroup enemies) {
 
   private static final int DISTANCE = 5;
 
+  /** Everything usable in battle is there to try out. */
+  private static final int ITEMS_OF_EACH = 3;
+
   /** Maps with a battlefield: the enemies stand where the map's first group does. */
   public static List<GameMap> maps(GameContent content) {
     return content.maps().stream().filter(map -> !map.enemies().isEmpty()).toList();
@@ -37,6 +41,9 @@ public record Arena(World world, EnemyGroup enemies) {
             World.party(content, setup.partyLevel()), map.id(), partyPosition(map, center));
     // The map's own enemies would only stand in the way.
     map.enemies().forEach(group -> state.setSwitch(World.defeatedKey(group), true));
+    content.items().stream()
+        .filter(item -> item.kind() == ItemKind.CONSUMABLE || item.kind() == ItemKind.BATTLE)
+        .forEach(item -> state.getInventory().add(item.id(), ITEMS_OF_EACH));
     EnemyGroup enemies =
         EnemyGroup.builder()
             .id("arena")

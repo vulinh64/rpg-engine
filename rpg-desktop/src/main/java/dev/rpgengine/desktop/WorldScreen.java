@@ -85,6 +85,10 @@ final class WorldScreen extends ScreenAdapter {
       game.openArena();
       return;
     }
+    if (Keys.party()) {
+      game.openParty();
+      return;
+    }
     if (Keys.save()) {
       notice = game.save();
       noticeLeft = NOTICE_SECONDS;
@@ -156,7 +160,7 @@ final class WorldScreen extends ScreenAdapter {
     view.tiles();
     for (Npc npc : world.npcs()) {
       view.figure(
-          npc.id(),
+          world.lookOf(npc),
           npc.pos().x(),
           npc.pos().y(),
           facing(npc),

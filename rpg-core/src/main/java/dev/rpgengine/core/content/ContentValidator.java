@@ -1,6 +1,9 @@
 package dev.rpgengine.core.content;
 
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.Bonus;
+import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.item.Loot;
 import dev.rpgengine.core.rules.Growth;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.StatusDefinition;
@@ -11,6 +14,7 @@ import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.core.world.Npc;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +30,7 @@ final class ContentValidator {
   private final GameContent content;
   private final Set<String> statuses;
   private final Set<String> skills;
+  private final Set<String> items;
   private final Set<String> units;
   private final Map<String, GameMap> maps;
   private final List<String> problems = new ArrayList<>();
@@ -34,6 +39,7 @@ final class ContentValidator {
     this.content = content;
     this.statuses = ids("status", content.statuses(), StatusDefinition::id);
     this.skills = ids("skill", content.skills(), SkillDefinition::id);
+    this.items = ids("item", content.items(), ItemDefinition::id);
     this.units = ids("unit", content.units(), UnitDefinition::id);
     ids("map", content.maps(), GameMap::id);
     this.maps =
@@ -45,6 +51,7 @@ final class ContentValidator {
     ContentValidator validator = new ContentValidator(content);
     validator.checkStart();
     validator.checkRules();
+    validator.checkItems();
     validator.checkMaps();
     return List.copyOf(validator.problems);
   }
@@ -68,6 +75,10 @@ final class ContentValidator {
         new HashSet<>(start.party()).size() == start.party().size(),
         "start: a hero is in the party twice");
     known("start", "unit", units, start.party());
+    known("start", "item", items, start.items().keySet());
+    require(
+        start.items().values().stream().allMatch(count -> count > 0),
+        "start: an item needs a positive count");
   }
 
   private void checkRules() {
@@ -80,6 +91,34 @@ final class ContentValidator {
       require(complete(unit.growth()), where + ": growth needs all four stats");
       known(where, "skill", skills, unit.skills());
       known(where, "status", statuses, unit.statusResistances().keySet());
+      known(where, "item", items, unit.drops().stream().map(Loot::item).toList());
+      if (unit.carries() != null) {
+        known(where, "item", items, List.of(unit.carries().item()));
+      }
+    }
+  }
+
+  private void checkItems() {
+    for (ItemDefinition item : content.items()) {
+      String where = "item " + item.id();
+      known(where, "status", statuses, item.cures());
+      known(where, "status", statuses, item.bonus().statusResistances().keySet());
+      known(where, "unit", units, item.users());
+      switch (item.kind()) {
+        case null -> problems.add(where + ": kind is missing");
+        case CONSUMABLE ->
+            require(
+                item.heal() > 0 || item.restore() > 0 || !item.cures().isEmpty(),
+                where + ": does nothing");
+        case BATTLE -> {
+          require(item.skill() != null, where + ": skill is missing");
+          if (item.skill() != null) {
+            known(where, "skill", skills, List.of(item.skill()));
+          }
+        }
+        case BOOST -> require(!item.bonus().equals(Bonus.NONE), where + ": does nothing");
+        case EQUIPMENT -> require(item.slot() != null, where + ": slot is missing");
+      }
     }
   }
 
@@ -118,6 +157,10 @@ final class ContentValidator {
           require(branch.when() != null, where + ": an if has no condition");
           checkScript(where, branch.then());
           checkScript(where, branch.otherwise());
+        }
+        case Command.Give give -> {
+          known(where, "item", items, Collections.singleton(give.item()));
+          require(give.count() > 0, where + ": gives no " + give.item());
         }
         case Command.Say _, Command.SetSwitch _, Command.AddVariable _ -> {
           // Nothing to look up.

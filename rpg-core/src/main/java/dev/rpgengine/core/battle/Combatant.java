@@ -43,6 +43,9 @@ public final class Combatant {
   private int resource;
   private boolean done;
 
+  /** Whether what the unit carried has been stolen. */
+  private boolean robbed;
+
   /** Null health or resource means full. */
   @Builder
   private Combatant(

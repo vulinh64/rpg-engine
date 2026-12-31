@@ -32,7 +32,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static final int IDLE_TURNS = 40;
 
   private static final List<String> STEPS =
-      Stream.of(talkAndSave(), arenaBattle(), storyBattle(), idleTurns(), reload())
+      Stream.of(talkAndSave(), partyMenu(), arenaBattle(), storyBattle(), idleTurns(), reload())
           .flatMap(List::stream)
           .toList();
 
@@ -47,6 +47,15 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Down*2", "wait*12", "at:11,9", "F9", "wait*2", "at:11,8", "shot:6-loaded");
   }
 
+  /** Puts the starting cap on the first hero. */
+  private static List<String> partyMenu() {
+    return List.of(
+        "I", "wait*2", "expect:PartyScreen", "Enter", "wait*2", "shot:6a-items",
+        "Escape", "wait*1", "Down", "wait*1", "Enter", "wait*1", "Down", "wait*1",
+        "Enter", "wait*2", "shot:6b-choose-gear", "Enter", "wait*2", "shot:6c-equipped",
+        "Escape", "wait*1", "Escape", "wait*2", "expect:WorldScreen");
+  }
+
   private static List<String> arenaBattle() {
     return List.of(
           "F2", "wait*2", "expect:ArenaScreen", "Right", "wait*1", "Right", "wait*1",
@@ -57,6 +66,9 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Escape", "wait*2", "shot:8a-choose-again",
           "Down", "wait*1", "Enter", "wait*40", "shot:8b-repositioned",
           "Escape", "wait*2", "Escape", "wait*60", "shot:8c-taken-back",
+          // Look at the items, then go back to choosing a spot.
+          "Enter", "wait*2", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Enter", "wait*2",
+          "shot:8d-items", "Escape", "wait*1", "Escape", "wait*2",
           "Escape", "wait*2", "expect:BattleScreen",
           "Escape", "wait*2", "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen",
           "at:11,8");

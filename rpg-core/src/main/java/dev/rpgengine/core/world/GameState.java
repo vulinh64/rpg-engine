@@ -2,6 +2,7 @@ package dev.rpgengine.core.world;
 
 import dev.rpgengine.core.grid.Direction;
 import dev.rpgengine.core.grid.GridPos;
+import dev.rpgengine.core.item.Inventory;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,6 +25,7 @@ public final class GameState {
   private final Map<String, Integer> variables = new HashMap<>();
 
   private final List<PartyMember> party;
+  private final Inventory inventory = new Inventory();
   private String mapId;
   private GridPos position;
   private Direction facing = Direction.DOWN;
