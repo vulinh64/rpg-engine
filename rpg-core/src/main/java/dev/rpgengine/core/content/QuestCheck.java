@@ -4,6 +4,7 @@ import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.quest.QuestDefinition;
 import dev.rpgengine.core.quest.QuestStep;
 import dev.rpgengine.core.world.EnemyGroup;
+import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.core.world.Npc;
 import java.util.Objects;
 import java.util.Set;
@@ -17,6 +18,7 @@ final class QuestCheck {
   private final Set<String> groups;
   private final Set<String> characters;
   private final Set<String> items;
+  private final Set<String> maps;
   private final Consumer<String> problems;
 
   QuestCheck(GameContent content, Consumer<String> problems) {
@@ -31,6 +33,7 @@ final class QuestCheck {
             .map(Npc::id)
             .collect(Collectors.toSet());
     this.items = content.items().stream().map(ItemDefinition::id).collect(Collectors.toSet());
+    this.maps = content.maps().stream().map(GameMap::id).collect(Collectors.toSet());
     this.problems = problems;
   }
 
@@ -64,6 +67,7 @@ final class QuestCheck {
     require(
         step.defeat() == null || groups.contains(step.defeat()),
         where + ": unknown enemy group " + step.defeat());
+    require(step.map() == null || maps.contains(step.map()), where + ": unknown map " + step.map());
     if (step.item() != null) {
       require(last, where + ": only the last step can ask for items");
       require(items.contains(step.item()), where + ": unknown item " + step.item());

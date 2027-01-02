@@ -7,6 +7,8 @@ import dev.rpgengine.core.quest.QuestStatus;
 import dev.rpgengine.core.quest.QuestStep;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -84,6 +86,20 @@ public final class QuestLog {
             stage -> stage.status() == QuestStatus.NEW || stage.status() == QuestStatus.READY);
   }
 
+  /** The map where the quest goes on, if that is a certain one. */
+  public Optional<GameMap> place(Stage stage) {
+    QuestStep step = stage.quest().steps().get(stage.step());
+    if (stage.status() == QuestStatus.READY) {
+      return mapWith(
+          map -> map.npcs().stream().anyMatch(npc -> npc.id().equals(stage.quest().giver())));
+    }
+    if (step.map() != null) {
+      return Optional.of(content.map(step.map()));
+    }
+    return mapWith(
+        map -> map.enemies().stream().anyMatch(group -> group.id().equals(step.defeat())));
+  }
+
   public void start(String id) {
     state.setSwitch(StateKey.QUEST_STARTED.of(definition(id).id()), true);
   }
@@ -112,6 +128,10 @@ public final class QuestLog {
         .filter(member -> member.gainExperience(reward.experience(), content.experience()) > 0)
         .map(member -> member.getDefinition().name())
         .toList();
+  }
+
+  private Optional<GameMap> mapWith(Predicate<GameMap> condition) {
+    return content.maps().stream().filter(condition).findFirst();
   }
 
   private Stream<Stage> stages() {

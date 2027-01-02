@@ -186,9 +186,13 @@ public final class World {
 
   /** The map that stands for where the party is on the map of the world, if it is on there. */
   public Optional<GameMap> landmark() {
-    GameMap here = map();
-    GameMap outer = here.within() == null ? here : content.map(here.within());
-    return Optional.of(outer).filter(map -> map.landmark() != null);
+    return landmarkOf(map());
+  }
+
+  /** The map that stands for another one on the map of the world, which can be that map itself. */
+  public Optional<GameMap> landmarkOf(GameMap map) {
+    GameMap outer = map.within() == null ? map : content.map(map.within());
+    return Optional.of(outer).filter(place -> place.landmark() != null);
   }
 
   /** Whether the party has been at a landmark, or inside of it. */

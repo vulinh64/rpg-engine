@@ -324,7 +324,11 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
             "J", "wait*2", "expect:QuestScreen", "shot:15a-no-quests", "J", "wait*2",
             "expect:WorldScreen", "Enter", "wait*2", "Enter", "wait*2", "shot:15b-offer",
             "Enter", "wait*2", "Enter", "wait*2", "shot:15c-accepted",
-            "J", "wait*2", "shot:15d-open", "switch:defeated:nest", "Escape", "wait*2",
+            "M", "wait*2", "shot:15c-mark", "M", "wait*2",
+            "J", "wait*2", "shot:15d-open", "switch:quest:road-south", "switch:defeated:beasts",
+            "switch:ferryman-asked", "Escape", "wait*2",
+            "M", "wait*2", "shot:15d-two-marks", "M", "wait*2",
+            "J", "wait*2", "switch:defeated:nest", "Escape", "wait*2",
             "shot:15e-report-back", "J", "wait*2", "shot:15f-ready", "J", "wait*2",
             "Enter", "wait*2", "Enter", "wait*2", "shot:15g-finished", "money:140",
             "Enter", "wait*2");

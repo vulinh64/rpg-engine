@@ -12,7 +12,7 @@ import lombok.Builder;
  * @param giver id of the character who gives it and takes it back
  * @param steps what to do, one after the other
  */
-@Builder
+@Builder(toBuilder = true)
 public record QuestDefinition(
     String id,
     String title,

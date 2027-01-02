@@ -347,6 +347,9 @@ and it happens even if the target itself isn't hit.
 `item` and its `count`, which is handed over at the end. A last step without a goal is to report back. How far a quest
 is follows from what the party has done, also before it accepted.
 
+The map of the world marks where each open quest goes on: gold for the main story, blue for the others. An enemy group
+and whoever takes the quest back are found by themselves; a step with another goal can name its `map`.
+
 Scripts use `quest-offer` (asks, and shows the reward), `quest-start` (doesn't ask) and `quest-finish` (gives the reward
 if the quest is ready). Conditions can ask for a `quest` that `questIs` `NEW`, `ACTIVE`, `READY` or `DONE`, and an answer
 in a `choice` can have such a `when`. The name of a character is gold while there is a quest to get or to hand in.

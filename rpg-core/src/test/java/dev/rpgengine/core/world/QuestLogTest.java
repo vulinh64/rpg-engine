@@ -88,6 +88,28 @@ class QuestLogTest {
   }
 
   @Test
+  void knowsWhereAQuestGoesOn() {
+    QuestStep dig = QuestStep.builder().text("Dig").switchOn("dug").map("m").build();
+    QuestDefinition treasure =
+        HERBS.toBuilder()
+            .id("treasure")
+            .steps(List.of(dig, QuestStep.builder().text("Report back").build()))
+            .build();
+    World dug = World.newGame(content(List.of(HERBS, HUNT, treasure)), LUCKY);
+    QuestLog quests = dug.getState().getQuests();
+    quests.start("hunt");
+    quests.start("herbs");
+    quests.start("treasure");
+
+    // The enemies, the map the step names, and nothing for herbs that can be anywhere.
+    assertEquals(List.of("hunt m", "herbs -", "treasure m"), places(quests));
+    dug.getState().getInventory().add("herb", 3);
+    World.remove(dug.enemies().getFirst(), dug.getState());
+    // A switch without a map says nothing, and the elder wants the herbs.
+    assertEquals(List.of("hunt -", "herbs m", "treasure m"), places(quests));
+  }
+
+  @Test
   void itemsCountWhileThePartyHasThemAndAreHandedOver() {
     log.start("herbs");
     state.getInventory().add("herb", 4);
@@ -174,7 +196,7 @@ class QuestLogTest {
                 List.of(
                     QuestStep.builder().text("a").build(),
                     QuestStep.builder().text("b").item("herb").count(1).build(),
-                    QuestStep.builder().text("c").defeat("ghosts").switchOn("s").build()))
+                    QuestStep.builder().text("c").defeat("ghosts").switchOn("s").map("moon").build()))
             .reward(QuestReward.builder().items(Map.of("gold", 1)).build())
             .build();
 
@@ -190,6 +212,7 @@ class QuestLogTest {
             "quest broken step 2: only the last step can ask for items",
             "quest broken step 3: has several goals",
             "quest broken step 3: unknown enemy group ghosts",
+            "quest broken step 3: unknown map moon",
             "quest broken: unknown item gold"),
         problems);
   }
@@ -202,6 +225,13 @@ class QuestLogTest {
   private static List<String> describe(List<QuestLog.Stage> stages) {
     return stages.stream()
         .map(stage -> stage.quest().id() + " " + stage.step() + " " + stage.status())
+        .toList();
+  }
+
+  private static List<String> places(QuestLog log) {
+    return log.open().stream()
+        .map(
+            stage -> stage.quest().id() + " " + log.place(stage).map(GameMap::id).orElse("-"))
         .toList();
   }
 

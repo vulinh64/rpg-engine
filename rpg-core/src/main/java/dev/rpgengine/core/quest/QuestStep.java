@@ -10,9 +10,12 @@ import lombok.Builder;
  * @param switchOn name of a switch that has to be on
  * @param item id of an item to bring; only in the last step, and handed over at the end
  * @param count how many of the item
+ * @param map id of the map where it can be done, if the goal doesn't say; null for anywhere. An
+ *     enemy group and whoever takes the quest back are found without it
  */
 @Builder
-public record QuestStep(String text, String defeat, String switchOn, String item, int count) {
+public record QuestStep(
+    String text, String defeat, String switchOn, String item, int count, String map) {
 
   public boolean hasGoal() {
     return defeat != null || switchOn != null || item != null;

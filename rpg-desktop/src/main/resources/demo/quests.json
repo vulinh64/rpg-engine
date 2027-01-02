@@ -8,7 +8,7 @@
     "giver": "guard",
     "steps": [
       {"text": "Clear the beasts off the road south of the gate.", "defeat": "beasts"},
-      {"text": "Ask the ferryman by the lake what he has seen.", "switchOn": "ferryman-asked"},
+      {"text": "Ask the ferryman by the lake what he has seen.", "switchOn": "ferryman-asked", "map": "field"},
       {"text": "Cross the lake and stop those who chant in the cave.", "defeat": "ritual"},
       {"text": "Beat the guardian deeper in the cave.", "defeat": "boss"},
       {"text": "Tell the guard in town that the road is safe."}
