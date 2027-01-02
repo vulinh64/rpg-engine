@@ -99,6 +99,12 @@ final class Canvas implements Disposable {
     return Math.abs(font.draw(batch, text, x, y, width, Align.left, true).height);
   }
 
+  /** The same with every line in the middle. */
+  void centeredLines(String text, float centerX, float y, float width, Color color) {
+    font.setColor(color);
+    font.draw(batch, text, centerX - width / 2, y, width, Align.center, true);
+  }
+
   /** Text that ends at {@code right}. */
   void right(String text, float right, float y, Color color) {
     layout.setText(font, text);

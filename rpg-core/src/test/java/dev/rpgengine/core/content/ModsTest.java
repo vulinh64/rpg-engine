@@ -416,8 +416,68 @@ class ModsTest {
     assertEquals(10, price(loaded, "herb"));
   }
 
+  @Test
+  void switchesModsOnAndOffAndMovesThem() throws IOException {
+    mod("a", "items.json", "[]");
+    Mods all = mods(List.of());
+    list("// mine\n[\"gone\"]");
+
+    all.switchOn("a");
+    all.switchOn("a");
+    all.switchOn("b");
+    assertEquals(List.of("gone", "a", "b"), all.listed());
+    assertEquals(
+        "[\n  \"gone\",\n  \"a\",\n  \"b\"\n]\n", Files.readString(mods().resolve("mods.json")));
+
+    all.move("b", -1);
+    all.move("gone", -1);
+    all.move("a", 1);
+    all.move("other", 1);
+    assertEquals(List.of("gone", "b", "a"), all.listed());
+
+    all.switchOff("b");
+    all.switchOff("gone");
+    all.switchOff("a");
+    assertEquals("[]\n", Files.readString(mods().resolve("mods.json")));
+  }
+
+  @Test
+  void keepsWhatAnInstallerAddsMeanwhile() throws IOException {
+    Mods all = mods(List.of());
+    all.load(this::open);
+    list("[\"installed\"]");
+
+    all.switchOn("a");
+
+    assertEquals(List.of("installed", "a"), all.listed());
+  }
+
+  @Test
+  void neverOverwritesAListItCannotRead() throws IOException {
+    Mods all = mods(List.of());
+    list("[\"a\",]");
+
+    assertThrows(IOException.class, () -> all.switchOn("b"));
+
+    assertEquals("[\"a\",]", Files.readString(mods().resolve("mods.json")));
+  }
+
+  @Test
+  void knowsEveryModWhetherInUseOrNot() throws IOException {
+    mod("b", "items.json", "[]");
+    mod("a", "items.json", "[]");
+    list("[\"b\"]");
+
+    assertEquals(
+        List.of("a", "b"), load().installed().stream().map(Mods.Installed::id).toList());
+  }
+
   private Mods.Result load() throws IOException {
-    return new Mods(mods(), _ -> clientProblems).load(this::open);
+    return mods(clientProblems).load(this::open);
+  }
+
+  private Mods mods(List<String> problems) {
+    return new Mods(mods(), _ -> problems);
   }
 
   private ByteArrayInputStream open(String name) {

@@ -9,6 +9,7 @@ import dev.rpgengine.core.content.InstalledContent;
 import dev.rpgengine.core.content.Mods;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.save.SaveFile;
+import dev.rpgengine.core.save.SaveGame;
 import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.world.Arena;
 import dev.rpgengine.core.world.EnemyGroup;
@@ -33,11 +34,16 @@ public final class RpgGame extends Game {
 
   private final SaveFile saveFile;
   private final InstalledContent installed;
-  private final Path modFolder;
+  @Getter private final Path modFolder;
   @Getter private Canvas canvas;
   @Getter private TileSheet tiles;
   @Getter private FigureSheets figures;
   @Getter private World world;
+  private Mods mods;
+
+  /** Which mods are in use, and what is wrong with the others. */
+  @Getter private Mods.Result loaded;
+
   private GameContent content;
   private ArenaScreen arena;
   private TitleScreen title;
@@ -65,32 +71,20 @@ public final class RpgGame extends Game {
   public void create() {
     TileSet tileSet;
     FigureSet figureSet;
-    String notice = "";
     try (InputStream tilesJson = Gdx.files.internal(TILES_PATH).read();
         InputStream figuresJson = Gdx.files.internal(FIGURES_PATH).read()) {
       tileSet = TileSet.load(tilesJson);
       figureSet = FigureSet.load(figuresJson);
-      Mods mods = new Mods(modFolder, tileSet::problems);
-      Mods.Result loaded;
-      try {
-        installed.update();
-        loaded = mods.load(installed.files());
-      } catch (IOException | ContentException e) {
-        Gdx.app.error("content", "Can't use the player's copy of the game data", e);
-        notice = "Your copy of the game data has mistakes. This is the original";
-        loaded = mods.load(RpgGame::bundled);
-      }
-      content = loaded.content();
-      String rejected = report(loaded);
-      notice = notice.isEmpty() ? rejected : notice;
     } catch (IOException e) {
       throw new UncheckedIOException("Can't read the game data", e);
     }
+    mods = new Mods(modFolder, tileSet::problems);
+    String notice = loadContent();
     Gdx.graphics.setTitle(content.title());
     canvas = new Canvas();
     tiles = new TileSheet(tileSet);
     figures = new FigureSheets(figureSet);
-    openTitle(null, notice);
+    openTitle(null, notice, false);
   }
 
   @Override
@@ -142,7 +136,7 @@ public final class RpgGame extends Game {
 
   /** The main menu; Escape there leads back to the given screen, unless it is null. */
   void openTitle(Screen back) {
-    openTitle(back, "");
+    openTitle(back, "", false);
   }
 
   /** Back to the main menu as it was left. */
@@ -155,6 +149,25 @@ public final class RpgGame extends Game {
       debug = new DebugScreen(this, content);
     }
     setScreen(debug);
+  }
+
+  /**
+   * @param playing whether there is a game in progress that could be saved
+   */
+  void openMods(boolean playing) {
+    setScreen(new ModsScreen(this, mods, playing));
+  }
+
+  /** Reads the game data again after the mods have changed. That ends the game in progress. */
+  void reload() {
+    loadContent();
+    Gdx.graphics.setTitle(content.title());
+    world = null;
+    debugging = false;
+    knownQuests = List.of();
+    opponents.clear();
+    arena = null;
+    debug = null;
   }
 
   /** Leaves the current game for one to try things out in. */
@@ -232,7 +245,7 @@ public final class RpgGame extends Game {
       return "Debug mode can't be saved";
     }
     try {
-      saveFile.write(world.save());
+      saveFile.write(world.save().toBuilder().mods(loaded.active()).build());
       return "Game saved";
     } catch (IOException e) {
       Gdx.app.error("save", "Can't save", e);
@@ -240,25 +253,37 @@ public final class RpgGame extends Game {
     }
   }
 
-  /** Continues the saved game. If that fails, the current game goes on. */
-  void load() {
-    String notice = "No saved game";
-    if (hasSave()) {
-      try {
-        world = World.restore(content, saveFile.read(), Dice.random());
-        knownQuests = world.getState().getQuests().open();
-        debugging = false;
-        notice = "Game loaded";
-      } catch (IOException e) {
-        Gdx.app.error("save", "Can't load", e);
-        notice = "Loading failed";
-      }
-    }
-    if (world == null) {
-      openTitle(null, notice);
+  /**
+   * Continues the saved game. If that fails, or the player should know something first, the main
+   * menu says so, and the current game can go on from there.
+   *
+   * @param anyway whether to try even if the save was made with mods that aren't in use now
+   */
+  void load(boolean anyway) {
+    if (!hasSave()) {
+      setScreen(new WorldScreen(this, "No saved game"));
       return;
     }
-    setScreen(new WorldScreen(this, notice));
+    try {
+      SaveGame save = saveFile.read();
+      List<String> missing =
+          save.mods().stream().filter(mod -> !loaded.active().contains(mod)).toList();
+      if (!missing.isEmpty() && !anyway) {
+        openTitle(
+            current(),
+            "Your save was made with mods that aren't in use now: %s.\nF9 again tries to load it"
+                .formatted(String.join(", ", missing)),
+            true);
+        return;
+      }
+      world = World.restore(content, save, Dice.random());
+      knownQuests = world.getState().getQuests().open();
+      debugging = false;
+      setScreen(new WorldScreen(this, "Game loaded"));
+    } catch (IOException e) {
+      Gdx.app.error("save", "Can't load", e);
+      openTitle(current(), "Your save can't be loaded: " + e.getMessage(), false);
+    }
   }
 
   /**
@@ -274,15 +299,43 @@ public final class RpgGame extends Game {
     world = World.newGame(content, Dice.random());
     knownQuests = List.of();
     if (hasSave()) {
-      load();
+      load(false);
     } else {
       explore();
     }
   }
 
-  private void openTitle(Screen back, String notice) {
-    title = new TitleScreen(this, content.title(), back, notice);
+  private void openTitle(Screen back, String notice, boolean loadAnyway) {
+    title = new TitleScreen(this, content.title(), back, notice, loadAnyway);
     setScreen(title);
+  }
+
+  /** Where the game in progress goes on, or null if there is none. */
+  private Screen current() {
+    if (getScreen() instanceof TitleScreen menu) {
+      return menu.getBack();
+    }
+    return getScreen() instanceof WorldScreen walking ? walking : null;
+  }
+
+  /** Reads the game data with its mods and returns what to tell the player; empty for nothing. */
+  private String loadContent() {
+    String notice = "";
+    try {
+      try {
+        installed.update();
+        loaded = mods.load(installed.files());
+      } catch (IOException | ContentException e) {
+        Gdx.app.error("content", "Can't use the player's copy of the game data", e);
+        notice = "Your copy of the game data has mistakes. This is the original";
+        loaded = mods.load(RpgGame::bundled);
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException("Can't read the game data", e);
+    }
+    content = loaded.content();
+    String rejected = report(loaded);
+    return notice.isEmpty() ? rejected : notice;
   }
 
   /** The game data that comes with the game. */
@@ -302,8 +355,9 @@ public final class RpgGame extends Game {
                     "mods", mod.name() + " was left out:\n- " + String.join("\n- ", mod.problems())));
     return switch (loaded.rejected().size()) {
       case 0 -> "";
-      case 1 -> "Mods: couldn't load " + loaded.rejected().getFirst().name();
-      default -> "Mods: couldn't load " + loaded.rejected().size() + " of them";
+      case 1 ->
+          "\"%s\" couldn't be loaded. See Mods".formatted(loaded.rejected().getFirst().name());
+      default -> loaded.rejected().size() + " mods couldn't be loaded. See Mods";
     };
   }
 }

@@ -120,7 +120,7 @@ final class WorldScreen extends ScreenAdapter {
       return;
     }
     if (Keys.load()) {
-      game.load();
+      game.load(false);
       return;
     }
     if (Keys.confirm()) {

@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -27,19 +28,29 @@ import tools.jackson.databind.node.ObjectNode;
 public final class Mods {
 
   /**
+   * @param installed every mod there is, whether or not it is in use
    * @param active ids of the mods in use, in the order they were loaded
    * @param rejected what should have been loaded but wasn't
    * @param unusable folders that aren't mods, whether or not anything refers to them
    */
   @Builder
   public record Result(
-      GameContent content, List<String> active, List<Rejected> rejected, List<Rejected> unusable) {
+      GameContent content,
+      List<Installed> installed,
+      List<String> active,
+      List<Rejected> rejected,
+      List<Rejected> unusable) {
     public Result {
+      installed = installed == null ? Collections.emptyList() : List.copyOf(installed);
       active = active == null ? Collections.emptyList() : List.copyOf(active);
       rejected = rejected == null ? Collections.emptyList() : List.copyOf(rejected);
       unusable = unusable == null ? Collections.emptyList() : List.copyOf(unusable);
     }
   }
+
+  /** What a mod says about itself. */
+  @Builder
+  public record Installed(String id, String description) {}
 
   /**
    * @param name a mod's id, or the name of a file or folder
@@ -80,7 +91,8 @@ public final class Mods {
     if (!list.problems().isEmpty()) {
       rejected.add(reject(ModList.FILE_NAME, list.problems()));
     }
-    Map<String, List<Path>> folders = folders(unusable);
+    Map<String, Installed> installed = new TreeMap<>();
+    Map<String, List<Path>> folders = folders(installed, unusable);
     List<String> active = new ArrayList<>();
     for (String id : list.ids()) {
       List<String> problems = new ArrayList<>();
@@ -94,19 +106,72 @@ public final class Mods {
     }
     return Result.builder()
         .content(stage.content())
+        .installed(List.copyOf(installed.values()))
         .active(active)
         .rejected(rejected)
         .unusable(unusable)
         .build();
   }
 
+  /** The ids of the mods to load as the file lists them now, also of those that can't be. */
+  public List<String> listed() {
+    return ModList.read(folder).ids();
+  }
+
+  /** Loads the mod after all others from now on. */
+  public void switchOn(String id) throws IOException {
+    edit(
+        ids -> {
+          if (!ids.contains(id)) {
+            ids.add(id);
+          }
+        });
+  }
+
+  public void switchOff(String id) throws IOException {
+    edit(ids -> ids.remove(id));
+  }
+
+  /**
+   * Changes places with a neighbour in the order, if there is one.
+   *
+   * @param step -1 to load earlier, 1 to load later
+   */
+  public void move(String id, int step) throws IOException {
+    edit(
+        ids -> {
+          int from = ids.indexOf(id);
+          int to = from + step;
+          if (from >= 0 && to >= 0 && to < ids.size()) {
+            Collections.swap(ids, from, to);
+          }
+        });
+  }
+
+  /** Reads the file again first, so that what an installer has added meanwhile isn't lost. */
+  private void edit(Consumer<List<String>> change) throws IOException {
+    ModList list = ModList.read(folder);
+    if (list.broken()) {
+      throw new IOException(
+          ModList.FILE_NAME + " " + String.join(", ", list.problems()) + ". Repair or delete it");
+    }
+    List<String> ids = new ArrayList<>(list.ids());
+    change.accept(ids);
+    ModList.write(folder, ids);
+  }
+
   /** The folders of the mods by id. There may be several for one id, which is a mistake. */
-  private Map<String, List<Path>> folders(List<Rejected> unusable) {
+  private Map<String, List<Path>> folders(
+      Map<String, Installed> installed, List<Rejected> unusable) {
     Map<String, List<Path>> folders = new TreeMap<>();
     try (Stream<Path> files = Files.list(folder)) {
       for (Path file : files.filter(Mods::isModFolder).sorted().toList()) {
         try {
-          folders.computeIfAbsent(ModInfo.read(file).id(), _ -> new ArrayList<>()).add(file);
+          ModInfo info = ModInfo.read(file);
+          folders.computeIfAbsent(info.id(), _ -> new ArrayList<>()).add(file);
+          installed.putIfAbsent(
+              info.id(),
+              Installed.builder().id(info.id()).description(info.description()).build());
         } catch (IOException e) {
           unusable.add(reject(name(file), List.of(e.getMessage())));
         }

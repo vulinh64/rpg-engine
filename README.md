@@ -160,7 +160,9 @@ game says so and uses the data it comes with. `./editor.sh ~/.my-rpg/data` edits
 
 Mods change the game or add to it without touching its data. Each has a folder of its own in `~/.my-rpg/mods` (on
 Windows `C:\Users\<name>\.my-rpg\mods`), which the game creates when it starts. They are only data and can't run programs.
-A complete example is in [example-mods/new-crypt](example-mods/new-crypt).
+A complete example is in [example-mods/new-crypt](example-mods/new-crypt): copy the folder, and switch it on.
+
+"Mods" in the main menu lists them all, switches them on and off, and changes the order they are loaded in.
 
 ```
 mods/
@@ -201,9 +203,9 @@ The files of a mod look like the game's own, but hold only what is different:
 - A map's `theme` is one of those in `demo/tiles/tiles.json`. New units and characters look like the `fallback` in
   `demo/figures/figures.json`, unless a page of the character has a `look`.
 
-A mod with a mistake is left out as a whole. The main menu names it, and the reasons are in the log, which shows when the
-game is started from a terminal with `java -jar`. Mods are read when the game starts. A save made with a mod may not load
-without it.
+A mod with a mistake is left out as a whole, and "Mods" in the main menu says why. What changes in the folder while the
+game runs counts from the next start, or the next change on that page. A save remembers the mods it was made with. If one
+isn't in use, the game says so before loading, since the save may not work without it.
 
 An installer adds its mod to the list like this. Running it twice does no harm.
 

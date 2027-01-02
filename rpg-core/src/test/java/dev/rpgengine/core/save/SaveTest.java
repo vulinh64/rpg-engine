@@ -35,6 +35,21 @@ class SaveTest {
   @TempDir private Path folder;
 
   @Test
+  void remembersTheModsAndReadsSavesFromBeforeThem() throws IOException {
+    SaveGame save = World.newGame(CONTENT, UNLUCKY).save();
+    Path path = folder.resolve("save.json");
+    SaveFile file = new SaveFile(path);
+
+    file.write(save.toBuilder().mods(List.of("b", "a")).build());
+    assertEquals(List.of("b", "a"), file.read().mods());
+
+    Files.writeString(
+        path, Files.readString(path).replaceAll(",\\s*\"mods\" : \\[[^]]*]", ""));
+    assertFalse(Files.readString(path).contains("mods"));
+    assertEquals(save, file.read());
+  }
+
+  @Test
   void aGameContinuesWhereItWasSaved() throws IOException {
     World world = World.newGame(CONTENT, UNLUCKY);
     world.step(Direction.DOWN);

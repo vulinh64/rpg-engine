@@ -15,8 +15,9 @@ import lombok.Builder;
  * by id, so a save picks up changes to the game data.
  *
  * @param version the format; raise {@link #FORMAT} when older saves can't be read any more
+ * @param mods ids of the mods in use, which the save may need; empty in saves from before mods
  */
-@Builder
+@Builder(toBuilder = true)
 public record SaveGame(
     int version,
     String map,
@@ -26,7 +27,8 @@ public record SaveGame(
     Set<String> switches,
     Map<String, Integer> variables,
     Map<String, Integer> items,
-    int money) {
+    int money,
+    List<String> mods) {
 
   /**
    * @param boosts what permanent boosts have added up to
@@ -65,5 +67,6 @@ public record SaveGame(
     switches = switches == null ? Collections.emptySet() : Set.copyOf(switches);
     variables = variables == null ? Collections.emptyMap() : Map.copyOf(variables);
     items = items == null ? Collections.emptyMap() : Map.copyOf(items);
+    mods = mods == null ? Collections.emptyList() : List.copyOf(mods);
   }
 }

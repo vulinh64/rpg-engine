@@ -55,7 +55,7 @@ public final class ContentFolder {
   }
 
   /** A crash halfway through leaves the old file in place. */
-  private static void replace(Path file, String text) throws IOException {
+  static void replace(Path file, String text) throws IOException {
     Path fresh = file.resolveSibling(file.getFileName() + ".tmp");
     Files.writeString(fresh, text);
     Files.move(

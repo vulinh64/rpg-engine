@@ -30,7 +30,8 @@ import java.util.stream.Stream;
  * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
  * unless it has that much, {@code experience:n} gives everyone experience, {@code coins:n} gives
  * the party money, {@code poison} poisons everyone in the save, {@code switch:name} turns a switch
- * on, {@code item:id} gives one item, {@code goto:map,x,y} puts the party somewhere.
+ * on, {@code item:id} gives one item, {@code goto:map,x,y} puts the party somewhere, {@code
+ * mods:a,b} fails unless these are in use.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -66,14 +67,43 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
 
   /** Goes down into the crypt of the example mod, and sees what it adds to the shop. */
   private static final List<String> MODDED =
-      List.of(
-          "wait*2", "expect:TitleScreen", "shot:20-left-out", "Enter", "wait*2",
+      Stream.of(modsPage(), crypt(), saveWithoutItsMod()).flatMap(List::stream).toList();
+
+  /** Switches the mod off and on, which puts it behind the missing one, and moves it back. */
+  private static List<String> modsPage() {
+    return List.of(
+        "wait*2", "expect:TitleScreen", "shot:20-left-out", "Down", "wait*1", "Down", "wait*1",
+        "Enter", "wait*2", "expect:ModsScreen", "mods:new-crypt", "shot:21-mods",
+        "Down", "wait*1", "shot:21a-missing", "Down", "wait*1", "shot:21b-broken",
+        "Up*1", "wait*1", "Up*1", "wait*1", "Enter", "wait*2", "mods:", "shot:21c-off",
+        "Enter", "wait*2", "mods:new-crypt", "shot:21d-last", "Left", "wait*2", "shot:21e-first",
+        "Escape", "wait*2", "expect:TitleScreen");
+  }
+
+  /** Loads a save from the crypt without the mod, then with it again. */
+  private static List<String> saveWithoutItsMod() {
+    return List.of(
+        "Escape", "wait*2", "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2",
+        "Enter", "wait*2", "mods:new-crypt", "shot:22-ends-game", "Enter", "wait*2", "mods:",
+        "Escape", "wait*2", "expect:TitleScreen", "F9", "wait*2", "expect:TitleScreen",
+        "shot:22a-other-mods", "F9", "wait*2", "expect:TitleScreen", "shot:22b-cannot-load",
+        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "Down", "wait*1",
+        "Enter", "wait*2", "mods:new-crypt", "Escape", "wait*2", "F9", "wait*2",
+        "expect:WorldScreen", "map:crypt", "at:5,5", "Up*40", "wait*12", "Right*40", "wait*30",
+        "expect:BattleScreen", "shot:22c-guards");
+  }
+
+  /** Goes down into the crypt of the example mod, and sees what it adds to the shop. */
+  private static List<String> crypt() {
+    return List.of(
+          "Enter", "wait*2",
           "switch:defeated:beasts", "goto:shop,4,5", "wait*2", "Up", "wait*2",
           "Enter", "wait*2", "Enter", "wait*2", "expect:ShopScreen", "Up", "wait*1",
           "shot:20a-more-goods", "Escape", "wait*3", "Enter", "wait*2",
           "goto:field,6,7", "wait*2", "Up", "wait*12", "at:6,7", "Enter", "wait*2",
-          "shot:20b-stairs", "Enter", "wait*12", "map:crypt", "at:5,5", "shot:20c-crypt",
-          "Up*40", "wait*12", "Right*40", "wait*30", "expect:BattleScreen", "shot:20d-guards");
+          "shot:20b-stairs", "Enter", "wait*12", "map:crypt", "at:5,5", "F5", "wait*2",
+          "shot:20c-crypt");
+  }
 
   private static List<String> talkAndSave() {
     return List.of(
@@ -325,6 +355,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
       Path home = Path.of(args[0], "modded");
       DemoContent.installMods(Path.of("").toAbsolutePath(), home.resolve("mods"));
       Files.writeString(home.resolve("mods/mods.json"), "[\"new-crypt\", \"missing\"]");
+      Files.createDirectories(home.resolve("mods/not-a-mod"));
       new Lwjgl3Application(new PlaythroughSmoke(home.toString(), MODDED), config);
     }
   }
@@ -401,6 +432,10 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("map:")) {
       check(action, "map:" + game.getWorld().map().id());
+      return;
+    }
+    if (action.startsWith("mods:")) {
+      check(action, "mods:" + String.join(",", game.getLoaded().active()));
       return;
     }
     if (action.startsWith("experience:")) {

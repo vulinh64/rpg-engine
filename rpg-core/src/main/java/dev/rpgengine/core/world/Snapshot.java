@@ -42,6 +42,9 @@ final class Snapshot {
     Place saved = Place.builder().map(save.map()).pos(save.pos()).build();
     Place place = save.map() == null ? saved : content.movedMaps().getOrDefault(save.map(), saved);
     require(
+        content.maps().stream().anyMatch(map -> map.id().equals(place.map())),
+        "There is no map " + place.map());
+    require(
         place.pos() != null
             && content.maps().stream()
                 .anyMatch(map -> map.id().equals(place.map()) && map.walkable(place.pos())),

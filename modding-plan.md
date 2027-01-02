@@ -1,6 +1,7 @@
 # Plan: JSON mods
 
-Status: **step 1 is built, step 2 is next** (2 January 2027). Written so that a new session can start from this file alone.
+Status: **steps 1 and 2 are built, step 3 is open** (2 January 2027). Written so that a new session can start from this
+file alone.
 Delete it, or move what is still open to the README, once the steps are done.
 
 ## Goal
@@ -181,7 +182,7 @@ Done. What differs from the text below and above: `core/content/ModFiles` reads 
 its own file, because `tiles.json` listed the maps and a mod's map would have crashed the game; `Mods` takes a check from
 the client, which refuses maps it can't draw; an object with a `type` or `do` is replaced as a whole, since its fields
 depend on it; hidden files in a mod are ignored. The example is in `example-mods/new-crypt`, and part 3 of
-`PlaythroughSmoke` plays it. `ModList` can't write yet, which step 2 needs.
+`PlaythroughSmoke` plays it.
 
 - First, without any mods: `shops.json` as a new `ContentFile`, the `shop` command with a shop's `id`, checks for both in
   `ContentValidator`, and the demo's three shops moved there. Nothing may change for the player.
@@ -203,6 +204,10 @@ extra fields; two mods with the same `id`; a folder called differently from its 
 own files may use.
 
 ### 2. The Mods page and saves
+
+Done, in `ModsScreen`. Left and right change the order. The page can be opened during a game; the first change warns that
+it ends the game. A save with missing mods, or one that can't be loaded, leads to the main menu, which says why; F9 there
+tries again. The page refuses to write a `mods.json` it couldn't read.
 
 - "Mods" in the main menu, between "Debug mode" and "Exit". The panel in `TitleScreen.draw` has a fixed height for three
   entries, and `PlaythroughSmoke` and `confirm()` count on their order.
