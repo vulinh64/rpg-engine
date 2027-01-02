@@ -13,24 +13,29 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 /** Picks a battle to try out. It remembers the choices, so the same battle can be fought again. */
 final class ArenaScreen extends ScreenAdapter {
 
-  private static final int ENEMIES = 0;
-  private static final int PARTY_LEVEL = 1;
-  private static final int ENEMY_LEVEL = 2;
-  private static final int MAP = 3;
-  private static final int SKILLS = 4;
-  private static final int WEAPONS = 5;
-  private static final int ROWS = 6;
+  @RequiredArgsConstructor
+  private enum Setting {
+    ENEMIES("Enemies"),
+    PARTY_LEVEL("Party level"),
+    ENEMY_LEVEL("Enemy level"),
+    MAP("Map"),
+    SKILLS("Skills"),
+    WEAPONS("Weapons");
+
+    private final String label;
+  }
 
   private final RpgGame game;
   private final Canvas canvas;
   private final GameContent content;
   private final List<Encounter> encounters;
   private final List<GameMap> maps;
-  private int row;
+  private Setting chosen = Setting.ENEMIES;
   private int encounter;
   private int partyLevel;
   private int enemyLevel;
@@ -57,7 +62,7 @@ final class ArenaScreen extends ScreenAdapter {
       game.fight(Arena.prepare(content, setup(), Dice.random()));
       return;
     }
-    row = Keys.select(row, ROWS);
+    chosen = Keys.select(chosen);
     change(Keys.sideways());
     draw();
   }
@@ -66,7 +71,7 @@ final class ArenaScreen extends ScreenAdapter {
     if (step == 0) {
       return;
     }
-    switch (row) {
+    switch (chosen) {
       case ENEMIES -> {
         encounter = Math.floorMod(encounter + step, encounters.size());
         useDefaults();
@@ -81,16 +86,16 @@ final class ArenaScreen extends ScreenAdapter {
         Gear[] all = Gear.values();
         gear = all[Math.floorMod(gear.ordinal() + step, all.length)];
       }
-      default -> battlefield = Math.floorMod(battlefield + step, maps.size());
+      case MAP -> battlefield = Math.floorMod(battlefield + step, maps.size());
     }
   }
 
   /** An encounter is meant for a party of its own level, on its own map. */
   private void useDefaults() {
-    Encounter chosen = encounters.get(encounter);
-    partyLevel = chosen.level();
-    enemyLevel = chosen.level();
-    battlefield = maps.stream().map(GameMap::id).toList().indexOf(chosen.map());
+    Encounter usual = encounters.get(encounter);
+    partyLevel = usual.level();
+    enemyLevel = usual.level();
+    battlefield = maps.stream().map(GameMap::id).toList().indexOf(usual.map());
   }
 
   private Arena.Setup setup() {
@@ -108,21 +113,29 @@ final class ArenaScreen extends ScreenAdapter {
     canvas.begin();
     canvas.panel(60, 90, 520, 260);
     canvas.centered("Test arena", 320, 108, Color.GOLD);
-    line(ENEMIES, "Enemies", describe(encounters.get(encounter).units()));
-    line(PARTY_LEVEL, "Party level", String.valueOf(partyLevel));
-    line(ENEMY_LEVEL, "Enemy level", String.valueOf(enemyLevel));
-    line(MAP, "Map", maps.get(battlefield).name());
-    line(SKILLS, "Skills", describe(training));
-    line(WEAPONS, "Weapons", describe(gear));
+    for (Setting setting : Setting.values()) {
+      line(setting, value(setting));
+    }
     canvas.centered("Arrows change, Enter fights, Escape goes back", 320, 326, Color.LIGHT_GRAY);
     canvas.end();
   }
 
-  private void line(int index, String label, String value) {
-    float y = 150 + index * 29f;
-    Color color = index == row ? Color.GOLD : Color.WHITE;
-    canvas.text(label, 90, y, color);
-    canvas.text(index == row ? "< " + value + " >" : value, 210, y, color);
+  private String value(Setting setting) {
+    return switch (setting) {
+      case ENEMIES -> describe(encounters.get(encounter).units());
+      case PARTY_LEVEL -> String.valueOf(partyLevel);
+      case ENEMY_LEVEL -> String.valueOf(enemyLevel);
+      case MAP -> maps.get(battlefield).name();
+      case SKILLS -> describe(training);
+      case WEAPONS -> describe(gear);
+    };
+  }
+
+  private void line(Setting setting, String value) {
+    float y = 150 + setting.ordinal() * 29f;
+    Color color = setting == chosen ? Color.GOLD : Color.WHITE;
+    canvas.text(setting.label, 90, y, color);
+    canvas.text(setting == chosen ? "< " + value + " >" : value, 210, y, color);
   }
 
   private String describe(List<String> units) {

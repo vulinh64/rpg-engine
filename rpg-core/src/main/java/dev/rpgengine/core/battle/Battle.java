@@ -398,7 +398,7 @@ public final class Battle {
     events.add(
         BattleEvent.builder()
             .type(Type.PHASE_STARTED)
-            .detail(activeTeam.name())
+            .team(activeTeam)
             .amount(round)
             .build());
     for (Combatant unit : living(activeTeam)) {

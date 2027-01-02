@@ -88,12 +88,13 @@ final class LevelGrid extends GridPane {
     MenuButton add = new MenuButton("Add ability");
     add.setId(field + "-add");
     for (Class<? extends Ability> type : place.getAllowed()) {
-      MenuItem item = new MenuItem(Abilities.label(type));
+      AbilityKind kind = AbilityKind.of(type);
+      MenuItem item = new MenuItem(kind.getLabel());
       item.setOnAction(
           _ ->
               restructures.apply(
                   add.getId(),
-                  all -> Lists.with(all, Abilities.create(type, content))));
+                  all -> Lists.with(all, Abilities.create(kind, content))));
       add.getItems().add(item);
     }
     add(add, LABEL, row++);
@@ -105,7 +106,7 @@ final class LevelGrid extends GridPane {
       GameContent content,
       Edits<Ability> edits,
       Edits<Ability> choose) {
-    add(new Label(Abilities.label(ability.getClass())), LABEL, row);
+    add(new Label(AbilityKind.of(ability.getClass()).getLabel()), LABEL, row);
     List<Choice> choices = Abilities.choices(ability, content);
     if (!choices.isEmpty()) {
       String id = field + "-choice";

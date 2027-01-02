@@ -4,12 +4,19 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /** The main menu, shown first and with Escape while walking. */
 final class TitleScreen extends ScreenAdapter {
 
-  private static final List<String> ENTRIES = List.of("Start the game", "Debug mode", "Exit");
+  @RequiredArgsConstructor
+  private enum Entry {
+    START("Start the game"),
+    DEBUG("Debug mode"),
+    EXIT("Exit");
+
+    private final String label;
+  }
 
   private final RpgGame game;
   private final Canvas canvas;
@@ -19,7 +26,7 @@ final class TitleScreen extends ScreenAdapter {
 
   private final String title;
   private String notice;
-  private int chosen;
+  private Entry chosen = Entry.START;
 
   /** Whether the player knows that going on ends the game in progress. */
   private boolean warned;
@@ -46,8 +53,8 @@ final class TitleScreen extends ScreenAdapter {
       game.load();
       return;
     }
-    int before = chosen;
-    chosen = Keys.select(chosen, ENTRIES.size());
+    Entry before = chosen;
+    chosen = Keys.select(chosen);
     if (chosen != before) {
       warned = false;
       notice = "";
@@ -67,9 +74,9 @@ final class TitleScreen extends ScreenAdapter {
       return;
     }
     switch (chosen) {
-      case 0 -> game.newGame();
-      case 1 -> game.openDebug();
-      default -> Gdx.app.exit();
+      case START -> game.newGame();
+      case DEBUG -> game.openDebug();
+      case EXIT -> Gdx.app.exit();
     }
   }
 
@@ -77,8 +84,12 @@ final class TitleScreen extends ScreenAdapter {
     canvas.begin();
     canvas.centered(title, 320, 120, Color.GOLD);
     canvas.panel(210, 170, 220, 120);
-    for (int i = 0; i < ENTRIES.size(); i++) {
-      canvas.centered(ENTRIES.get(i), 320, 190 + i * 32f, i == chosen ? Color.GOLD : Color.WHITE);
+    for (Entry entry : Entry.values()) {
+      canvas.centered(
+          entry.label,
+          320,
+          190 + entry.ordinal() * 32f,
+          entry == chosen ? Color.GOLD : Color.WHITE);
     }
     canvas.centered(notice, 320, 310, Color.SALMON);
     canvas.centered("Arrows choose, Enter confirms, F1 shows the keys", 320, 390, Color.GRAY);

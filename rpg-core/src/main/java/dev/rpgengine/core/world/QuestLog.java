@@ -34,10 +34,10 @@ public final class QuestLog {
   }
 
   public QuestStatus status(String id) {
-    if (state.isOn(doneKey(id))) {
+    if (state.isOn(StateKey.QUEST_DONE.of(id))) {
       return QuestStatus.DONE;
     }
-    if (!state.isOn(startedKey(id))) {
+    if (!state.isOn(StateKey.QUEST_STARTED.of(id))) {
       return QuestStatus.NEW;
     }
     QuestDefinition quest = content.quest(id);
@@ -85,7 +85,7 @@ public final class QuestLog {
   }
 
   public void start(String id) {
-    state.setSwitch(startedKey(definition(id).id()), true);
+    state.setSwitch(StateKey.QUEST_STARTED.of(definition(id).id()), true);
   }
 
   /**
@@ -104,7 +104,7 @@ public final class QuestLog {
         state.getInventory().removeOne(last.item());
       }
     }
-    state.setSwitch(doneKey(id), true);
+    state.setSwitch(StateKey.QUEST_DONE.of(id), true);
     QuestReward reward = quest.reward();
     state.addMoney(reward.money());
     reward.items().forEach(state.getInventory()::add);
@@ -128,19 +128,11 @@ public final class QuestLog {
 
   private boolean isMet(QuestStep step) {
     if (step.defeat() != null) {
-      return state.isOn(World.defeatedKey(step.defeat()));
+      return state.isOn(StateKey.DEFEATED.of(step.defeat()));
     }
     if (step.switchOn() != null) {
       return state.isOn(step.switchOn());
     }
     return step.item() != null && collected(step) == step.count();
-  }
-
-  private static String startedKey(String id) {
-    return "quest:" + id;
-  }
-
-  private static String doneKey(String id) {
-    return "quest-done:" + id;
   }
 }

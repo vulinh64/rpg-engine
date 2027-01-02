@@ -71,6 +71,12 @@ final class Keys {
     return Math.floorMod(current + change, size);
   }
 
+  /** The same for a menu whose entries are an enum. */
+  static <E extends Enum<E>> E select(E current) {
+    E[] all = current.getDeclaringClass().getEnumConstants();
+    return all[select(current.ordinal(), all.length)];
+  }
+
   /** 1 for right, -1 for left, otherwise 0. */
   static int sideways() {
     return directionPressed().map(Direction::getDx).orElse(0);

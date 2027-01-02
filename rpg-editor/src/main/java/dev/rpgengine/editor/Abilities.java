@@ -18,55 +18,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Abilities {
 
-  static String label(Class<? extends Ability> type) {
-    return switch (type.getSimpleName()) {
-      case "Damage" -> "Damage";
-      case "Heal" -> "Heal HP";
-      case "HealMore" -> "Heal up to more HP";
-      case "Restore" -> "Restore RP";
-      case "Inflict" -> "Cause status, %";
-      case "Cure" -> "Cure status";
-      case "Cleanse" -> "Cure all ailments";
-      case "Drain" -> "Drain RP, %";
-      case "Leech" -> "Drain HP, %";
-      case "Dispel" -> "End all buffs";
-      case "Kill" -> "Death, %";
-      case "Cast" -> "Cast spell, at level";
-      case "Improve" -> "Bonus";
-      case "Resist" -> "Resist element";
-      case "ResistStatus" -> "Resist status, %";
-      case "Relieve" -> "Less HP lost to status";
-      case "Shorten" -> "Fewer turns of status";
-      case "Expose" -> "Weak to element";
-      default -> type.getSimpleName();
-    };
-  }
-
-  /** A new ability of the type that works at once, if the game has what it needs. */
-  static Ability create(Class<? extends Ability> type, GameContent content) {
-    List<Integer> amount = List.of(10);
-    Ability blank =
-        switch (type.getSimpleName()) {
-          case "Damage" -> Ability.Damage.builder().amount(amount).build();
-          case "Heal" -> new Ability.Heal(amount);
-          case "HealMore" -> new Ability.HealMore(amount);
-          case "Restore" -> new Ability.Restore(amount);
-          case "Inflict" -> Ability.Inflict.builder().chance(amount).build();
-          case "Cure" -> new Ability.Cure(null);
-          case "Cleanse" -> new Ability.Cleanse();
-          case "Expose" -> new Ability.Expose(null);
-          case "Drain" -> new Ability.Drain(amount);
-          case "Leech" -> new Ability.Leech(amount);
-          case "Dispel" -> new Ability.Dispel();
-          case "Kill" -> new Ability.Kill(amount);
-          case "Cast" -> Ability.Cast.builder().build();
-          case "Improve" -> Ability.Improve.builder().amount(List.of(1)).build();
-          case "Resist" -> Ability.Resist.builder().amount(amount).build();
-          case "ResistStatus" -> Ability.ResistStatus.builder().chance(amount).build();
-          case "Relieve" -> Ability.Relieve.builder().amount(List.of(1)).build();
-          case "Shorten" -> Ability.Shorten.builder().turns(List.of(1)).build();
-          default -> throw new IllegalArgumentException(type.getName());
-        };
+  /** A new ability of the kind that works at once, if the game has what it needs. */
+  static Ability create(AbilityKind kind, GameContent content) {
+    Ability blank = kind.getBlank();
     return choices(blank, content).stream()
         .findFirst()
         .map(choice -> withChoice(blank, choice.id()))

@@ -421,7 +421,7 @@ final class BattleScreen extends ScreenAdapter {
     return Optional.ofNullable(
         switch (event.type()) {
           case PHASE_STARTED ->
-              Team.HEROES.name().equals(event.detail()) ? "Round " + event.amount() : null;
+              event.team() == Team.HEROES ? "Round " + event.amount() : null;
           case MOVED, HIT -> null;
           case TRAMPLED -> actor + " tramples those around " + target;
           case SKILL_USED -> actor + " uses " + event.detail();

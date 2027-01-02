@@ -88,8 +88,8 @@ public final class World {
 
   /** Takes a beaten group off the map. Scripts can always tell that it was beaten once. */
   static void remove(EnemyGroup group, GameState state) {
-    state.setSwitch(defeatedKey(group), true);
-    state.setSwitch(goneKey(group), true);
+    state.setSwitch(StateKey.DEFEATED.of(group.id()), true);
+    state.setSwitch(StateKey.GONE.of(group.id()), true);
   }
 
   /** The game as it is now. Conversations and battles in progress are not part of it. */
@@ -112,7 +112,9 @@ public final class World {
 
   public List<EnemyGroup> enemies() {
     return map().enemies().stream()
-        .filter(group -> !state.isOn(group.once() ? defeatedKey(group) : goneKey(group)))
+        .filter(
+            group ->
+                !state.isOn((group.once() ? StateKey.DEFEATED : StateKey.GONE).of(group.id())))
         .toList();
   }
 
@@ -175,7 +177,7 @@ public final class World {
     retreat = null;
     if (entered) {
       map().enemies().stream()
-          .filter(group -> !group.once() && state.isOn(goneKey(group)))
+          .filter(group -> !group.once() && state.isOn(StateKey.GONE.of(group.id())))
           .forEach(group -> bringBack(group, state));
     }
   }
@@ -246,7 +248,7 @@ public final class World {
               .stats(definition.growth().at(group.level(), content.levelCap()).with(passives))
               .position(pos)
               .facing(Direction.towards(pos, state.getPosition()))
-              .robbed(group.exhibition() || state.isOn(robbedKey(id)))
+              .robbed(group.exhibition() || state.isOn(StateKey.ROBBED.of(id)))
               .build());
     }
     return Battle.builder()
@@ -275,7 +277,7 @@ public final class World {
     state.getParty().forEach(member -> keepCondition(member, battle));
     battle.getUnits().stream()
         .filter(Combatant::isRobbed)
-        .forEach(unit -> state.setSwitch(robbedKey(unit.getId()), true));
+        .forEach(unit -> state.setSwitch(StateKey.ROBBED.of(unit.getId()), true));
     state.setPosition(retreat);
   }
 
@@ -358,9 +360,9 @@ public final class World {
 
   /** The group is there again, with everything it can be robbed of. */
   private static void bringBack(EnemyGroup group, GameState state) {
-    state.setSwitch(goneKey(group), false);
+    state.setSwitch(StateKey.GONE.of(group.id()), false);
     for (int i = 0; i < group.units().size(); i++) {
-      state.setSwitch(robbedKey(unitId(group, i)), false);
+      state.setSwitch(StateKey.ROBBED.of(unitId(group, i)), false);
     }
   }
 
@@ -371,22 +373,6 @@ public final class World {
 
   private static String unitId(EnemyGroup group, int index) {
     return group.id() + "#" + (index + 1);
-  }
-
-  private static String defeatedKey(EnemyGroup group) {
-    return defeatedKey(group.id());
-  }
-
-  static String defeatedKey(String group) {
-    return "defeated:" + group;
-  }
-
-  private static String goneKey(EnemyGroup group) {
-    return "gone:" + group.id();
-  }
-
-  private static String robbedKey(String unitId) {
-    return "robbed:" + unitId;
   }
 
   /** How far the group has to walk to stand next to the party, if it can. */

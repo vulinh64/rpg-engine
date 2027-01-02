@@ -11,11 +11,18 @@ import lombok.Builder;
  *
  * @param actor id of the unit that acts, or that the event is about
  * @param target id of the unit acted upon
+ * @param team whose turn it is when a phase starts
  * @param detail name of the skill, status or item involved
  */
 @Builder
 public record BattleEvent(
-    Type type, String actor, String target, int amount, String detail, List<GridPos> path) {
+    Type type,
+    Team team,
+    String actor,
+    String target,
+    int amount,
+    String detail,
+    List<GridPos> path) {
 
   public enum Type {
     PHASE_STARTED,
