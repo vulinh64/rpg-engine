@@ -18,7 +18,7 @@ final class HelpScreen extends ScreenAdapter {
 
   private static final int LEFT = 50;
   private static final int EFFECT = 230;
-  private static final int LINE = 18;
+  private static final int LINE = 17;
 
   private static final List<Line> ANYWHERE =
       List.of(
@@ -38,7 +38,8 @@ final class HelpScreen extends ScreenAdapter {
   private static final List<Line> BATTLE =
       List.of(
           line("Enter", "Pick a hero, a blue tile, then an action"),
-          line("Enter on empty ground", "Next hero, or escape the battle"),
+          line("Left or Right in the menu", "Turn the hero"),
+          line("Enter on empty ground", "Next hero, or flee"),
           line("Escape", "Pick another tile; again takes the move back"),
           line("Tab", "End your turn"),
           line("Hold Enter or Space", "Speed up the animations"));

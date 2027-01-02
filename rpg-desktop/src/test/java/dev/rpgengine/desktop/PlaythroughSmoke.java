@@ -186,7 +186,11 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Enter", "wait*2", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1", "Enter", "wait*2",
           "shot:8d-items", "Escape", "wait*1", "Escape", "wait*2",
           "Escape", "wait*2", "expect:BattleScreen",
-          "Escape", "wait*2", "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen",
+          // Turn the hero, go on to the next one and flee from its menu.
+          "Enter", "wait*2", "Enter", "wait*2", "Right", "wait*1", "shot:8d-turned",
+          "Up", "wait*1", "Up", "wait*1", "Enter", "wait*2", "shot:8d-next-hero",
+          "Enter", "wait*2", "Up", "wait*1", "Enter", "wait*2",
+          "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen",
           "at:12,8");
   }
 
@@ -202,14 +206,17 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Enter", "wait*3", "expect:BattleScreen", "Enter", "wait*2", "Enter", "wait*2",
-        "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
-        "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
-        "Enter", "wait*2", "shot:8k-cross",
+        "shot:8i-menu", "Down", "wait*1", "Enter", "wait*2", "shot:8i-spells",
+        "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
+        "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
+        "Enter", "wait*2", "shot:8k-cross", "Escape", "wait*2", "shot:8k-back-in-spells",
         // The mage stands below the fighter.
         "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Down", "wait*1",
         "Enter", "wait*2", "Enter", "wait*2", "Down", "wait*1", "Down", "wait*1",
-        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8j-line",
+        "Up", "wait*1", "Enter", "wait*2",
+        "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8j-line",
         "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2",
+        "Escape", "wait*2",
         "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen", "at:12,8");
   }
 
@@ -231,7 +238,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "Enter", "wait*2", "shot:10-menu",
           // Help in the middle of a turn changes nothing.
           "F1", "wait*2", "expect:HelpScreen", "Escape", "wait*2", "expect:BattleScreen",
-          "Down", "wait*1", "Enter", "wait*2", "shot:11-aim",
+          "Down", "wait*1", "Enter", "wait*2", "shot:10a-spells", "Enter", "wait*2", "shot:11-aim",
           "Enter", "wait*30", "shot:12-hit", "wait*90", "Tab", "wait*30", "shot:13-enemies-move",
           "wait*15", "shot:13a", "wait*15", "shot:13b", "wait*15", "shot:13c", "wait*15",
           "shot:13d", "wait*15", "shot:13e", "wait*15", "shot:13f");
@@ -264,7 +271,9 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
             "Right", "wait*1", "Right", "wait*1", "Right", "wait*1", "shot:16b-choose",
             "Right", "wait*1", "Up", "wait*1", "Up", "wait*1", "Up", "wait*1",
             "shot:16c-ready", "Enter", "wait*3", "expect:BattleScreen", "money:10060",
-            "shot:16d-fight");
+            "shot:16d-fight", "Enter", "wait*2", "Enter", "wait*2", "Up", "wait*1",
+            "Enter", "wait*2", "expect:BattleScreen", "shot:16d-no-flee",
+            "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2");
     List<String> lose =
         List.of(
             "shot:16e-lost", "Enter", "wait*3", "expect:WorldScreen", "map:colosseum",

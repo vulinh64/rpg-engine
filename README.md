@@ -61,7 +61,8 @@ A `1`, `2` or `3` after the folder plays only that part; with separate folders t
 | F2 | Walking | Test arena |
 | Escape | Walking | Main menu; Escape again goes back to the game |
 | Tab | Battle | End your turn |
-| Enter on empty ground | Battle | Go to the next hero who can act, or escape the battle |
+| Left / Right | A hero's battle menu | Turn the hero |
+| Enter on empty ground | Battle | Go to the next hero who can act, or flee; a hero's menu has both too |
 | Hold Enter or Space | Battle | Speed up the animations |
 | Left / Right | Shop, arena | Switch between buying and selling; change a setting |
 

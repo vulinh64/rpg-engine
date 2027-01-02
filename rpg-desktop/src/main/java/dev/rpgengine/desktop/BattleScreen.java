@@ -44,6 +44,7 @@ final class BattleScreen extends ScreenAdapter {
     GROUND,
     MOVE,
     MENU,
+    SPELLS,
     ITEMS,
     AIM,
     OVER
@@ -84,6 +85,12 @@ final class BattleScreen extends ScreenAdapter {
   private GridPos cursor;
   private Combatant selected;
   private int menuIndex;
+
+  /** Where the hero's menu was left for its spells or items. */
+  private int actionIndex;
+
+  /** The menu in which the aimed action was chosen. */
+  private Mode aimedFrom = Mode.MENU;
 
   /** The hero picked last, from which the search for the next one starts. */
   private Combatant lastPicked;
@@ -200,9 +207,13 @@ final class BattleScreen extends ScreenAdapter {
   private void cancel() {
     switch (mode) {
       case GROUND -> mode = Mode.BROWSE;
-      case AIM, ITEMS -> {
+      case AIM -> {
         cursor = selected.getPosition();
+        mode = aimedFrom;
+      }
+      case SPELLS, ITEMS -> {
         mode = Mode.MENU;
+        menuIndex = actionIndex;
       }
       case MENU -> {
         // Back to choosing a spot, as long as the hero has not acted.
@@ -260,7 +271,7 @@ final class BattleScreen extends ScreenAdapter {
         }
       }
       case AIM -> act();
-      case GROUND, MENU, ITEMS, OVER -> {
+      case GROUND, MENU, SPELLS, ITEMS, OVER -> {
         // Handled elsewhere.
       }
     }
@@ -290,11 +301,19 @@ final class BattleScreen extends ScreenAdapter {
       cancel();
     } else if (Keys.confirm()) {
       entries.get(menuIndex).choose().run();
+    } else if (mode == Mode.MENU && Keys.sideways() != 0) {
+      turn(Keys.sideways() > 0);
     }
+  }
+
+  private void turn(boolean clockwise) {
+    Direction facing = selected.getFacing().clockwise();
+    battle.face(selected, clockwise ? facing : facing.clockwise().clockwise());
   }
 
   private void aim(BattleAction action) {
     aimed = action;
+    aimedFrom = mode;
     mode = Mode.AIM;
     // Start on something worth hitting, so most attacks need no aiming at all.
     cursor =
@@ -321,6 +340,7 @@ final class BattleScreen extends ScreenAdapter {
   private List<Entry> menuEntries() {
     return switch (mode) {
       case GROUND -> groundEntries();
+      case SPELLS -> spellEntries();
       case ITEMS -> itemEntries();
       default -> actionEntries();
     };
@@ -328,12 +348,11 @@ final class BattleScreen extends ScreenAdapter {
 
   private List<Entry> groundEntries() {
     Combatant next = nextHero();
-    boolean possible = arena || world.canEscape(enemies);
-    return List.of(
-        entry("Next hero: " + next.name(), () -> pick(next)),
-        possible
-            ? entry("Escape battle", this::escape)
-            : entry("Escape battle  (can't)", () -> {}));
+    return List.of(entry("Next hero: " + next.name(), () -> pick(next)), flee());
+  }
+
+  private Entry flee() {
+    return possible("Flee", arena || world.canEscape(enemies), this::escape);
   }
 
   /** The next hero who can still act, in party order after the one picked last. */
@@ -358,30 +377,40 @@ final class BattleScreen extends ScreenAdapter {
   }
 
   private boolean inMenu() {
-    return mode == Mode.GROUND || mode == Mode.MENU || mode == Mode.ITEMS;
+    return switch (mode) {
+      case GROUND, MENU, SPELLS, ITEMS -> true;
+      case BROWSE, MOVE, AIM, OVER -> false;
+    };
   }
 
   private List<Entry> actionEntries() {
     BattleActions actions = new BattleActions(battle, selected);
     List<Entry> entries = new ArrayList<>();
     entries.add(entry("Attack", () -> aim(actions.attack())));
-    for (Skill skill : battle.skillsOf(selected)) {
-      String level = skill.level() > 1 ? " " + skill.level() : "";
-      String label = "%s%s  %d RP".formatted(skill.name(), level, skill.cost());
-      entries.add(
-          battle.canUse(selected, skill)
-              ? entry(label, () -> aim(actions.cast(skill)))
-              : entry(label + "  (can't)", () -> {}));
-    }
+    entries.add(
+        possible("Spell", !battle.skillsOf(selected).isEmpty(), () -> openList(Mode.SPELLS)));
     if (selected.getDefinition().canSteal()) {
       entries.add(entry("Steal", () -> aim(actions.steal())));
     }
     if (!battleItems().isEmpty()) {
-      entries.add(entry("Item", this::openItems));
+      entries.add(entry("Item", () -> openList(Mode.ITEMS)));
     }
-    entries.add(entry("Turn", () -> battle.face(selected, selected.getFacing().clockwise())));
-    entries.add(entry("Wait", this::rest));
+    Combatant next = nextHero();
+    entries.add(possible("Next hero", next != selected, () -> pick(next)));
+    entries.add(flee());
     return entries;
+  }
+
+  private List<Entry> spellEntries() {
+    BattleActions actions = new BattleActions(battle, selected);
+    return battle.skillsOf(selected).stream()
+        .map(
+            skill ->
+                possible(
+                    label(skill),
+                    battle.canUse(selected, skill),
+                    () -> aim(actions.cast(skill))))
+        .toList();
   }
 
   private List<Entry> itemEntries() {
@@ -398,14 +427,11 @@ final class BattleScreen extends ScreenAdapter {
         .toList();
   }
 
-  private void openItems() {
-    mode = Mode.ITEMS;
+  /** Opens the hero's spells or items. */
+  private void openList(Mode list) {
+    actionIndex = menuIndex;
+    mode = list;
     menuIndex = 0;
-  }
-
-  private void rest() {
-    battle.finish(selected);
-    deselect();
   }
 
   private void report(BattleEvent event) {
@@ -638,6 +664,16 @@ final class BattleScreen extends ScreenAdapter {
 
   private static Entry entry(String label, Runnable choose) {
     return Entry.builder().label(label).choose(choose).build();
+  }
+
+  /** An entry that does nothing, and says so, unless it is possible. */
+  private static Entry possible(String label, boolean possible, Runnable choose) {
+    return possible ? entry(label, choose) : entry(label + "  (can't)", () -> {});
+  }
+
+  private static String label(Skill skill) {
+    String level = skill.level() > 1 ? " " + skill.level() : "";
+    return "%s%s  %d RP".formatted(skill.name(), level, skill.cost());
   }
 
   private static String statuses(Combatant unit, boolean buffs) {
