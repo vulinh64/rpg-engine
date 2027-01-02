@@ -9,10 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.Fixtures;
 import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Attribute;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.battle.Battle;
 import dev.rpgengine.core.battle.Combatant;
 import dev.rpgengine.core.battle.Team;
+import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.rules.KnownSkill;
@@ -20,10 +22,13 @@ import dev.rpgengine.core.rules.Skill;
 import dev.rpgengine.core.rules.SkillDefinition;
 import dev.rpgengine.core.rules.SkillPoints;
 import dev.rpgengine.core.rules.SkillTarget;
+import dev.rpgengine.core.rules.Stats;
 import dev.rpgengine.core.save.SaveException;
+import dev.rpgengine.core.save.SaveGame;
 import dev.rpgengine.core.script.Command;
 import dev.rpgengine.core.script.ScriptRunner;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -128,7 +133,7 @@ class PartySkillsTest {
     Combatant foe = battle.living(Team.ENEMIES).getFirst();
     List<Skill> usable = battle.skillsOf(caster);
 
-    int power = hero.stats().spellPower();
+    int power = hero.stats().intelligence();
     assertEquals(List.of(FIREBALL.at(2).castBy(hero.stats())), usable);
     assertEquals(20 + power, battle.skillDamage(usable.getFirst(), foe));
     assertFalse(battle.canUse(caster, FIREBALL.at(3)));
@@ -150,6 +155,29 @@ class PartySkillsTest {
   }
 
   @Test
+  void aSkillCanScaleWithOtherAttributesThanIntelligence() {
+    Stats caster = Stats.builder().strength(34).vitality(33).intelligence(13).build();
+    SkillDefinition blow =
+        FIREBALL.toBuilder()
+            .scaling(Map.of(Attribute.STRENGTH, 100, Attribute.VITALITY, 50))
+            .build();
+
+    assertEquals(Map.of(Element.FIRE, 10 + 13), FIREBALL.at(1).castBy(caster).damage());
+    assertEquals(Map.of(Element.FIRE, 10 + 34 + 16), blow.at(1).castBy(caster).damage());
+  }
+
+  @Test
+  void nothingElseThanTheCoreAttributesScalesASkill() {
+    SkillDefinition odd = FIREBALL.toBuilder().scaling(Map.of(Attribute.ARMOR, 100)).build();
+
+    assertTrue(
+        ContentLoader.problems(CONTENT.toBuilder().skills(List.of(odd, NOVA, ULTIMA)).build())
+            .contains(
+                "skill fireball: can only scale with strength, intelligence, vitality and speed,"
+                    + " from 0% up"));
+  }
+
+  @Test
   void anEventTeachesWhatPointsCannotBuy() throws SaveException {
     World world = World.newGame(CONTENT, UNLUCKY);
     reachLevel(hero(world), 10);
@@ -164,6 +192,62 @@ class PartySkillsTest {
       assertTrue(
           member.equipped().skills().contains(known("ultima", 1)), member.getDefinition().id());
     }
+  }
+
+  @Test
+  void pointsSpentOnSkillsAHeroNoLongerHasComeBack() throws SaveException {
+    World world = World.newGame(CONTENT, UNLUCKY);
+    reachLevel(hero(world), 6);
+    world.skills().raise(hero(world), FIREBALL);
+    world.skills().raise(hero(world), FIREBALL);
+    world.skills().raise(hero(world), NOVA);
+    Command teach = Command.Teach.builder().skill("ultima").build();
+    new ScriptRunner(List.of(teach), world.getState()).next();
+    assertEquals(1, hero(world).getSkillPoints());
+
+    // Fireball is gone, and the first level of nova is free now.
+    PartyMember loaded =
+        hero(World.restore(withSkills(known("nova", 1)), world.save(), UNLUCKY));
+
+    assertEquals(0, loaded.skillLevel("fireball"));
+    assertEquals(1, loaded.skillLevel("nova"));
+    assertEquals(1, loaded.skillLevel("ultima"));
+    assertEquals(SkillPoints.DEFAULT.upTo(6), loaded.getSkillPoints());
+  }
+
+  @Test
+  void anOlderSaveKeepsTheUltimateSkillWithoutSayingItWasTaught() throws SaveException {
+    World world = World.newGame(CONTENT, UNLUCKY);
+    SaveGame save = world.save();
+    SaveGame.Member old =
+        SaveGame.Member.builder()
+            .unit("drainer")
+            .level(2)
+            .health(1)
+            .skills(Map.of("fireball", 2, "ultima", 1))
+            .skillPoints(0)
+            .build();
+    GameContent content = CONTENT.toBuilder().ultimateSkill("ultima").build();
+
+    PartyMember loaded =
+        hero(World.restore(content, save.toBuilder().party(List.of(old)).build(), UNLUCKY));
+
+    assertEquals(1, loaded.skillLevel("ultima"));
+    assertEquals(2, loaded.skillLevel("fireball"));
+    assertEquals(0, loaded.getSkillPoints());
+  }
+
+  private static GameContent withSkills(KnownSkill... skills) {
+    return CONTENT.toBuilder()
+        .heroes(
+            CONTENT.heroes().stream()
+                .map(
+                    unit ->
+                        unit.id().equals("drainer")
+                            ? unit.toBuilder().skills(List.of(skills)).build()
+                            : unit)
+                .toList())
+        .build();
   }
 
   private static void reachLevel(PartyMember hero, int level) {

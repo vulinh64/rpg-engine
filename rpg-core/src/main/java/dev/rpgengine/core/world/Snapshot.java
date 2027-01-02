@@ -78,6 +78,7 @@ final class Snapshot {
         .boosts(member.getBoosts())
         .skills(member.skillLevels())
         .skillPoints(member.getSkillPoints())
+        .taught(member.taught())
         .effect(member.getEffect() == null ? null : member.getEffect().id())
         .effectSteps(member.getEffectSteps())
         .ailments(
@@ -125,6 +126,7 @@ final class Snapshot {
                         .filter(status -> member.ailments().contains(status.id()))
                         .toList(),
                     content.skillsById(),
+                    content.ultimateSkill(),
                     content.levelCap(),
                     content.skillPoints()))
         .toList();

@@ -17,6 +17,7 @@ import dev.rpgengine.core.save.SaveGame;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -59,6 +61,10 @@ public final class PartyMember {
   /** What the hero knows or can learn with points, then what events have taught it. */
   @Getter(AccessLevel.NONE)
   private final Map<String, Integer> skillLevels = new LinkedHashMap<>();
+
+  /** Which of them an event has taught it, so that the first level has cost no points. */
+  @Getter(AccessLevel.NONE)
+  private final Set<String> taught = new LinkedHashSet<>();
 
   /** What permanent boosts have added up to. */
   private Bonus boosts = Bonus.NONE;
@@ -100,7 +106,10 @@ public final class PartyMember {
 
   /**
    * A hero from a save. Health and resource are limited to what the hero can have now, and skills to
-   * what the game data has now. A save from before skill points brings all points unspent.
+   * what the game data has now. The points spent on skills that are no longer the hero's come back.
+   * A save from before skill points brings all points unspent.
+   *
+   * @param ultimateSkill only events teach it, even if an older save doesn't say so; or null
    */
   PartyMember(
       UnitDefinition definition,
@@ -109,25 +118,22 @@ public final class PartyMember {
       StatusDefinition effect,
       List<StatusDefinition> ailments,
       Map<String, SkillDefinition> skills,
+      String ultimateSkill,
       int levelCap,
       SkillPoints pointRules) {
     this(definition, saved.level(), skills, levelCap, pointRules);
     this.experience = saved.experience();
     this.boosts = saved.boosts();
-    if (saved.skillPoints() != null) {
-      this.skillPoints = saved.skillPoints();
-    }
+    saved.skills().keySet().stream()
+        .filter(id -> saved.taught().contains(id) || id.equals(ultimateSkill))
+        .filter(skills::containsKey)
+        .sorted()
+        .forEach(this::learn);
     skillLevels.replaceAll(
         (id, start) ->
             Math.clamp(saved.skills().getOrDefault(id, start), start, skills.get(id).levels()));
-    saved.skills().entrySet().stream()
-        .filter(entry -> entry.getValue() > 0 && skills.containsKey(entry.getKey()))
-        .sorted(Map.Entry.comparingByKey())
-        .forEach(
-            entry ->
-                skillLevels.putIfAbsent(
-                    entry.getKey(),
-                    Math.min(entry.getValue(), skills.get(entry.getKey()).levels())));
+    int left = Math.max(0, pointRules.upTo(level) - pointsSpent());
+    this.skillPoints = saved.skillPoints() == null ? left : Math.max(left, saved.skillPoints());
     equipment.putAll(worn);
     this.effect = effect;
     this.effectSteps = effect == null ? 0 : saved.effectSteps();
@@ -172,6 +178,24 @@ public final class PartyMember {
     return Collections.unmodifiableMap(equipment);
   }
 
+  Set<String> taught() {
+    return Collections.unmodifiableSet(taught);
+  }
+
+  /** What the skills have cost, without the levels the hero got for free. */
+  private int pointsSpent() {
+    Map<String, Integer> free = new HashMap<>();
+    definition.skills().forEach(known -> free.put(known.skill(), known.level()));
+    taught.forEach(id -> free.merge(id, 1, Math::max));
+    return skillLevels.entrySet().stream()
+        .mapToInt(
+            entry ->
+                IntStream.rangeClosed(free.get(entry.getKey()) + 1, entry.getValue())
+                    .map(skills.get(entry.getKey())::pointsFor)
+                    .sum())
+        .sum();
+  }
+
   /** Carries over a battle's result; a fallen hero gets up with 1 health. */
   public void recover(int health, int resource) {
     this.health = Math.clamp(health, 1, stats().maxHealth());
@@ -204,6 +228,9 @@ public final class PartyMember {
 
   /** Learns the first level of a skill, if the hero doesn't know it yet. */
   public void learn(String skill) {
+    if (skillLevel(skill) == 0) {
+      taught.add(skill);
+    }
     skillLevels.merge(skill, 1, Math::max);
   }
 

@@ -1,5 +1,6 @@
 package dev.rpgengine.core.rules;
 
+import dev.rpgengine.core.ability.Attribute;
 import dev.rpgengine.core.item.Bonus;
 import java.util.Collections;
 import java.util.Map;
@@ -63,9 +64,19 @@ public record Stats(
     return 5 + intelligence * 8 + vitality * 2 + resourceBonus;
   }
 
-  /** Added to the damage of every element of a spell, and to what it heals. */
-  public int spellPower() {
-    return intelligence;
+  /**
+   * Added to the damage of every element of a spell, and to what it heals.
+   *
+   * @param scaling see {@link SkillDefinition}
+   */
+  public int spellPower(Map<Attribute, Integer> scaling) {
+    if (scaling.isEmpty()) {
+      return intelligence;
+    }
+    return scaling.entrySet().stream()
+            .mapToInt(entry -> points(entry.getKey()) * entry.getValue())
+            .sum()
+        / 100;
   }
 
   /** How much longer than usual the ailments last that the unit causes. */
@@ -103,5 +114,15 @@ public record Stats(
         .statusRelief(Bonus.sum(statusRelief, bonus.statusRelief()))
         .statusTurns(Bonus.sum(statusTurns, bonus.statusTurns()))
         .build();
+  }
+
+  private int points(Attribute attribute) {
+    return switch (attribute) {
+      case STRENGTH -> strength;
+      case INTELLIGENCE -> intelligence;
+      case VITALITY -> vitality;
+      case SPEED -> speed;
+      default -> throw new IllegalArgumentException("Nothing scales with " + attribute);
+    };
   }
 }

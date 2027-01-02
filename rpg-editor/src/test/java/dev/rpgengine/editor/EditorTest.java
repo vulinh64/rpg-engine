@@ -285,7 +285,7 @@ class EditorTest {
     onScreen(() -> this.<Button>find("#spell-0-remove").fire());
     hero = workspace.getContent().unit("fighter");
     assertEquals(
-        List.of("thunder-beam", "zap", "thunder-cone"),
+        List.of("heal", "holy-ball", "might"),
         hero.skills().stream().map(KnownSkill::skill).limit(3).toList());
     assertEquals(2, hero.skills().get(1).level());
     // The chosen level survives the new controls.

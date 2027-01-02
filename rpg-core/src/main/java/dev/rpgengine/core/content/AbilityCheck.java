@@ -63,6 +63,10 @@ final class AbilityCheck {
         "%s: the size of a %s goes from %d to %d"
             .formatted(where, shape, shape.getSmallest(), shape.getLargest()));
     all(where, skill.abilities(), AbilityPlace.of(skill.target()), skill.levels());
+    require(
+        SkillDefinition.SCALING.containsAll(skill.scaling().keySet())
+            && skill.scaling().values().stream().allMatch(percent -> percent >= 0),
+        where + ": can only scale with strength, intelligence, vitality and speed, from 0% up");
     if (!skill.id().equals(ultimateSkill)) {
       noOmni(where, skill.abilities());
     }

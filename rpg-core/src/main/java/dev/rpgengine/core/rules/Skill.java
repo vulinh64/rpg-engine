@@ -1,6 +1,7 @@
 package dev.rpgengine.core.rules;
 
 import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Attribute;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.ability.Levels;
 import dev.rpgengine.core.grid.AreaShape;
@@ -20,6 +21,7 @@ import lombok.Builder;
  * @param range distance from the caster to the aimed tile
  * @param size how large the shape is, see {@link AreaShape}
  * @param element what the skill counts as, or null
+ * @param scaling see {@link SkillDefinition}
  * @param damage damage per element before the target's resistances
  * @param drainPercent share of the damage returned to the caster's resource, except from blank
  *     targets
@@ -43,6 +45,7 @@ public record Skill(
     AreaShape shape,
     int size,
     Element element,
+    Map<Attribute, Integer> scaling,
     Map<Element, Integer> damage,
     int heal,
     int restore,
@@ -58,6 +61,7 @@ public record Skill(
 
   public Skill {
     shape = shape == null ? AreaShape.SINGLE : shape;
+    scaling = scaling == null ? Collections.emptyMap() : Map.copyOf(scaling);
     damage = damage == null ? Collections.emptyMap() : Map.copyOf(damage);
     statuses = statuses == null ? Collections.emptyMap() : Map.copyOf(statuses);
     cures = cures == null ? Collections.emptySet() : Set.copyOf(cures);
@@ -76,6 +80,7 @@ public record Skill(
         .shape(skill.shape())
         .size(Math.max(skill.shape().getSmallest(), Levels.at(skill.size(), level)))
         .element(skill.element() == null ? element(abilities) : skill.element())
+        .scaling(skill.scaling())
         .damage(damage(abilities, level))
         .heal(
             only(Ability.Heal.class, abilities).stream()
@@ -146,7 +151,7 @@ public record Skill(
 
   /** The skill as somebody casts it: with more damage and healing, and perhaps for less. */
   public Skill castBy(Stats caster) {
-    int power = caster.spellPower();
+    int power = caster.spellPower(scaling);
     return toBuilder()
         .cost(cost - cost * Math.clamp(caster.spellSaving(), 0, 100) / 100)
         .ailmentTurns(caster.ailmentTurns())

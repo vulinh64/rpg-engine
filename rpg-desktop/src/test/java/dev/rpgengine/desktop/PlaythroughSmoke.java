@@ -153,7 +153,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Up", "wait*1", "shot:6k-last-skill", "Up*1", "wait*1", "Up*1", "wait*1", "Up*1", "wait*1",
         "shot:6k-passive", "Down*1", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1",
         "Down", "wait*1",
-        "Down", "wait*1", "Enter", "wait*1", "Enter", "wait*1", "points:1", "shot:6l-raised",
+        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*1", "Enter", "wait*1", "points:1",
+        "shot:6l-raised",
         "Down*1", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1",
         "Down*1", "wait*1", "shot:6l-support",
         "Left", "wait*1", "Down*1", "wait*1", "Down*1", "wait*1", "shot:6m-learnable",
@@ -201,9 +202,13 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1", "Left", "wait*1",
         "Enter", "wait*3", "expect:BattleScreen", "Enter", "wait*2", "Enter", "wait*2",
-        "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1",
-        "Enter", "wait*2", "shot:8j-line", "Escape", "wait*2",
-        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8k-cross",
+        "shot:8i-long-menu", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
+        "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Down", "wait*1",
+        "Enter", "wait*2", "shot:8k-cross",
+        // The mage stands below the fighter.
+        "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Down", "wait*1",
+        "Enter", "wait*2", "Enter", "wait*2", "Down", "wait*1", "Down", "wait*1",
+        "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2", "shot:8j-line",
         "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2", "Escape", "wait*2",
         "expect:ArenaScreen", "Escape", "wait*2", "expect:WorldScreen", "at:12,8");
   }
@@ -220,6 +225,8 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           // The ground menu picks the first hero; Escape lets it go again.
           "Left", "wait*1", "Enter", "wait*2", "Enter", "wait*2", "shot:8g-next-hero",
           "Escape", "wait*2",
+          // The mage, behind the fighter, reaches the beasts.
+          "Up", "wait*1",
           "Enter", "wait*2", "shot:9-move",
           "Enter", "wait*2", "shot:10-menu",
           // Help in the middle of a turn changes nothing.

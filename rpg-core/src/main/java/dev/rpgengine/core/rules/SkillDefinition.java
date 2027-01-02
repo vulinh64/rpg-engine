@@ -1,6 +1,7 @@
 package dev.rpgengine.core.rules;
 
 import dev.rpgengine.core.ability.Ability;
+import dev.rpgengine.core.ability.Attribute;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.ability.Levels;
 import dev.rpgengine.core.grid.AreaShape;
@@ -8,6 +9,7 @@ import dev.rpgengine.core.item.Bonus;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.Builder;
 
 /**
@@ -17,6 +19,8 @@ import lombok.Builder;
  * @param shape the tiles it covers; a single one if missing
  * @param size how large the shape is; its smallest size if empty
  * @param element what the skill counts as; worked out from what it does if missing
+ * @param scaling which of the caster's attributes add to its damage and healing, and with how many
+ *     percent of their points; all of the intelligence if empty
  */
 @Builder(toBuilder = true)
 public record SkillDefinition(
@@ -30,7 +34,12 @@ public record SkillDefinition(
     AreaShape shape,
     List<Integer> size,
     Element element,
+    Map<Attribute, Integer> scaling,
     List<Ability> abilities) {
+
+  /** What a skill can scale with. */
+  public static final Set<Attribute> SCALING =
+      Set.of(Attribute.STRENGTH, Attribute.INTELLIGENCE, Attribute.VITALITY, Attribute.SPEED);
 
   public SkillDefinition {
     levels = Math.max(1, levels);
@@ -39,6 +48,7 @@ public record SkillDefinition(
     range = range == null ? Collections.emptyList() : List.copyOf(range);
     shape = shape == null ? AreaShape.SINGLE : shape;
     size = size == null ? Collections.emptyList() : List.copyOf(size);
+    scaling = scaling == null ? Collections.emptyMap() : Map.copyOf(scaling);
     abilities = abilities == null ? Collections.emptyList() : List.copyOf(abilities);
   }
 

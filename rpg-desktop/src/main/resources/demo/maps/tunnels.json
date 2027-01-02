@@ -37,8 +37,11 @@
     {"id": "swarm", "pos": {"x": 15, "y": 2}, "aggroRadius": 3, "level": 5,
       "units": ["spider", "spider", "spider", "spider", "beast", "beast", "beast"]},
     {"id": "den", "pos": {"x": 3, "y": 8}, "aggroRadius": 3, "level": 7,
-      "units": ["troll", "beast", "beast", "spider", "spider", "spider"]},
+      "units": ["troll", "beast", "spider", "spider", "spider", "troll"]},
     {"id": "circle", "pos": {"x": 16, "y": 8}, "aggroRadius": 3, "level": 9,
-      "units": ["fire-spirit", "fire-spirit", "shaman", "skeleton", "skeleton", "spider", "spider"]}
+      "units": [
+        "fire-spirit", "fire-spirit", "shaman", "skeleton", "skeleton", "skeleton",
+        "spider", "spider", "spider"
+      ]}
   ]
 }

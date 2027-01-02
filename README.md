@@ -79,7 +79,8 @@ to its settings.
 - Speed widens the movement area and adds to defence.
 - Attacks from behind always hit. From the side they can miss. From the front they can also be evaded.
 - Damage is attack minus defence, at least 1. Skills never miss.
-- Intelligence is added to the damage and healing of a hero's or monster's spells, not to battle items.
+- Intelligence is added to the damage and healing of a hero's or monster's spells, not to battle items. A spell can name
+  other attributes in its `scaling`, in percent: Hammerblow adds all of the strength and half of the vitality.
 - `DRAINING` heroes refill their resource by draining enemies with skills, `SLAYING` heroes from kills.
   Draining `BLANK` units gives nothing.
 - A critical hit adds `critBonus` percent to the attack before the defence is taken off. Heroes and bosses start
@@ -251,6 +252,18 @@ shield or a second dagger, or nothing in the other hand.
 A skill with the target `PASSIVE` isn't cast: it always works once learned, for monsters too. `fromLevel` on a
 hero's skill says which level the hero needs before points can buy it. A monster has the skill only from that
 level on.
+
+In the demo each hero has a role, set by the spells they can learn. All passive skills are open to everyone, so the
+skill points decide:
+
+| Hero | Role | Spells |
+|---|---|---|
+| Fighter | Protects: stuns, strengthens and heals | Hammerblow, Heal, Might, Troll, Rally, holy spells |
+| Mage | Destroys: every element, large areas | Fire, thunder and ice, wards |
+| Thief | Takes life and keeps the group going | Life Drain, Siphon, Curse, Death, Healing Mist, Recovery, Mirage |
+| Archer | Precise hits that slow enemies | Thunder and ice, without the largest areas |
+
+If a hero's list changes, a save gives back the points spent on skills that are no longer on it.
 
 ### Shapes
 

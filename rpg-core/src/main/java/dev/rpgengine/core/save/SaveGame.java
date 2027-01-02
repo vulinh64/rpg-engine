@@ -34,6 +34,7 @@ public record SaveGame(
    * @param boosts what permanent boosts have added up to
    * @param skills skill id to the level the hero has it at
    * @param skillPoints points not spent yet, or null in saves from before there were any
+   * @param taught ids of the skills an event has taught the hero
    * @param effect id of the status an item has given the hero for a while, or null
    * @param effectSteps how many tiles it still lasts
    * @param ailments ids of the statuses the hero has until they are cured
@@ -49,6 +50,7 @@ public record SaveGame(
       Bonus boosts,
       Map<String, Integer> skills,
       Integer skillPoints,
+      Set<String> taught,
       String effect,
       int effectSteps,
       Set<String> ailments) {
@@ -56,6 +58,7 @@ public record SaveGame(
       equipment = equipment == null ? Collections.emptyMap() : Map.copyOf(equipment);
       boosts = boosts == null ? Bonus.NONE : boosts;
       skills = skills == null ? Collections.emptyMap() : Map.copyOf(skills);
+      taught = taught == null ? Collections.emptySet() : Set.copyOf(taught);
       ailments = ailments == null ? Collections.emptySet() : Set.copyOf(ailments);
     }
   }

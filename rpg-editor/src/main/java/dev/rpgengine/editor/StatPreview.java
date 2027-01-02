@@ -87,7 +87,7 @@ final class StatPreview extends GridPane {
             stats.maxResource(),
             stats.attack() + unit.weaponPower(),
             stats.defence() + unit.armor(),
-            stats.spellPower(),
+            stats.intelligence(),
             stats.move(),
             "",
             stats.strength(),
