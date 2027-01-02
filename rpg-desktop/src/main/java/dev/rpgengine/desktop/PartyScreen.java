@@ -104,6 +104,7 @@ final class PartyScreen extends ScreenAdapter {
 
   private void openTab() {
     if (tab > 0) {
+      slotIndex = 0;
       focus = Focus.SLOTS;
     } else if (!bag.items().isEmpty()) {
       itemIndex = 0;

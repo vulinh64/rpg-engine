@@ -27,9 +27,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -315,15 +315,25 @@ final class BattleScreen extends ScreenAdapter {
     aimed = action;
     aimedFrom = mode;
     mode = Mode.AIM;
-    // Start on something worth hitting, so most attacks need no aiming at all.
+    // Start where it hits the most, so most attacks need no aiming at all. If that is the same in
+    // several places, rather on somebody who is hit than beside them.
     cursor =
-        battle.getUnits().stream()
-            .filter(Combatant::isAlive)
-            .map(Combatant::getPosition)
-            .filter(this::inRange)
-            .filter(pos -> !action.targets(pos).isEmpty())
-            .findFirst()
-            .orElse(selected.getPosition());
+        bestAim(
+            Stream.concat(
+                    battle.getUnits().stream()
+                        .filter(Combatant::isAlive)
+                        .filter(unit -> action.targets(unit.getPosition()).contains(unit))
+                        .map(Combatant::getPosition),
+                    tiles())
+                .filter(this::inRange)
+                .toList(),
+            pos -> action.targets(pos).size(),
+            selected.getPosition());
+  }
+
+  private Stream<GridPos> tiles() {
+    return IntStream.range(0, map.width() * map.height())
+        .mapToObj(i -> GridPos.of(i % map.width(), i / map.width()));
   }
 
   private void act() {
@@ -660,6 +670,20 @@ final class BattleScreen extends ScreenAdapter {
       canvas.centered("Found: " + String.join(", ", rewards.items()), 320, 249, Color.SKY);
     }
     canvas.centered("Enter", 320, 270, Color.LIGHT_GRAY);
+  }
+
+  /** The first of the tiles with the most targets, or the other one if there are none at all. */
+  static GridPos bestAim(List<GridPos> tiles, ToIntFunction<GridPos> targets, GridPos otherwise) {
+    GridPos best = otherwise;
+    int most = 0;
+    for (GridPos pos : tiles) {
+      int count = targets.applyAsInt(pos);
+      if (count > most) {
+        best = pos;
+        most = count;
+      }
+    }
+    return best;
   }
 
   private static Entry entry(String label, Runnable choose) {
