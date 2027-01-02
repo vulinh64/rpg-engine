@@ -7,6 +7,7 @@ A Java 25 engine for tile-based RPGs with turn-based battles on the map. It runs
 | `rpg-core` | Rules, battles, AI, maps, scripts and content loading. No graphics. |
 | `rpg-desktop` | The libGDX client, and the demo content in `src/main/resources/demo`. |
 | `rpg-editor` | The JavaFX editor for the content. Uses the core, but not the client. |
+| `rpg-mcp` | An MCP server with which AI agents can play the client. |
 
 ## Build and run
 
@@ -44,6 +45,57 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
 ```
 
 A `1`, `2` or `3` after the folder plays only that part; with separate folders they can run at the same time.
+
+## Let an AI agent play
+
+Any agent that can use MCP servers on your computer can play.
+
+**Setup, once:** open "MCP" in the game's main menu and choose "Copy the setup". It copies this, with the right paths for
+your computer:
+
+```json
+{
+  "mcpServers": {
+    "rpg-engine": {
+      "command": "java",
+      "args": ["-jar", "/path/to/rpg-engine/rpg-mcp/target/app/rpg-mcp.jar"]
+    }
+  }
+}
+```
+
+Add it to your agent's MCP settings and restart the agent. Many agents read exactly this form; if there are servers
+already, add only the part from `"rpg-engine"`. If yours wants another form, give it the same command and arguments: its
+manual says where. The packaged game brings the server and Java along. This folder has the setup in `.mcp.json` for
+agents that read that file; it needs `./mvnw package` first.
+
+**A guide for the agent:** "Save SKILL.md" on the same page writes `~/.my-rpg/skills/play-rpg-engine/SKILL.md`, over an
+older one. It explains the tools, the battles and how to treat your save. Copy the folder `play-rpg-engine` to where your
+agent looks for skills, or give the agent the file to read. It isn't required: the server sends a short version itself.
+The original is in `rpg-desktop/src/main/resources/skills`.
+
+There are two ways to play:
+
+- **In your game:** start the game and turn MCP on under "MCP" in the main menu. The agent then plays in your window, with
+  your save. The window's title says "MCP on". It is off again whenever the game starts.
+- **In its own:** otherwise a second window opens when the agent first needs it, with a save, mods and a copy of the game
+  data of its own in `~/.my-rpg-agent`.
+
+Your keys work in both windows, and turning MCP off in the main menu stops the agent at once. Your game lets programs in
+through the file `~/.my-rpg/mcp.sock`, only while MCP is on and only those of your own user. It opens nothing on the
+network.
+
+| Tool | What it does |
+|---|---|
+| `look` | Everything on the screen: map, people, enemies, party, text |
+| `press` | Presses keys, such as `["Down*2", "Enter"]` |
+| `go_to` | Walks to a tile, person or thing; in battle, moves the cursor |
+| `picture` | A picture of the screen |
+| `close` | Closes the window |
+
+The answers are in [TOON](https://toonformat.dev), which takes fewer tokens than JSON, and leave out tables that haven't
+changed. After `-jar rpg-mcp/target/app/rpg-mcp.jar`, `--hidden` plays without showing the window (it still needs a
+display), and a folder is used instead of `~/.my-rpg-agent`. Build again after changing the code or the demo content.
 
 ## Controls
 

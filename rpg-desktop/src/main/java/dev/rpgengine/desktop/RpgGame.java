@@ -34,7 +34,15 @@ public final class RpgGame extends Game {
 
   private final SaveFile saveFile;
   private final InstalledContent installed;
+
+  /** The folder of everything that belongs to the player. */
+  @Getter private final Path home;
+
   @Getter private final Path modFolder;
+
+  /** Whether programs may play this game. */
+  @Getter private final RemoteSwitch remote = new RemoteSwitch();
+
   @Getter private Canvas canvas;
   @Getter private TileSheet tiles;
   @Getter private FigureSheets figures;
@@ -62,6 +70,7 @@ public final class RpgGame extends Game {
    * @param home the folder for the save and for the player's copy of the game data
    */
   public RpgGame(Path home) {
+    this.home = home;
     this.saveFile = new SaveFile(home.resolve("save.json"));
     this.installed = new InstalledContent(home.resolve("data"), RpgGame::bundled);
     this.modFolder = home.resolve("mods");
@@ -80,7 +89,7 @@ public final class RpgGame extends Game {
     }
     mods = new Mods(modFolder, tileSet::problems);
     String notice = loadContent();
-    Gdx.graphics.setTitle(content.title());
+    nameWindow();
     canvas = new Canvas();
     tiles = new TileSheet(tileSet);
     figures = new FigureSheets(figureSet);
@@ -161,13 +170,25 @@ public final class RpgGame extends Game {
   /** Reads the game data again after the mods have changed. That ends the game in progress. */
   void reload() {
     loadContent();
-    Gdx.graphics.setTitle(content.title());
+    nameWindow();
     world = null;
     debugging = false;
     knownQuests = List.of();
     opponents.clear();
     arena = null;
     debug = null;
+  }
+
+  /** Whether and how programs may play. */
+  void openMcp() {
+    setScreen(new McpScreen(this));
+  }
+
+  /** Lets programs play this game, or no longer, and returns what to tell the player. */
+  String switchRemote() {
+    String notice = remote.flip();
+    nameWindow();
+    return notice;
   }
 
   /** Leaves the current game for one to try things out in. */
@@ -315,6 +336,11 @@ public final class RpgGame extends Game {
   private void openTitle(Screen back, String notice, boolean loadAnyway) {
     title = new TitleScreen(this, content.title(), back, notice, loadAnyway);
     setScreen(title);
+  }
+
+  /** The title says on every screen whether programs may play. */
+  private void nameWindow() {
+    Gdx.graphics.setTitle(content.title() + (remote.isOn() ? " (MCP on)" : ""));
   }
 
   /** Where the game in progress goes on, or null if there is none. */

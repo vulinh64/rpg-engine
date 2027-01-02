@@ -16,10 +16,14 @@ final class TitleScreen extends ScreenAdapter {
     START("Start the game"),
     DEBUG("Debug mode"),
     MODS("Mods"),
+    /** Whether AI agents may play. */
+    REMOTE("MCP"),
     EXIT("Exit");
 
     private final String label;
   }
+
+  private static final float ROW = 27;
 
   private final RpgGame game;
   private final Canvas canvas;
@@ -79,8 +83,8 @@ final class TitleScreen extends ScreenAdapter {
 
   private void confirm() {
     boolean playing = back != null && !game.isDebugging();
-    // The mods warn on their own, as looking at them does no harm.
-    if (playing && !warned && chosen != Entry.MODS) {
+    // The mods warn on their own, as looking at them does no harm. MCP ends nothing.
+    if (playing && !warned && chosen != Entry.MODS && chosen != Entry.REMOTE) {
       warned = true;
       loadAnyway = false;
       notice = "What you haven't saved will be lost. Enter again to go on";
@@ -90,6 +94,7 @@ final class TitleScreen extends ScreenAdapter {
       case START -> game.newGame();
       case DEBUG -> game.openDebug();
       case MODS -> game.openMods(playing);
+      case REMOTE -> game.openMcp();
       case EXIT -> Gdx.app.exit();
     }
   }
@@ -100,9 +105,9 @@ final class TitleScreen extends ScreenAdapter {
     canvas.panel(210, 170, 220, 152);
     for (Entry entry : Entry.values()) {
       canvas.centered(
-          entry.label,
+          entry == Entry.REMOTE ? entry.label + (game.getRemote().isOn() ? ": on" : ": off") : entry.label,
           320,
-          190 + entry.ordinal() * 32f,
+          184 + entry.ordinal() * ROW,
           entry == chosen ? Color.GOLD : Color.WHITE);
     }
     canvas.centeredLines(notice, 320, 334, 560, Color.SALMON);

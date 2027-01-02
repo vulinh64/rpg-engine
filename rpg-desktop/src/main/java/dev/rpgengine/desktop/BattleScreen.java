@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.Builder;
+import lombok.Getter;
 
 /** The player's side of a battle, on the map where it broke out. */
 final class BattleScreen extends ScreenAdapter {
@@ -73,16 +74,16 @@ final class BattleScreen extends ScreenAdapter {
   private final World world;
   private final boolean arena;
   private final Canvas canvas;
-  private final GameMap map;
+  @Getter private final GameMap map;
   private final MapView view;
   private final EnemyGroup enemies;
-  private final Battle battle;
+  @Getter private final Battle battle;
   private final BattlePlayback playback;
   private final BattleAi ai;
   private final Deque<String> log = new ArrayDeque<>();
 
   private Mode mode = Mode.BROWSE;
-  private GridPos cursor;
+  @Getter private GridPos cursor;
   private Combatant selected;
   private int menuIndex;
 
@@ -124,6 +125,40 @@ final class BattleScreen extends ScreenAdapter {
     if (game.getScreen() == this) {
       draw();
     }
+  }
+
+  /** Whether nothing happens until the player presses a key. */
+  boolean idle() {
+    return !playback.busy()
+        && (mode == Mode.OVER
+            || (battle.outcome() == Outcome.ONGOING
+                && battle.getActiveTeam() == Team.HEROES
+                && !battle.phaseComplete()));
+  }
+
+  /** What the player has to do now, in a few words. */
+  String task() {
+    return switch (mode) {
+      case BROWSE -> "pick a hero who can act";
+      case MOVE -> "pick a tile to walk to for " + selected.name();
+      case AIM -> "pick a target for " + selected.name();
+      case GROUND, MENU, SPELLS, ITEMS -> "choose from the menu";
+      case OVER -> "the battle is over";
+    };
+  }
+
+  /** Whether the cursor can be moved. */
+  boolean pointing() {
+    return !inMenu() && mode != Mode.OVER;
+  }
+
+  /** Whether the hero can walk to the tile or reach it with what is being aimed. */
+  boolean offers(GridPos pos) {
+    return switch (mode) {
+      case MOVE -> battle.reachable(selected).contains(pos);
+      case AIM -> inRange(pos);
+      case BROWSE, GROUND, MENU, SPELLS, ITEMS, OVER -> false;
+    };
   }
 
   private void update(float delta) {

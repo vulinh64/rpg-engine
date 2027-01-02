@@ -110,6 +110,13 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
   private static List<String> talkAndSave() {
     return List.of(
           "wait*2", "expect:TitleScreen", "shot:0-title", "Escape", "wait*2", "expect:TitleScreen",
+          // Let programs play, and take it back.
+          "Down", "wait*1", "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2",
+          "expect:McpScreen", "Enter", "wait*2", "shot:0a-mcp-on", "Enter", "wait*2",
+          "shot:0b-mcp-off", "Down", "wait*1", "Down", "wait*1", "Enter", "wait*2",
+          "shot:0c-mcp-skill", "Escape", "wait*2",
+          "expect:TitleScreen",
+          "Down", "wait*1", "Down", "wait*1",
           "Enter", "wait*2", "expect:WorldScreen",
           "wait*5", "shot:1-town", "M", "wait*2", "expect:WorldMapScreen", "shot:1b-world",
           "M", "wait*2", "expect:WorldScreen", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",

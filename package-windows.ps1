@@ -25,8 +25,9 @@ if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item $staging -ItemType Directory -Force | Out-Null
 try {
     & $jpackage --type app-image --name rpg-engine --dest $staging `
-        --input rpg-desktop\target\app --main-jar rpg-desktop.jar `
-        --add-modules 'java.base,java.desktop,java.logging,jdk.unsupported' `
+        --input rpg-mcp\target\app --main-jar rpg-mcp.jar `
+        --main-class dev.rpgengine.desktop.DesktopLauncher `
+        --add-modules 'java.base,java.desktop,java.logging,java.sql,jdk.unsupported' `
         --jlink-options '--strip-debug --no-header-files --no-man-pages' `
         --java-options '--enable-native-access=ALL-UNNAMED'
     Assert-Success 'jpackage'

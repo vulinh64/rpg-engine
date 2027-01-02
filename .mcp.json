@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rpg-engine": {
+      "command": "java",
+      "args": ["-jar", "rpg-mcp/target/app/rpg-mcp.jar"]
+    }
+  }
+}

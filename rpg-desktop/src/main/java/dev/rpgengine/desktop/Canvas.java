@@ -12,10 +12,21 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import java.util.ArrayList;
 import java.util.List;
+import lombok.Builder;
 
 /** Draws boxes and text on a fixed-size virtual screen with the origin in the top left corner. */
 final class Canvas implements Disposable {
+
+  /**
+   * A piece of text as it was drawn.
+   *
+   * @param marked whether it stands out: chosen in a menu, or in gold
+   * @param tag whether it belongs to something on the map
+   */
+  @Builder
+  record Text(String text, float x, float y, boolean marked, boolean tag) {}
 
   static final int WIDTH = 640;
   static final int HEIGHT = 480;
@@ -33,7 +44,11 @@ final class Canvas implements Disposable {
   private final SpriteBatch batch = new SpriteBatch();
   private final BitmapFont font = new BitmapFont(true);
   private final GlyphLayout layout = new GlyphLayout();
+  private final List<Text> drawn = new ArrayList<>();
   private final Texture pixel;
+
+  /** Whether the text being drawn is a {@link #tag}. */
+  private boolean tagging;
 
   Canvas() {
     camera.setToOrtho(true, WIDTH, HEIGHT);
@@ -59,6 +74,7 @@ final class Canvas implements Disposable {
   }
 
   void begin() {
+    drawn.clear();
     ScreenUtils.clear(Color.BLACK);
     viewport.apply();
     batch.setProjectionMatrix(camera.combined);
@@ -75,6 +91,7 @@ final class Canvas implements Disposable {
   }
 
   void text(String text, float x, float y, Color color) {
+    note(text, x, y, color == Color.GOLD);
     font.setColor(color);
     font.draw(batch, text, x, y);
   }
@@ -95,12 +112,14 @@ final class Canvas implements Disposable {
 
   /** Breaks the text into lines and returns how high they are together. */
   float wrapped(String text, float x, float y, float width, Color color) {
+    note(text, x, y, color == Color.GOLD);
     font.setColor(color);
     return Math.abs(font.draw(batch, text, x, y, width, Align.left, true).height);
   }
 
   /** The same with every line in the middle. */
   void centeredLines(String text, float centerX, float y, float width, Color color) {
+    note(text, centerX - width / 2, y, color == Color.GOLD);
     font.setColor(color);
     font.draw(batch, text, centerX - width / 2, y, width, Align.center, true);
   }
@@ -115,7 +134,9 @@ final class Canvas implements Disposable {
   void tag(String text, float centerX, float y, Color color) {
     layout.setText(font, text);
     box(centerX - layout.width / 2 - 3, y - 3, layout.width + 6, LINE, PANEL);
+    tagging = true;
     centered(text, centerX, y, color);
+    tagging = false;
   }
 
   /** A tag in large letters. */
@@ -138,6 +159,7 @@ final class Canvas implements Disposable {
       y += LINE;
     }
     font.setColor(Color.WHITE);
+    note(text == null ? "" : text, PADDING, y, false);
     font.draw(batch, text == null ? "" : text, PADDING, y, WIDTH - 2f * PADDING, Align.left, true);
   }
 
@@ -163,7 +185,9 @@ final class Canvas implements Disposable {
       if (i == selected) {
         box(x + 2, y - 2f, width + 2 * PADDING - 4, LINE, SELECTED);
       }
-      text(entries.get(i), x + PADDING, y, Color.WHITE);
+      note(entries.get(i), x + PADDING, y, i == selected);
+      font.setColor(Color.WHITE);
+      font.draw(batch, entries.get(i), x + PADDING, y);
     }
   }
 
@@ -177,5 +201,14 @@ final class Canvas implements Disposable {
     if (max > 0) {
       box(x, y, width * value / max, 5, color);
     }
+  }
+
+  /** All text of the last picture, in the order it was drawn. */
+  List<Text> drawn() {
+    return List.copyOf(drawn);
+  }
+
+  private void note(String text, float x, float y, boolean marked) {
+    drawn.add(Text.builder().text(text).x(x).y(y).marked(marked).tag(tagging).build());
   }
 }

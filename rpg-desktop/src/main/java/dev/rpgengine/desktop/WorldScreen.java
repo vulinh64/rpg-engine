@@ -71,6 +71,15 @@ final class WorldScreen extends ScreenAdapter {
     }
   }
 
+  /** Whether nothing happens until the player presses a key. */
+  boolean idle() {
+    return talking() || walked >= STEP_SECONDS;
+  }
+
+  boolean talking() {
+    return prompt != null;
+  }
+
   private void update(float delta) {
     noticeLeft -= delta;
     if (prompt != null) {

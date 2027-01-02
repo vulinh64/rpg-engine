@@ -13,6 +13,7 @@
         <module>rpg-core</module>
         <module>rpg-desktop</module>
         <module>rpg-editor</module>
+        <module>rpg-mcp</module>
     </modules>
 
     <properties>
@@ -25,6 +26,8 @@
         <!-- 27 and not the long-term 25: only from 26 on can the editor be tested without a display. -->
         <javafx.version>27.0.1.1</javafx.version>
         <atlantafx.version>3.0.0</atlantafx.version>
+        <mcp.version>2.1.0</mcp.version>
+        <jtoon.version>3.0.0</jtoon.version>
         <lombok.version>1.18.48</lombok.version>
         <junit.jupiter.version>5.14.1</junit.jupiter.version>
     </properties>
@@ -44,9 +47,11 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>tools.jackson.core</groupId>
-                <artifactId>jackson-databind</artifactId>
+                <groupId>tools.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
                 <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -8,7 +8,7 @@ release=25.0.5.1+2
 checksum=27262773630249d4173336a35dd8c10636f18a167a648b1dede6380c07d0f39e
 archive=OpenJDK25U-jmods_x64_windows_hotspot_${release/+/_}.zip
 url=https://github.com/adoptium/temurin25-binaries/releases/download/jdk-${release/+/%2B}/$archive
-modules=java.base,java.desktop,java.logging,jdk.unsupported
+modules=java.base,java.desktop,java.logging,java.sql,jdk.unsupported
 
 # jlink can only build a runtime of its own release.
 installed=$(sed -n 's/^JAVA_RUNTIME_VERSION="\(.*\)"/\1/p' "$JAVA_HOME/release")
@@ -40,7 +40,7 @@ app=$staging/rpg-engine
 mkdir -p "$app/app"
 "$JAVA_HOME/bin/jlink" --module-path "$jmods" --add-modules "$modules" \
   --strip-java-debug-attributes --no-header-files --no-man-pages --output "$app/runtime"
-cp rpg-desktop/target/app/rpg-desktop.jar "$app/app/"
+cp rpg-mcp/target/app/rpg-mcp.jar "$app/app/"
 
 # What jpackage does on Windows: its own launcher, which reads app/<name of the exe>.cfg.
 "$JAVA_HOME/bin/jmod" extract --dir "$staging/jpackage" "$jmods/jdk.jpackage.jmod"
@@ -48,7 +48,8 @@ cp "$staging/jpackage/classes/jdk/jpackage/internal/resources/jpackageapplaunche
   "$app/rpg-engine.exe"
 printf '%s\r\n' \
   '[Application]' \
-  'app.mainjar=$APPDIR\rpg-desktop.jar' \
+  'app.classpath=$APPDIR\rpg-mcp.jar' \
+  'app.mainclass=dev.rpgengine.desktop.DesktopLauncher' \
   '' \
   '[JavaOptions]' \
   'java-options=-Djpackage.app-version=1.0' \
