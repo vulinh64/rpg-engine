@@ -1,5 +1,6 @@
 // Where the party grows from the cave's level to that of the depths.
 {
+  "landmark": {"pos": {"x": 15, "y": 9}, "kind": "DUNGEON"},
   "name": "Tunnels", "theme": "cave", "solid": "#",
   "rows": [
     "######################",

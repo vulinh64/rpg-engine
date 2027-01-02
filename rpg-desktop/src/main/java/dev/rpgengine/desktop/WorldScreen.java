@@ -114,6 +114,10 @@ final class WorldScreen extends ScreenAdapter {
       game.openQuests();
       return;
     }
+    if (Keys.worldMap()) {
+      game.openWorldMap();
+      return;
+    }
     if (Keys.save()) {
       notice = game.save();
       noticeLeft = NOTICE_SECONDS;

@@ -57,6 +57,10 @@ final class Keys {
     return pressed(Input.Keys.J);
   }
 
+  static boolean worldMap() {
+    return pressed(Input.Keys.M);
+  }
+
   static boolean save() {
     return pressed(Input.Keys.F5);
   }

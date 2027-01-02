@@ -1,4 +1,5 @@
 {
+  "landmark": {"pos": {"x": 15, "y": 6}, "kind": "DUNGEON"},
   "name": "Cave", "theme": "cave", "solid": "#",
   "rows": [
     "####################",

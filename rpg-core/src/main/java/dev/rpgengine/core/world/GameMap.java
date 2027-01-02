@@ -12,6 +12,9 @@ import lombok.Builder;
  * @param theme which set of pictures the client draws it with
  * @param solid the characters that block movement
  * @param counters the solid characters the party can talk across
+ * @param landmark where it is on the map of the world, or null if it isn't there
+ * @param within id of the map whose landmark counts for this one too, such as the town a house is
+ *     in; null for none
  */
 @Builder(toBuilder = true)
 public record GameMap(
@@ -23,7 +26,9 @@ public record GameMap(
     String counters,
     List<Npc> npcs,
     List<Exit> exits,
-    List<EnemyGroup> enemies)
+    List<EnemyGroup> enemies,
+    Landmark landmark,
+    String within)
     implements Terrain {
 
   public GameMap {

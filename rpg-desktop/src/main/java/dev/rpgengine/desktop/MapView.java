@@ -67,6 +67,22 @@ final class MapView {
     canvas.box(screenX(pos.x()), screenY(pos.y()), TILE - 1f, TILE - 1f, color);
   }
 
+  /** A symbol that stands on a tile, with a text above it. */
+  void symbol(TileSet.Symbol symbol, String text, GridPos pos, Color color) {
+    int rows = Math.ceilDiv(symbol.tiles().size(), symbol.columns());
+    float left = screenX(pos.x()) - (symbol.columns() - 1) * TILE / 2f;
+    float top = screenY(pos.y()) - (rows - 1f) * TILE;
+    for (int i = 0; i < symbol.tiles().size(); i++) {
+      float x = left + i % symbol.columns() * TILE;
+      float y = top + i / symbol.columns() * (float) TILE;
+      if (symbol.ground() != null) {
+        canvas.image(sheet.region(TileLayout.whole(symbol.ground())), x, y, TILE, TILE);
+      }
+      canvas.image(sheet.region(TileLayout.whole(symbol.tiles().get(i))), x, y, TILE, TILE);
+    }
+    canvas.tag(text, screenX(pos.x()) + TILE / 2f, top - 10, color);
+  }
+
   void cursor(GridPos pos) {
     float x = screenX(pos.x());
     float y = screenY(pos.y());

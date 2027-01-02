@@ -3,6 +3,12 @@
   "image": "demo/tiles/terrain.png",
   "columns": 12,
   "tileSize": 16,
+  // The symbols on the map of the world: tiles side by side, as many in a row as there are columns.
+  "landmarks": {
+    "TOWN": {"columns": 2, "tiles": [63, 67, 85, 89]},
+    "DUNGEON": {"columns": 2, "ground": 149, "tiles": [113, 114, 123, 124]},
+    "OUTDOORS": {"columns": 1, "tiles": [83]}
+  },
   // Each map says in its own file which of these it uses.
   "themes": {
     "town": {

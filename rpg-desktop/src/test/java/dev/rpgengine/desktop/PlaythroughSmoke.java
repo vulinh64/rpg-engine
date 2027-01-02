@@ -102,14 +102,17 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
           "shot:20a-more-goods", "Escape", "wait*3", "Enter", "wait*2",
           "goto:field,6,7", "wait*2", "Up", "wait*12", "at:6,7", "Enter", "wait*2",
           "shot:20b-stairs", "Enter", "wait*12", "map:crypt", "at:5,5", "F5", "wait*2",
-          "shot:20c-crypt");
+          "shot:20c-crypt", "goto:cave,2,2", "wait*1", "goto:tunnels,2,2", "wait*1", "M", "wait*2",
+          "shot:20e-world", "Escape", "wait*2", "F9", "wait*2", "at:5,5", "M", "wait*2",
+          "expect:WorldMapScreen", "shot:20f-in-the-crypt", "M", "wait*2");
   }
 
   private static List<String> talkAndSave() {
     return List.of(
           "wait*2", "expect:TitleScreen", "shot:0-title", "Escape", "wait*2", "expect:TitleScreen",
           "Enter", "wait*2", "expect:WorldScreen",
-          "wait*5", "shot:1-town", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",
+          "wait*5", "shot:1-town", "M", "wait*2", "expect:WorldMapScreen", "shot:1b-world",
+          "M", "wait*2", "expect:WorldScreen", "F1", "wait*2", "expect:HelpScreen", "shot:1a-help",
           "F1", "wait*2", "expect:WorldScreen",
           "Right*2", "wait*15", "Enter", "wait*2", "shot:2-dialogue",
           "Enter", "wait*2", "Down", "wait*2", "shot:3-choice",

@@ -47,6 +47,7 @@ public final class World {
     this.state = state;
     this.dice = dice;
     state.setQuests(new QuestLog(content, state));
+    visit();
   }
 
   public static World newGame(GameContent content, Dice dice) {
@@ -175,11 +176,24 @@ public final class World {
     state.setMapId(content.map(mapId).id());
     state.setPosition(pos);
     retreat = null;
+    visit();
     if (entered) {
       map().enemies().stream()
           .filter(group -> !group.once() && state.isOn(StateKey.GONE.of(group.id())))
           .forEach(group -> bringBack(group, state));
     }
+  }
+
+  /** The map that stands for where the party is on the map of the world, if it is on there. */
+  public Optional<GameMap> landmark() {
+    GameMap here = map();
+    GameMap outer = here.within() == null ? here : content.map(here.within());
+    return Optional.of(outer).filter(map -> map.landmark() != null);
+  }
+
+  /** Whether the party has been at a landmark, or inside of it. */
+  public boolean visited(GameMap landmark) {
+    return state.isOn(StateKey.VISITED.of(landmark.id()));
   }
 
   /** Leaves the map if the party stands on one of its exits. */
@@ -373,6 +387,10 @@ public final class World {
 
   private static String unitId(EnemyGroup group, int index) {
     return group.id() + "#" + (index + 1);
+  }
+
+  private void visit() {
+    landmark().ifPresent(map -> state.setSwitch(StateKey.VISITED.of(map.id()), true));
   }
 
   /** How far the group has to walk to stand next to the party, if it can. */

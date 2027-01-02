@@ -216,6 +216,13 @@ public final class RpgGame extends Game {
     setScreen(new QuestScreen(this));
   }
 
+  /** The map of the world, if the game has one. */
+  void openWorldMap() {
+    if (content.world() != null) {
+      setScreen(new WorldMapScreen(this));
+    }
+  }
+
   /** What has changed about the quests since the last call; empty if nothing has. */
   String questNews() {
     List<QuestLog.Stage> open = world.getState().getQuests().open();

@@ -56,6 +56,7 @@ A `1`, `2` or `3` after the folder plays only that part; with separate folders t
 | I | Walking | Items and equipment |
 | K | Walking | Skills: spend skill points |
 | J | Walking | Quests |
+| M | Walking | Map of the world |
 | F5 / F9 | Walking | Save / load |
 | F2 | Walking | Test arena |
 | Escape | Walking | Main menu; Escape again goes back to the game |
@@ -312,6 +313,9 @@ and it happens even if the target itself isn't hit.
 - A map's `exits` lead to another map as soon as the party stands on them. `to` is where it arrives, and
   must not be an exit itself.
 - `counters` are the solid characters the party can talk across, like the one in the shop.
+- The `world` in `game.json` is the map of the world: a `theme` and `rows`, like any map, but only to look at. A map's
+  `landmark` is where it is on there, such as `{"pos": {"x": 4, "y": 3}, "kind": "TOWN"}`; the other kinds are `DUNGEON`
+  and `OUTDOORS`. A house says `"within": "town"` instead. Places nobody has been to are shown as a question mark.
 - When a map is removed or renamed, `movedMaps` says where saves made there continue.
 - A colosseum is a script command too: `{"do": "colosseum", "ticket": 10000, "extraPercent": 50, "mostUnits": 12,
   "pos": {"x": 7, "y": 3}}`. The party picks up to `mostUnits` opponents of at most its own level and fights them at
@@ -337,7 +341,8 @@ The editor doesn't show quests yet.
 ## Terrain
 
 `demo/tiles/tiles.json` says how each map character is drawn, per theme. The kinds of tile are explained in
-`TileSet`. A map names its `theme`, which needs a style for every character the map uses. Where the pictures come
+`TileSet`. A map names its `theme`, which needs a style for every character the map uses. The `landmarks` in the same file
+are the symbols on the map of the world. Where the pictures come
 from, and their licences, is in [ASSETS.md](ASSETS.md).
 
 ## Figures

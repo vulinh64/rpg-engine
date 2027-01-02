@@ -1,5 +1,6 @@
 // Late game: many opponents with a lot of health.
 {
+  "landmark": {"pos": {"x": 15, "y": 12}, "kind": "DUNGEON"},
   "name": "Depths", "theme": "cave", "solid": "#",
   "rows": [
     "############################",

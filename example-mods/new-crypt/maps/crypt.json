@@ -1,6 +1,7 @@
 // A new map: no map of the game has this name.
 {
   "name": "Crypt", "theme": "cave", "solid": "#",
+  "landmark": {"pos": {"x": 2, "y": 11}, "kind": "DUNGEON"},
   "rows": [
     "############",
     "#____##____#",

@@ -1,4 +1,5 @@
 {
+  "landmark": {"pos": {"x": 4, "y": 8}, "kind": "OUTDOORS"},
   "name": "Field", "theme": "town", "solid": "~TWX",
   "rows": [
     "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",

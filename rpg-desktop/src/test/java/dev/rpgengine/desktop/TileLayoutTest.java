@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.core.world.Landmark;
 import dev.rpgengine.desktop.TileLayout.Piece;
 import dev.rpgengine.desktop.TileSet.Kind;
 import dev.rpgengine.desktop.TileSet.Style;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -47,6 +49,20 @@ class TileLayoutTest {
   @Test
   void aNarrowPathGetsBothItsEdges() {
     assertEquals(List.of(3, 5, 3, 5), drawn(Kind.BLEND, 1, 1, ".x.", ".x.", ".x."));
+  }
+
+  @Test
+  void everyDemoMapIsOnTheMapOfTheWorldWithASymbol() throws IOException {
+    try (var tiles = DemoContent.open("tiles/tiles.json")) {
+      TileSet tileSet = TileSet.load(tiles);
+      GameContent content = DemoContent.load();
+
+      assertEquals(List.of(), tileSet.problems(content));
+      assertEquals(Set.of(Landmark.Kind.values()), tileSet.landmarks().keySet());
+      for (GameMap map : content.maps()) {
+        assertTrue(map.landmark() != null || map.within() != null, map.id());
+      }
+    }
   }
 
   @Test

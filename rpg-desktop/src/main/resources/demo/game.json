@@ -13,5 +13,26 @@
   "ultimateSkill": "aeternum-ultima",
   // Each has a file of its own in the folder "maps".
   "maps": ["town", "shop", "inn", "colosseum", "field", "cave", "tunnels", "depths"],
+  // The map of the world, with a theme like any other map. Each map says in its file where its "landmark" is on here.
+  "world": {
+    "theme": "town",
+    "rows": [
+      "TTTTTTTTTTTTTTTTTTTT",
+      "TT...........TT.TTTT",
+      "T................TTT",
+      "T.................TT",
+      "T...,..............T",
+      "T...,....~~~~......T",
+      "T...,...~~~~~~.....T",
+      "T...,...~~~~~~.,...T",
+      "T...,,,,~~~~~~,,...T",
+      "T.......~~~~~~.,...T",
+      "T.......~~~~~..,...T",
+      "TT.......~~....,...T",
+      "TT.............,..TT",
+      "TTT...............TT",
+      "TTTTTTTTTTTTTTTTTTTT"
+    ]
+  },
   "movedMaps": {"village": {"map": "town", "pos": {"x": 12, "y": 17}}}
 }

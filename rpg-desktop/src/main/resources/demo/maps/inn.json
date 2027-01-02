@@ -1,4 +1,5 @@
 {
+  "within": "town",
   "name": "Inn", "theme": "indoors", "solid": "1234-_[]()MmNnVvcdeob", "counters": "cde",
   "rows": [
     "1--------2",

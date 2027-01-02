@@ -3,6 +3,7 @@ package dev.rpgengine.desktop;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.json.Json;
 import dev.rpgengine.core.world.GameMap;
+import dev.rpgengine.core.world.Landmark;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
@@ -18,13 +20,15 @@ import lombok.Builder;
  * @param image the sheet all tile numbers refer to
  * @param columns tiles per row of the sheet
  * @param themes theme to the style of each map character
+ * @param landmarks the symbols on the map of the world
  */
 @Builder
 record TileSet(
     String image,
     int columns,
     int tileSize,
-    Map<String, Map<String, Style>> themes) {
+    Map<String, Map<String, Style>> themes,
+    Map<Landmark.Kind, Symbol> landmarks) {
 
   /** What the {@code tiles} of a style mean. */
   enum Kind {
@@ -56,8 +60,22 @@ record TileSet(
     }
   }
 
+  /**
+   * A picture put together from several tiles.
+   *
+   * @param ground a tile to draw underneath each, or null
+   * @param columns how many tiles are beside each other
+   */
+  @Builder
+  record Symbol(Integer ground, int columns, List<Integer> tiles) {
+    Symbol {
+      tiles = tiles == null ? Collections.emptyList() : List.copyOf(tiles);
+    }
+  }
+
   TileSet {
     themes = themes == null ? Collections.emptyMap() : Map.copyOf(themes);
+    landmarks = landmarks == null ? Collections.emptyMap() : Map.copyOf(landmarks);
   }
 
   static TileSet load(InputStream json) throws IOException {
@@ -67,7 +85,8 @@ record TileSet(
   /** The places on the maps that can't be drawn, one line for each kind. */
   List<String> problems(GameContent content) {
     List<String> problems = new ArrayList<>();
-    for (GameMap map : content.maps()) {
+    for (GameMap map :
+        Stream.concat(content.maps().stream(), Stream.ofNullable(content.world())).toList()) {
       Map<String, Style> theme = map.theme() == null ? null : themes.get(map.theme());
       if (theme == null) {
         problems.add(

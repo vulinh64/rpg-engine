@@ -94,7 +94,7 @@ final class TileLayout {
     return there == here || tileSet.style(map, here).joins().indexOf(there) >= 0;
   }
 
-  private static Piece whole(int tile) {
+  static Piece whole(int tile) {
     return Piece.builder().tile(tile).build();
   }
 

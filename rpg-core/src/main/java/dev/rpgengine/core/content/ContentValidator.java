@@ -19,6 +19,7 @@ import dev.rpgengine.core.world.Npc;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,7 @@ final class ContentValidator {
     validator.checkRules();
     validator.checkItems();
     validator.checkMaps();
+    validator.checkWorld();
     QuestCheck questCheck = new QuestCheck(content, validator.problems::add);
     content.quests().forEach(questCheck::quest);
     return List.copyOf(validator.problems);
@@ -188,6 +190,35 @@ final class ContentValidator {
           target == null
               || target.exits().stream().noneMatch(other -> other.pos().equals(exit.to())),
           where + ": leads onto another exit");
+    }
+  }
+
+  private void checkWorld() {
+    GameMap world = content.world();
+    if (world != null) {
+      require(
+          world.width() > 0
+              && world.rows().stream().allMatch(row -> row.length() == world.width()),
+          "world: has no tiles, or rows that differ in length");
+    }
+    Map<GridPos, String> taken = new HashMap<>();
+    for (GameMap map : content.maps()) {
+      String where = "map " + map.id();
+      if (map.within() != null) {
+        GameMap outer = maps.get(map.within());
+        require(
+            outer != null && outer.landmark() != null && map.landmark() == null,
+            where + ": within has to be another map with a landmark");
+      }
+      if (map.landmark() != null) {
+        GridPos pos = map.landmark().pos();
+        require(map.landmark().kind() != null, where + ": its landmark has no kind");
+        require(
+            world != null && pos != null && world.contains(pos),
+            where + ": its landmark isn't on the map of the world");
+        String other = taken.put(pos, map.id());
+        require(other == null, where + ": its landmark is where that of " + other + " is");
+      }
     }
   }
 

@@ -14,6 +14,8 @@ enum StateKey {
   GONE("gone:"),
   /** An enemy has nothing left to steal. */
   ROBBED("robbed:"),
+  /** The party has been on a map that is a landmark, or inside of it. */
+  VISITED("visited:"),
   QUEST_STARTED("quest:"),
   QUEST_DONE("quest-done:");
 

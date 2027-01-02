@@ -18,7 +18,7 @@ final class HelpScreen extends ScreenAdapter {
 
   private static final int LEFT = 50;
   private static final int EFFECT = 230;
-  private static final int LINE = 19;
+  private static final int LINE = 18;
 
   private static final List<Line> ANYWHERE =
       List.of(
@@ -31,6 +31,7 @@ final class HelpScreen extends ScreenAdapter {
           line("I", "Items and equipment"),
           line("K", "Skills: spend skill points"),
           line("J", "Quests"),
+          line("M", "Map of the world"),
           line("F5 / F9", "Save / load"),
           line("F2", "Test arena"),
           line("Escape", "Main menu"));

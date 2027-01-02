@@ -1,4 +1,5 @@
 {
+  "within": "town",
   "name": "Colosseum", "theme": "indoors", "solid": "1234-_[]()b",
   "rows": [
     "1--------------2",

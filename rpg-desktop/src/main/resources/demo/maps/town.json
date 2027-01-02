@@ -1,4 +1,5 @@
 {
+  "landmark": {"pos": {"x": 4, "y": 3}, "kind": "TOWN"},
   "name": "Town", "theme": "town", "solid": "#R~T<=>wWX",
   "rows": [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",

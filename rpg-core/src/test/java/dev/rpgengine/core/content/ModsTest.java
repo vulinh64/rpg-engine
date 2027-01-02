@@ -268,6 +268,8 @@ class ModsTest {
         "game.json | {\"maps\": []} | game.json: maps are added as files in the folder maps/",
         "game.json | {\"items\": []} | game.json: \"items\" belongs in a file of its own",
         "game.json | {\"start\": null} | start is missing",
+        "maps/town.json | {\"within\": \"sea\"} | map town: within has to be another map with a landmark",
+        "maps/town.json | {\"landmark\": {\"pos\": {\"x\": 1, \"y\": 0}, \"kind\": \"TOWN\"}} | map town: its landmark isn't on the map of the world",
       })
   void saysWhatIsWrong(String file, String json, String problem) throws IOException {
     mod("m", file, json);

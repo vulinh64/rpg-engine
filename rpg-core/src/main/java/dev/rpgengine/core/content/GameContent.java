@@ -26,6 +26,8 @@ import lombok.Builder;
  * @param ultimateSkill id of the only skill that may do {@link Element#OMNI} damage, or null. Only
  *     heroes can have it, and only the script command {@code teach} gives it to them
  * @param movedMaps ids of maps that no longer exist, and where saves made there continue
+ * @param world the map of the world with the {@link GameMap#landmark landmarks}, which is only
+ *     looked at; null if there is none
  */
 @Builder(toBuilder = true)
 public record GameContent(
@@ -44,7 +46,8 @@ public record GameContent(
     List<GameMap> maps,
     List<QuestDefinition> quests,
     List<ShopDefinition> shops,
-    Map<String, Place> movedMaps) {
+    Map<String, Place> movedMaps,
+    GameMap world) {
 
   /**
    * @param items what the party carries at the start, by id
@@ -64,6 +67,7 @@ public record GameContent(
   }
 
   private static final String DEFAULT_CURRENCY = "Coins";
+  private static final String WORLD_ID = "world";
 
   public GameContent {
     currency = currency == null ? DEFAULT_CURRENCY : currency;
@@ -77,6 +81,7 @@ public record GameContent(
     quests = quests == null ? Collections.emptyList() : List.copyOf(quests);
     shops = shops == null ? Collections.emptyList() : List.copyOf(shops);
     movedMaps = movedMaps == null ? Collections.emptyMap() : Map.copyOf(movedMaps);
+    world = world == null ? null : world.toBuilder().id(WORLD_ID).build();
   }
 
   /** Heroes and monsters. */
