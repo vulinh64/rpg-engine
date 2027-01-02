@@ -1,0 +1,17 @@
+[
+  {
+    "id": "crypt-guard",
+    "name": "Crypt Guard",
+    "growth": {
+      "strength": {"start": 6, "target": 20, "curve": 100},
+      "intelligence": {"start": 1, "target": 5, "curve": 100},
+      "vitality": {"start": 4, "target": 25, "curve": 100},
+      "speed": {"start": 4, "target": 12, "curve": 100},
+      "health": {"start": 36, "target": 520, "curve": 50}
+    },
+    "weaponPower": 26, "attackRange": 1, "accuracy": 80, "evasion": 2, "critBonus": 50,
+    "properties": ["UNDEAD"],
+    "experience": 20, "slayReward": 8, "money": 22,
+    "drops": [{"item": "strong-tonic", "chance": 25}]
+  }
+]

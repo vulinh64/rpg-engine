@@ -1,0 +1,13 @@
+// The game's field, with one more thing on it.
+{
+  "npcs": [
+    {"id": "crypt-stairs", "name": "Old Stairs", "pos": {"x": 6, "y": 6}, "pages": [
+      {"look": "sign", "commands": [
+        {"do": "choice", "text": "Worn steps lead down into the dark. Go down?", "options": [
+          {"text": "Yes", "then": [{"do": "warp", "map": "crypt", "pos": {"x": 5, "y": 5}}]},
+          {"text": "Not yet"}
+        ]}
+      ]}
+    ]}
+  ]
+}

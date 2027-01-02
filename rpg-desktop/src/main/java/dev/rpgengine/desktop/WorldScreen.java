@@ -180,7 +180,7 @@ final class WorldScreen extends ScreenAdapter {
         }
         case Command.Shop shop -> {
           prompt = shop;
-          game.openShop(shop.stock(), this);
+          game.openShop(world.getContent().shop(shop.shop()).stock(), this);
         }
         case Command.Colosseum fights -> {
           prompt = fights;

@@ -72,14 +72,10 @@ public sealed interface Command {
   /**
    * Lets the party trade. The script goes on when it is done.
    *
-   * @param stock ids of the items for sale
+   * @param shop id of the shop
    */
   @Builder
-  record Shop(List<String> stock) implements Prompt {
-    public Shop {
-      stock = stock == null ? Collections.emptyList() : List.copyOf(stock);
-    }
-  }
+  record Shop(String shop) implements Prompt {}
 
   @Builder
   record SetSwitch(String name, boolean on) implements Command {}

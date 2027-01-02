@@ -1,5 +1,5 @@
 {
-  "name": "Colosseum", "solid": "1234-_[]()b",
+  "name": "Colosseum", "theme": "indoors", "solid": "1234-_[]()b",
   "rows": [
     "1--------------2",
     "[b............b]",

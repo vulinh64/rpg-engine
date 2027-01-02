@@ -33,7 +33,7 @@ final class TileLayout {
 
   /** What to draw at a place, from the bottom up. */
   List<Piece> at(int x, int y) {
-    Style style = tileSet.style(map.id(), map.tileAt(GridPos.of(x, y)));
+    Style style = tileSet.style(map, map.tileAt(GridPos.of(x, y)));
     List<Piece> pieces = new ArrayList<>();
     if (style.ground() != null) {
       pieces.add(whole(style.ground()));
@@ -91,7 +91,7 @@ final class TileLayout {
     }
     char here = map.tileAt(GridPos.of(x, y));
     char there = map.tileAt(neighbour);
-    return there == here || tileSet.style(map.id(), here).joins().indexOf(there) >= 0;
+    return there == here || tileSet.style(map, here).joins().indexOf(there) >= 0;
   }
 
   private static Piece whole(int tile) {

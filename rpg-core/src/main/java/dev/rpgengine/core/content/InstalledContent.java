@@ -44,8 +44,9 @@ public final class InstalledContent {
     }
   }
 
-  public GameContent load() throws IOException {
-    return ContentLoader.load(name -> Files.newInputStream(folder.resolve(name)));
+  /** The player's copy. */
+  public ContentLoader.Source files() {
+    return name -> Files.newInputStream(folder.resolve(name));
   }
 
   /** The names of the files from the last time, which may have been others than now. */

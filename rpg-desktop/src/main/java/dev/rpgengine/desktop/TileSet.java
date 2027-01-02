@@ -1,11 +1,15 @@
 package dev.rpgengine.desktop;
 
+import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.json.Json;
+import dev.rpgengine.core.world.GameMap;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import lombok.Builder;
 
 /**
@@ -13,7 +17,6 @@ import lombok.Builder;
  *
  * @param image the sheet all tile numbers refer to
  * @param columns tiles per row of the sheet
- * @param maps map id to theme
  * @param themes theme to the style of each map character
  */
 @Builder
@@ -21,7 +24,6 @@ record TileSet(
     String image,
     int columns,
     int tileSize,
-    Map<String, String> maps,
     Map<String, Map<String, Style>> themes) {
 
   /** What the {@code tiles} of a style mean. */
@@ -55,7 +57,6 @@ record TileSet(
   }
 
   TileSet {
-    maps = maps == null ? Collections.emptyMap() : Map.copyOf(maps);
     themes = themes == null ? Collections.emptyMap() : Map.copyOf(themes);
   }
 
@@ -63,11 +64,36 @@ record TileSet(
     return Json.read(() -> Json.builder().build().readValue(json, TileSet.class));
   }
 
-  Style style(String map, char tile) {
+  /** The places on the maps that can't be drawn, one line for each kind. */
+  List<String> problems(GameContent content) {
+    List<String> problems = new ArrayList<>();
+    for (GameMap map : content.maps()) {
+      Map<String, Style> theme = map.theme() == null ? null : themes.get(map.theme());
+      if (theme == null) {
+        problems.add(
+            "map %s: unknown theme %s, there are %s"
+                .formatted(map.id(), map.theme(), String.join(", ", new TreeSet<>(themes.keySet()))));
+      } else {
+        map.rows().stream()
+            .flatMapToInt(String::chars)
+            .distinct()
+            .mapToObj(Character::toString)
+            .filter(tile -> !theme.containsKey(tile))
+            .forEach(
+                tile ->
+                    problems.add(
+                        "map %s: the theme %s has no tile \"%s\""
+                            .formatted(map.id(), map.theme(), tile)));
+      }
+    }
+    return problems;
+  }
+
+  Style style(GameMap map, char tile) {
     Style style =
-        themes.getOrDefault(maps.get(map), Collections.emptyMap()).get(String.valueOf(tile));
+        themes.getOrDefault(map.theme(), Collections.emptyMap()).get(String.valueOf(tile));
     if (style == null) {
-      throw new IllegalArgumentException("Map " + map + " has no style for '" + tile + "'");
+      throw new IllegalArgumentException("Map " + map.id() + " has no style for '" + tile + "'");
     }
     return style;
   }

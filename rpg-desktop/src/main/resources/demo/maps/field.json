@@ -1,5 +1,5 @@
 {
-  "name": "Field", "solid": "~TWX",
+  "name": "Field", "theme": "town", "solid": "~TWX",
   "rows": [
     "WWWWWWWWWWWWAaWWWWWWWWWWWWWW",
     "XXXXXXXXXXXXPpXXXXXXXXXXXXXX",

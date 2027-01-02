@@ -1,6 +1,6 @@
 // Where the party grows from the cave's level to that of the depths.
 {
-  "name": "Tunnels", "solid": "#",
+  "name": "Tunnels", "theme": "cave", "solid": "#",
   "rows": [
     "######################",
     "#______###___________#",

@@ -9,6 +9,7 @@ import lombok.Builder;
 /**
  * A map drawn as text, one character per tile.
  *
+ * @param theme which set of pictures the client draws it with
  * @param solid the characters that block movement
  * @param counters the solid characters the party can talk across
  */
@@ -16,6 +17,7 @@ import lombok.Builder;
 public record GameMap(
     String id,
     String name,
+    String theme,
     List<String> rows,
     String solid,
     String counters,

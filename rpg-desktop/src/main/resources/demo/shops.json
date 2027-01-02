@@ -1,0 +1,20 @@
+// What shops sell. Characters open them with the script command "shop".
+[
+  {"id": "merchant-cut-off", "stock": ["healing-vial", "clear-drops", "leather-cap"]},
+  {
+    "id": "merchant",
+    "stock": ["healing-vial", "healing-potion", "tonic", "clear-drops", "fire-flask", "might-potion",
+      "leather-cap", "padded-coat", "soft-boots", "iron-helm", "chain-coat", "marching-boots",
+      "iron-blade", "steel-longsword", "iron-shield", "ember-rod", "willow-staff", "iron-dagger", "curved-dagger",
+      "hunting-crossbow", "steel-crossbow"]
+  },
+  {
+    "id": "ferryman",
+    "stock": ["healing-vial", "healing-potion", "healing-salve", "healing-elixir", "tonic", "dust-pouch", "might-potion",
+      "great-might-potion", "keen-saber",
+      "knight-sword", "rune-sword", "stonecleaver", "knight-shield", "sunlit-shield",
+      "crystal-staff", "star-staff", "stillwater-staff", "night-dagger", "silver-dagger", "vipertooth",
+      "twin-crossbow", "heavy-crossbow", "straightshot",
+      "knight-helm", "sunlit-helm", "plate-coat", "sunlit-mail", "knight-boots", "wind-boots"]
+  }
+]

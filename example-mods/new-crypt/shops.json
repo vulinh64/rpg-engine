@@ -1,0 +1,4 @@
+[
+  // Comes on top of what the merchant sells already.
+  {"id": "merchant", "stock": ["strong-tonic"]}
+]

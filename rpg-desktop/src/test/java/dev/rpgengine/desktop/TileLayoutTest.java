@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.world.GameMap;
 import dev.rpgengine.desktop.TileLayout.Piece;
 import dev.rpgengine.desktop.TileSet.Kind;
@@ -49,6 +50,30 @@ class TileLayoutTest {
   }
 
   @Test
+  void reportsMapsItCannotDraw() {
+    TileSet tileSet =
+        TileSet.builder()
+            .themes(Map.of("t", Map.of("x", Style.builder().kind(Kind.PLAIN).build())))
+            .build();
+    GameMap good = GameMap.builder().id("good").theme("t").rows(List.of("xx")).build();
+
+    assertEquals(
+        List.of(
+            "map odd: the theme t has no tile \"?\"",
+            "map bare: unknown theme null, there are t",
+            "map lost: unknown theme sea, there are t"),
+        tileSet.problems(
+            GameContent.builder()
+                .maps(
+                    List.of(
+                        good,
+                        good.toBuilder().id("odd").rows(List.of("x?", "?x")).build(),
+                        good.toBuilder().id("bare").theme(null).build(),
+                        good.toBuilder().id("lost").theme("sea").build()))
+                .build()));
+  }
+
+  @Test
   void aBendGetsAnInnerCorner() {
     // Quarters in order: top left, top right, bottom left, bottom right.
     assertEquals(List.of(3, 10, 6, 7), drawn(Kind.BLEND, 1, 1, ".x.", ".xx", "..."));
@@ -85,13 +110,12 @@ class TileLayoutTest {
   private static List<Integer> drawn(Kind kind, int x, int y, String... rows) {
     TileSet tileSet =
         TileSet.builder()
-            .maps(Map.of("m", "t"))
             .themes(
                 Map.of(
                     "t",
                     Map.of("x", Style.builder().kind(kind).joins("D").tiles(NUMBERED).build())))
             .build();
-    GameMap map = GameMap.builder().id("m").rows(List.of(rows)).build();
+    GameMap map = GameMap.builder().id("m").theme("t").rows(List.of(rows)).build();
     return new TileLayout(tileSet, map).at(x, y).stream().map(Piece::tile).toList();
   }
 }

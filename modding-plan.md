@@ -1,6 +1,6 @@
 # Plan: JSON mods
 
-Status: **planned, nothing built yet** (31 December 2026). Written so that a new session can start from this file alone.
+Status: **step 1 is built, step 2 is next** (2 January 2027). Written so that a new session can start from this file alone.
 Delete it, or move what is still open to the README, once the steps are done.
 
 ## Goal
@@ -176,6 +176,12 @@ the player only sees "Loading failed". Unknown effects and ailments are dropped.
 ## Steps
 
 ### 1. Loading, merging, checking
+
+Done. What differs from the text below and above: `core/content/ModFiles` reads a mod's folder; a map names its `theme` in
+its own file, because `tiles.json` listed the maps and a mod's map would have crashed the game; `Mods` takes a check from
+the client, which refuses maps it can't draw; an object with a `type` or `do` is replaced as a whole, since its fields
+depend on it; hidden files in a mod are ignored. The example is in `example-mods/new-crypt`, and part 3 of
+`PlaythroughSmoke` plays it. `ModList` can't write yet, which step 2 needs.
 
 - First, without any mods: `shops.json` as a new `ContentFile`, the `shop` command with a shop's `id`, checks for both in
   `ContentValidator`, and the demo's three shops moved there. Nothing may change for the player.

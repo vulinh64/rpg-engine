@@ -4,6 +4,7 @@ import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.EquipmentSlot;
 import dev.rpgengine.core.item.ItemDefinition;
 import dev.rpgengine.core.item.Loot;
+import dev.rpgengine.core.item.ShopDefinition;
 import dev.rpgengine.core.quest.QuestDefinition;
 import dev.rpgengine.core.rules.Property;
 import dev.rpgengine.core.rules.SkillDefinition;
@@ -34,6 +35,7 @@ final class ContentValidator {
   private final Set<String> items;
   private final Set<String> units;
   private final Set<String> quests;
+  private final Set<String> shops;
   private final Map<String, GameMap> maps;
   private final List<String> problems = new ArrayList<>();
 
@@ -44,6 +46,7 @@ final class ContentValidator {
     this.items = ids("item", content.items(), ItemDefinition::id);
     this.units = ids("unit", content.units(), UnitDefinition::id);
     this.quests = ids("quest", content.quests(), QuestDefinition::id);
+    this.shops = ids("shop", content.shops(), ShopDefinition::id);
     ids("map", content.maps(), GameMap::id);
     this.maps =
         content.maps().stream()
@@ -123,6 +126,14 @@ final class ContentValidator {
   private void checkItems() {
     for (ItemDefinition item : content.items()) {
       known("item " + item.id(), "unit", units, item.users());
+    }
+    for (ShopDefinition shop : content.shops()) {
+      String where = "shop " + shop.id();
+      require(!shop.stock().isEmpty(), where + ": sells nothing");
+      known(where, "item", items, shop.stock());
+      content.items().stream()
+          .filter(item -> shop.stock().contains(item.id()) && item.price() <= 0)
+          .forEach(item -> problems.add(where + ": " + item.id() + " has no price"));
     }
   }
 
@@ -246,13 +257,8 @@ final class ContentValidator {
             known(where, "unit", units, List.of(teach.hero()));
           }
         }
-        case Command.Shop shop -> {
-          require(!shop.stock().isEmpty(), where + ": a shop sells nothing");
-          known(where, "item", items, shop.stock());
-          content.items().stream()
-              .filter(item -> shop.stock().contains(item.id()) && item.price() <= 0)
-              .forEach(item -> problems.add(where + ": " + item.id() + " has no price"));
-        }
+        case Command.Shop shop ->
+            known(where, "shop", shops, Collections.singleton(shop.shop()));
         case Command.Say _, Command.SetSwitch _, Command.AddVariable _, Command.Heal _ -> {
           // Nothing to look up.
         }

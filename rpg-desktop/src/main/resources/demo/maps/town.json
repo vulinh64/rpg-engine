@@ -1,5 +1,5 @@
 {
-  "name": "Town", "solid": "#R~T<=>wWX",
+  "name": "Town", "theme": "town", "solid": "#R~T<=>wWX",
   "rows": [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "T............TT............T",

@@ -3,10 +3,7 @@
   "image": "demo/tiles/terrain.png",
   "columns": 12,
   "tileSize": 16,
-  "maps": {
-    "town": "town", "field": "town", "shop": "indoors", "inn": "indoors", "colosseum": "indoors",
-    "cave": "cave", "tunnels": "cave", "depths": "cave"
-  },
+  // Each map says in its own file which of these it uses.
   "themes": {
     "town": {
       ".": {"kind": "PLAIN", "tiles": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2]},

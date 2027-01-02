@@ -30,9 +30,9 @@ public final class ContentLoader {
       Json.builder().enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY).build();
 
   /** The field of the main file with the ids of the maps, and the folder of their files. */
-  private static final String MAPS = "maps";
+  static final String MAPS = "maps";
 
-  private static final Pattern MAP_ID = Pattern.compile("[A-Za-z0-9_-]+");
+  static final Pattern MAP_ID = Pattern.compile("[A-Za-z0-9_-]+");
 
   public static GameContent load(InputStream json) throws IOException {
     return checked(Json.read(() -> MAPPER.readValue(json, GameContent.class)));
@@ -51,6 +51,11 @@ public final class ContentLoader {
   }
 
   static GameContent read(Source source) throws IOException {
+    return convert(join(source));
+  }
+
+  /** Puts the files together to one object with everything in it. */
+  static ObjectNode join(Source source) throws IOException {
     ObjectNode game = mainFile(source);
     for (ContentFile file : ContentFile.values()) {
       game.set(file.getField(), tree(source, file.getFileName()));
@@ -62,7 +67,15 @@ public final class ContentLoader {
         }
       }
     }
+    return game;
+  }
+
+  static GameContent convert(ObjectNode game) throws IOException {
     return Json.read(() -> MAPPER.treeToValue(game, GameContent.class));
+  }
+
+  static JsonNode parse(byte[] json) throws IOException {
+    return Json.read(() -> MAPPER.readTree(json));
   }
 
   /** The names of all files the game's data is split into. */

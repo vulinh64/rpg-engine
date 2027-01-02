@@ -14,7 +14,8 @@ public enum ContentFile {
   ITEMS("items.json", "items", GameContent::items),
   HEROES("heroes.json", "heroes", GameContent::heroes),
   MONSTERS("monsters.json", "monsters", GameContent::monsters),
-  QUESTS("quests.json", "quests", GameContent::quests);
+  QUESTS("quests.json", "quests", GameContent::quests),
+  SHOPS("shops.json", "shops", GameContent::shops);
 
   public static final String MAIN = "game.json";
 

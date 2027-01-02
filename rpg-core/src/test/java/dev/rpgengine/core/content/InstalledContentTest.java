@@ -68,7 +68,7 @@ class InstalledContentTest {
   void reportsFilesThatCannotBeRead() throws IOException {
     InstalledContent installed = install("not JSON:");
 
-    assertThrows(IOException.class, installed::load);
+    assertThrows(IOException.class, () -> ContentLoader.load(installed.files()));
   }
 
   private InstalledContent install(String version, String... maps) throws IOException {

@@ -4,9 +4,9 @@ import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import dev.rpgengine.core.content.ContentException;
-import dev.rpgengine.core.content.ContentLoader;
 import dev.rpgengine.core.content.GameContent;
 import dev.rpgengine.core.content.InstalledContent;
+import dev.rpgengine.core.content.Mods;
 import dev.rpgengine.core.rules.Dice;
 import dev.rpgengine.core.save.SaveFile;
 import dev.rpgengine.core.script.Command;
@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import lombok.Getter;
 
 /** Owns the game data and switches between exploring and fighting. */
@@ -32,6 +33,7 @@ public final class RpgGame extends Game {
 
   private final SaveFile saveFile;
   private final InstalledContent installed;
+  private final Path modFolder;
   @Getter private Canvas canvas;
   @Getter private TileSheet tiles;
   @Getter private FigureSheets figures;
@@ -56,6 +58,7 @@ public final class RpgGame extends Game {
   public RpgGame(Path home) {
     this.saveFile = new SaveFile(home.resolve("save.json"));
     this.installed = new InstalledContent(home.resolve("data"), RpgGame::bundled);
+    this.modFolder = home.resolve("mods");
   }
 
   @Override
@@ -65,16 +68,21 @@ public final class RpgGame extends Game {
     String notice = "";
     try (InputStream tilesJson = Gdx.files.internal(TILES_PATH).read();
         InputStream figuresJson = Gdx.files.internal(FIGURES_PATH).read()) {
+      tileSet = TileSet.load(tilesJson);
+      figureSet = FigureSet.load(figuresJson);
+      Mods mods = new Mods(modFolder, tileSet::problems);
+      Mods.Result loaded;
       try {
         installed.update();
-        content = installed.load();
+        loaded = mods.load(installed.files());
       } catch (IOException | ContentException e) {
         Gdx.app.error("content", "Can't use the player's copy of the game data", e);
         notice = "Your copy of the game data has mistakes. This is the original";
-        content = ContentLoader.load(RpgGame::bundled);
+        loaded = mods.load(RpgGame::bundled);
       }
-      tileSet = TileSet.load(tilesJson);
-      figureSet = FigureSet.load(figuresJson);
+      content = loaded.content();
+      String rejected = report(loaded);
+      notice = notice.isEmpty() ? rejected : notice;
     } catch (IOException e) {
       throw new UncheckedIOException("Can't read the game data", e);
     }
@@ -280,5 +288,22 @@ public final class RpgGame extends Game {
   /** The game data that comes with the game. */
   private static InputStream bundled(String name) {
     return Gdx.files.internal(CONTENT_PATH + name).read();
+  }
+
+  /** Logs which mods are used and what is wrong with the others, and sums the latter up. */
+  private static String report(Mods.Result loaded) {
+    if (!loaded.active().isEmpty()) {
+      Gdx.app.log("mods", "Loaded " + String.join(", ", loaded.active()));
+    }
+    Stream.concat(loaded.rejected().stream(), loaded.unusable().stream())
+        .forEach(
+            mod ->
+                Gdx.app.error(
+                    "mods", mod.name() + " was left out:\n- " + String.join("\n- ", mod.problems())));
+    return switch (loaded.rejected().size()) {
+      case 0 -> "";
+      case 1 -> "Mods: couldn't load " + loaded.rejected().getFirst().name();
+      default -> "Mods: couldn't load " + loaded.rejected().size() + " of them";
+    };
   }
 }

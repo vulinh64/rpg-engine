@@ -1,0 +1,6 @@
+[
+  // Known to the game: only the price changes.
+  {"id": "tonic", "price": 20},
+  // New.
+  {"id": "strong-tonic", "name": "Strong Tonic", "kind": "CONSUMABLE", "price": 70, "abilities": [{"type": "RESTORE", "amount": 80}]}
+]

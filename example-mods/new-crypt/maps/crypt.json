@@ -1,0 +1,32 @@
+// A new map: no map of the game has this name.
+{
+  "name": "Crypt", "theme": "cave", "solid": "#",
+  "rows": [
+    "############",
+    "#____##____#",
+    "#__________#",
+    "#__________#",
+    "#####__#####",
+    "####____####",
+    "####____####",
+    "############"
+  ],
+  "npcs": [
+    {"id": "crypt-way-up", "name": "Stairs Up", "pos": {"x": 5, "y": 6}, "pages": [
+      {"look": "sign", "commands": [{"do": "warp", "map": "field", "pos": {"x": 6, "y": 7}}]}
+    ]},
+    {"id": "crypt-chest", "name": "Chest", "pos": {"x": 1, "y": 1}, "pages": [
+      {"look": "chest", "commands": [
+        {"do": "give", "item": "strong-tonic", "count": 2},
+        {"do": "switch", "name": "crypt-chest-open", "on": true},
+        {"do": "say", "text": "Found 2 Strong Tonics."}
+      ]},
+      {"when": {"switchOn": "crypt-chest-open"}, "look": "chest-open", "commands": [
+        {"do": "say", "text": "Empty."}
+      ]}
+    ]}
+  ],
+  "enemies": [
+    {"id": "crypt-guards", "pos": {"x": 9, "y": 2}, "aggroRadius": 2, "level": 2, "units": ["crypt-guard", "skeleton", "skeleton"]}
+  ]
+}

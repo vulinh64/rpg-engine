@@ -43,7 +43,7 @@ java -cp rpg-desktop/target/app/rpg-desktop.jar:rpg-desktop/target/test-classes 
   dev.rpgengine.desktop.PlaythroughSmoke /absolute/output/folder
 ```
 
-A `1` or `2` after the folder plays only that half; with separate folders both can run at the same time.
+A `1`, `2` or `3` after the folder plays only that part; with separate folders they can run at the same time.
 
 ## Controls
 
@@ -125,8 +125,9 @@ to its settings.
 
 - Enemies are worth `money`. An item's `price` is what shops ask; they pay half of it. Items without a
   price can't be traded. The party carries 999,999 at most.
-- The `shop` command opens a shop with the listed `stock`, so what is for sale depends on the character and
-  the page. A page can wait for a won battle with `"switchOn": "defeated:<enemy group>"`.
+- `shops.json` lists the shops, each with an `id` and its `stock`. The command `{"do": "shop", "shop": "<id>"}` opens
+  one, so what is for sale depends on the character and the page. A page can wait for a won battle with
+  `"switchOn": "defeated:<enemy group>"`.
 
 ## Game data and the editor
 
@@ -134,7 +135,7 @@ to its settings.
 |---|---|
 | `game.json` | Start, rules and the list of maps. Edited by hand; may have comments. |
 | `maps/<id>.json` | One map each, with its characters, scripts and monsters. Edited by hand; may have comments. |
-| `quests.json` | The quests. Edited by hand; may have comments. |
+| `quests.json`, `shops.json` | The quests, and what shops sell. Edited by hand; may have comments. |
 | `spells.json`, `items.json`, `heroes.json`, `monsters.json`, `statuses.json` | Edited with the editor or by hand |
 
 The editor shows mistakes while you type and saves only without any. Ctrl+S
@@ -154,6 +155,71 @@ and, unless told otherwise, have spent their level's skill points on the spells 
 The first start copies the game data to `~/.my-rpg/data`, and the game reads it from there. A newer build updates the
 copy as long as nobody has edited it; delete the folder to get the original back. If an edited copy has mistakes, the
 game says so and uses the data it comes with. `./editor.sh ~/.my-rpg/data` edits the copy. Pictures stay in the game.
+
+## Mods
+
+Mods change the game or add to it without touching its data. Each has a folder of its own in `~/.my-rpg/mods` (on
+Windows `C:\Users\<name>\.my-rpg\mods`), which the game creates when it starts. They are only data and can't run programs.
+A complete example is in [example-mods/new-crypt](example-mods/new-crypt).
+
+```
+mods/
+  mods.json               which mods to load
+  new-crypt/
+    mod-info.json         required
+    items.json            any of the game's data files
+    maps/field.json       changes a map
+    maps/crypt.json       adds a map
+```
+
+`mod-info.json` needs an `id` (letters, digits, `-` and `_`) and a `description`:
+
+```json
+{"id": "new-crypt", "description": "An old crypt below the field."}
+```
+
+`mods.json` lists the ids of the mods to load, from first to last; the last one wins. What isn't listed isn't loaded, so
+nothing is as long as the list is empty:
+
+```json
+["hard-mode", "new-crypt"]
+```
+
+The files of a mod look like the game's own, but hold only what is different:
+
+| Entry in the mod | What happens |
+|---|---|
+| With an `id` the game knows | The fields in it change, the others keep their values |
+| With a new `id` | It is added |
+| With `"replace": true` | It takes the place of the whole old entry |
+| With `"remove": true` | The old entry is removed |
+
+- The same goes for the `npcs` and `enemies` of a map. The `stock` of a shop is added to what the shop sells already.
+- Other lists are replaced as a whole, such as the `rows` and `exits` of a map or the `pages` of a character. To get to a
+  new map, add a character that warps there, as the example does, or repeat the map's exits with one more.
+- `null` takes a field away.
+- A map's `theme` is one of those in `demo/tiles/tiles.json`. New units and characters look like the `fallback` in
+  `demo/figures/figures.json`, unless a page of the character has a `look`.
+
+A mod with a mistake is left out as a whole. The main menu names it, and the reasons are in the log, which shows when the
+game is started from a terminal with `java -jar`. Mods are read when the game starts. A save made with a mod may not load
+without it.
+
+An installer adds its mod to the list like this. Running it twice does no harm.
+
+```bash
+cd ~/.my-rpg/mods
+[ -s mods.json ] || echo '[]' > mods.json
+jq 'if index("new-crypt") then . else . + ["new-crypt"] end' mods.json > mods.json.new && mv mods.json.new mods.json
+```
+
+```powershell
+$file = "$HOME\.my-rpg\mods\mods.json"
+$mods = @()
+if ((Test-Path $file) -and (Get-Item $file).Length) { $mods = @(Get-Content $file -Raw | ConvertFrom-Json | ForEach-Object { $_ }) }
+if ($mods -notcontains 'new-crypt') { $mods += 'new-crypt' }
+ConvertTo-Json -InputObject $mods | Set-Content $file
+```
 
 ## Abilities
 
@@ -269,7 +335,7 @@ The editor doesn't show quests yet.
 ## Terrain
 
 `demo/tiles/tiles.json` says how each map character is drawn, per theme. The kinds of tile are explained in
-`TileSet`. A map needs a theme there, with a style for every character it uses. Where the pictures come
+`TileSet`. A map names its `theme`, which needs a style for every character the map uses. Where the pictures come
 from, and their licences, is in [ASSETS.md](ASSETS.md).
 
 ## Figures

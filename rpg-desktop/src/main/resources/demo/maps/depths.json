@@ -1,6 +1,6 @@
 // Late game: many opponents with a lot of health.
 {
-  "name": "Depths", "solid": "#",
+  "name": "Depths", "theme": "cave", "solid": "#",
   "rows": [
     "############################",
     "#______________#___________#",

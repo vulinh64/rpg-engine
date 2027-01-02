@@ -8,6 +8,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** How all of the game's JSON is read and written. */
@@ -33,5 +34,18 @@ public final class Json {
     } catch (JacksonException e) {
       throw new IOException(e.getMessage(), e);
     }
+  }
+
+  /** What is wrong with a file, without the details only a programmer of the engine needs. */
+  public static String explain(IOException problem) {
+    return switch (problem.getCause()) {
+      case UnrecognizedPropertyException unknown ->
+          "there is no field \"" + unknown.getPropertyName() + "\"";
+      case JacksonException json when json.getLocation() != null
+          && json.getLocation().getLineNr() > 0 ->
+          "line " + json.getLocation().getLineNr() + ": " + json.getOriginalMessage();
+      case JacksonException json -> json.getOriginalMessage();
+      case null, default -> problem.toString();
+    };
   }
 }

@@ -3,6 +3,7 @@ package dev.rpgengine.core.content;
 import dev.rpgengine.core.ability.Element;
 import dev.rpgengine.core.grid.GridPos;
 import dev.rpgengine.core.item.ItemDefinition;
+import dev.rpgengine.core.item.ShopDefinition;
 import dev.rpgengine.core.quest.QuestDefinition;
 import dev.rpgengine.core.rules.ExperienceCurve;
 import dev.rpgengine.core.rules.SkillDefinition;
@@ -42,6 +43,7 @@ public record GameContent(
     List<UnitDefinition> monsters,
     List<GameMap> maps,
     List<QuestDefinition> quests,
+    List<ShopDefinition> shops,
     Map<String, Place> movedMaps) {
 
   /**
@@ -73,6 +75,7 @@ public record GameContent(
     monsters = monsters == null ? Collections.emptyList() : List.copyOf(monsters);
     maps = maps == null ? Collections.emptyList() : List.copyOf(maps);
     quests = quests == null ? Collections.emptyList() : List.copyOf(quests);
+    shops = shops == null ? Collections.emptyList() : List.copyOf(shops);
     movedMaps = movedMaps == null ? Collections.emptyMap() : Map.copyOf(movedMaps);
   }
 
@@ -91,6 +94,10 @@ public record GameContent(
 
   public QuestDefinition quest(String id) {
     return find(quests, QuestDefinition::id, id);
+  }
+
+  public ShopDefinition shop(String id) {
+    return find(shops, ShopDefinition::id, id);
   }
 
   public Map<String, StatusDefinition> statusesById() {

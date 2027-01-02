@@ -1,5 +1,5 @@
 {
-  "name": "Inn", "solid": "1234-_[]()MmNnVvcdeob", "counters": "cde",
+  "name": "Inn", "theme": "indoors", "solid": "1234-_[]()MmNnVvcdeob", "counters": "cde",
   "rows": [
     "1--------2",
     "[M.N.M.V.]",

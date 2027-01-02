@@ -87,7 +87,7 @@ class ShopTest {
     ScriptRunner script =
         new ScriptRunner(
             List.of(
-                Command.Shop.builder().stock(List.of("potion")).build(),
+                Command.Shop.builder().shop("market").build(),
                 Command.Say.builder().text("Bye").build()),
             worldWith(0).getState());
 

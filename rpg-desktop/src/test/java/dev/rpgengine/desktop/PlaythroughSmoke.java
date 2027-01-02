@@ -10,8 +10,10 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import dev.rpgengine.core.grid.GridPos;
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -19,15 +21,16 @@ import java.util.stream.Stream;
 
 /**
  * Plays the real client in a hidden window with scripted key presses and saves screenshots. Needs a
- * display, so it is run by hand and not as a unit test. Arguments: the output folder, and 1 or 2 to
- * play only that half, so both can run at the same time in folders of their own.
+ * display, so it is run by hand and not as a unit test. Arguments: the output folder, and 1, 2 or 3
+ * to play only that part, so they can run at the same time in folders of their own. The third plays
+ * the example mods and has to be started from the project's folder.
  *
  * <p>Steps: a key name presses that key for one frame, {@code NAME*n} holds it for n frames, {@code
  * wait*n} waits, {@code shot:name} saves a picture, {@code expect:Name} fails unless that screen is
  * showing, {@code at:x,y} and {@code map:id} fail unless the party is there, {@code money:n} fails
  * unless it has that much, {@code experience:n} gives everyone experience, {@code coins:n} gives
  * the party money, {@code poison} poisons everyone in the save, {@code switch:name} turns a switch
- * on, {@code item:id} gives one item.
+ * on, {@code item:id} gives one item, {@code goto:map,x,y} puts the party somewhere.
  */
 public final class PlaythroughSmoke extends ApplicationAdapter {
 
@@ -60,6 +63,17 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
               poisoned())
           .flatMap(List::stream)
           .toList();
+
+  /** Goes down into the crypt of the example mod, and sees what it adds to the shop. */
+  private static final List<String> MODDED =
+      List.of(
+          "wait*2", "expect:TitleScreen", "shot:20-left-out", "Enter", "wait*2",
+          "switch:defeated:beasts", "goto:shop,4,5", "wait*2", "Up", "wait*2",
+          "Enter", "wait*2", "Enter", "wait*2", "expect:ShopScreen", "Up", "wait*1",
+          "shot:20a-more-goods", "Escape", "wait*3", "Enter", "wait*2",
+          "goto:field,6,7", "wait*2", "Up", "wait*12", "at:6,7", "Enter", "wait*2",
+          "shot:20b-stairs", "Enter", "wait*12", "map:crypt", "at:5,5", "shot:20c-crypt",
+          "Up*40", "wait*12", "Right*40", "wait*30", "expect:BattleScreen", "shot:20d-guards");
 
   private static List<String> talkAndSave() {
     return List.of(
@@ -294,7 +308,7 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     this.game = new RpgGame(Path.of(folder));
   }
 
-  public static void main(String[] args) {
+  public static void main(String[] args) throws IOException {
     Lwjgl3ApplicationConfiguration config = DesktopLauncher.configuration();
     config.setInitialVisible(false);
     config.disableAudio(true);
@@ -306,6 +320,12 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (args.length < 2 || args[1].equals("2")) {
       new Lwjgl3Application(new PlaythroughSmoke(args[0], SECOND_HALF), config);
+    }
+    if (args.length < 2 || args[1].equals("3")) {
+      Path home = Path.of(args[0], "modded");
+      DemoContent.installMods(Path.of("").toAbsolutePath(), home.resolve("mods"));
+      Files.writeString(home.resolve("mods/mods.json"), "[\"new-crypt\", \"missing\"]");
+      new Lwjgl3Application(new PlaythroughSmoke(home.toString(), MODDED), config);
     }
   }
 
@@ -413,6 +433,13 @@ public final class PlaythroughSmoke extends ApplicationAdapter {
     }
     if (action.startsWith("item:")) {
       game.getWorld().getState().getInventory().add(action.substring(5), 1);
+      return;
+    }
+    if (action.startsWith("goto:")) {
+      String[] place = action.substring(5).split(",");
+      game.getWorld()
+          .warp(place[0], GridPos.of(Integer.parseInt(place[1]), Integer.parseInt(place[2])));
+      game.explore();
       return;
     }
     if (action.equals("poison")) {
